@@ -5,14 +5,10 @@ declare(strict_types=1);
 namespace App\Services\PaymentReports;
 
 use App\Enums\Ledger\LedgerPaymentMethod;
-use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Http\Resources\Ledger\LedgerPayment;
 use App\Http\Resources\Ledger\LedgerPaymentDispute;
-use App\Http\Resources\Ledger\LedgerPaymentRefundOrder;
-use App\Http\Resources\Memberships\Money;
 use App\Models\Ledger\Payment;
 use App\Models\PaymentReports\Dispute;
-use App\Models\PaymentReports\RefundOrder;
 use App\Models\Payments\Charge;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\LedgerReader;
@@ -22,19 +18,10 @@ use App\Services\Purchases\Purchases;
  * A payment as every operation answers it (PAY-5, PAY-10, PAY-11, PAY-16), one shape for
  * its read, a row of its lists and the answer of a write to it: what the ledger holds of it, the purchase
  * it paid, the charge through which a plugin here took it and the newest dispute of that charge; and, by
- * the read alone, the payment company's own id for its charge and each order to refund it that is not
- * settled. A page of rows reads each fact once for the page, so it costs what one row does.
+ * the read alone, the payment company's own id for its charge and what may be refunded of it. A page of rows reads each fact once for the page, so it costs what one row does.
  */
 final readonly class PaymentResources
 {
-    /** The states of an order not settled as stored: a lapsed one is stored as awaiting confirmation. */
-    private const array OPEN_STATES = [
-        PaymentReportsRefundState::AwaitingConfirmation->value,
-        PaymentReportsRefundState::Ordered->value,
-        PaymentReportsRefundState::Sending->value,
-        PaymentReportsRefundState::Pending->value,
-    ];
-
     /**
      * @param  LedgerReader  $reader  What the ledger holds of a payment, and the admin who recorded it.
      * @param  Purchases  $purchases  The purchase a payment paid for.
@@ -119,7 +106,6 @@ final readonly class PaymentResources
                 $whole ? $this->references->of($payment) : null,
                 $charge?->publicId(),
                 $dispute === null ? null : new LedgerPaymentDispute($dispute->publicId(), $statuses[$dispute->id]),
-                $whole ? $this->openOrders($payment) : null,
                 $whole ? $this->orders->refundable($payment) : null,
                 $payment->recorded_by_integration_key_id === null ? null : ($keys[$payment->recorded_by_integration_key_id] ?? null),
             );
@@ -151,24 +137,5 @@ final readonly class PaymentResources
         }
 
         return $of;
-    }
-
-    /**
-     * Each order to refund a payment that is not settled, the oldest first.
-     *
-     * @param  Payment  $payment  The payment.
-     * @return list<LedgerPaymentRefundOrder>
-     */
-    private function openOrders(Payment $payment): array
-    {
-        $open = [];
-        foreach (RefundOrder::query()->where('payment_id', $payment->id)->whereIn('state', self::OPEN_STATES)->orderBy('id')->get() as $order) {
-            $state = $this->orders->stateOf($order);
-            if (! $state->isSettled()) {
-                $open[] = new LedgerPaymentRefundOrder($order->publicId(), $state, new Money($order->amount, $order->currency), $order->ordered_at);
-            }
-        }
-
-        return $open;
     }
 }

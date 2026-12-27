@@ -46,7 +46,8 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $response = $this->add($membership, $this->person(0, $email), $as);
 
         $response->assertStatus(200)->assertJsonCount(1, 'people')->assertJsonPath('people.0.person.name', 'Robin Example')
-            ->assertJsonPath('people.0.ageBand', 0)->assertJsonPath('people.0.state', 'linkSent')->assertJsonPath('invitations', []);
+            ->assertJsonPath('people.0.ageBand', 0)->assertJsonPath('people.0.state', 'linkSent');
+        $this->assertSame([], $this->invitationsOf($membership->public_id, $as), 'A child is added, not invited.');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame([], $this->reauthentications->asked, 'The payer is asked no reauthentication.');
         $child = $this->stored(Person::class)->where('public_id', $response->json('people.0.person.id'))->sole();
@@ -101,15 +102,17 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         [$membership, , $as] = $this->familyOfOne(2);
         $email = $this->address();
 
-        $first = $this->add($membership, $this->person(18, $email), $as)->assertStatus(200)
-            ->assertJsonPath('people', [])->assertJsonCount(1, 'invitations')->assertJsonPath('invitations.0.state', 'pending')
-            ->assertJsonPath('invitations.0.email', $email)->assertJsonPath('invitations.0.ageBand', 18);
-        $id = (string) $first->json('invitations.0.id');
+        $this->add($membership, $this->person(18, $email), $as)->assertStatus(200)->assertJsonPath('people', []);
+        $invitations = $this->invitationsOf($membership->public_id, $as);
+        $this->assertCount(1, $invitations);
+        $this->assertSame(['pending', $email, 18], [$invitations[0]['state'], $invitations[0]['email'], $invitations[0]['ageBand']]);
+        $id = (string) $invitations[0]['id'];
         $expires = $this->invitation($id)->expires_at;
         $this->assertSame(PlanPeopleSettings::DEFAULT_INVITATION_SECONDS, (int) $expires->getTimestamp() - $this->invitation($id)->created_at->getTimestamp());
 
         $this->travel(1)->hours();
-        $this->add($membership, $this->person(18, strtoupper($email)), $as)->assertStatus(200)->assertJsonCount(1, 'invitations')->assertJsonPath('invitations.0.id', $id);
+        $this->add($membership, $this->person(18, strtoupper($email)), $as)->assertStatus(200);
+        $this->assertSame([$id], array_column($this->invitationsOf($membership->public_id, $as), 'id'));
         $this->assertTrue($this->invitation($id)->expires_at > $expires, 'An address invited before is sent its invitation again, with a new time.');
         $this->assertCount(2, array_filter($this->noticesQueued(), static fn (array $notice): bool => $notice === [PlanPeopleNotices::INVITED, $id]));
 
@@ -308,7 +311,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
     public function test_an_invitation_is_canceled_its_place_is_free_again_and_its_link_stops(): void
     {
         [$membership, , $as] = $this->familyOfOne(2);
-        $id = (string) $this->add($membership, $this->person(18, $this->address()), $as)->assertStatus(200)->json('invitations.0.id');
+        $id = (string) $this->added($membership, $this->person(18, $this->address()), $as);
         $link = $this->linkToken($id);
 
         $this->cancelInvitation($id, $as)->assertStatus(204);
@@ -318,7 +321,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->callOperation('GET', $this->invitationPath($id), headers: $link)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $secret = $this->app->make(SinglePurposeLinkRepository::class)->issue(SinglePurposeLinkType::MembershipInvitation, $id);
         $this->assertInstanceOf(Refusal::class, $secret, 'A canceled invitation is given no link.');
-        $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200)->assertJsonPath('invitations', []);
+        $this->assertSame([], $this->invitationsOf($membership->public_id, $as));
         $this->add($membership, $this->person(18, $this->address()), $as)->assertStatus(200);
     }
 
@@ -345,6 +348,23 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->assertSame([$membership->person_id], $this->guardiansOf($child), 'The payer is the guardian, whoever added the child.');
     }
 
+    public function test_the_invitations_are_listed_oldest_first_a_page_at_a_time_to_the_payer_and_refused_to_another_person(): void
+    {
+        [$membership, , $asPayer] = $this->familyOfOne(3);
+        [, $asAdult] = $this->signedIn();
+        $emails = [$this->address(), $this->address()];
+        foreach ($emails as $email) {
+            $this->add($membership, $this->person(18, $email), $asPayer)->assertStatus(200);
+        }
+        $path = '/api/v1/memberships/'.$membership->public_id.'/invitations';
+
+        $first = $this->callOperation('GET', $path.'?limit=1', headers: $asPayer)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $next = $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $asPayer)->assertStatus(200);
+        $this->assertSame([[$emails[0]], [$emails[1]], null], [array_column((array) $first->json('items'), 'email'), array_column((array) $next->json('items'), 'email'), $next->json('nextCursor')], 'The oldest first, a page at a time.');
+
+        $this->callOperation('GET', $path, headers: $asAdult)->assertStatus(403);
+    }
+
     public function test_the_plan_s_people_and_invitations_are_given_to_the_payer_and_an_admin_and_left_out_for_another_adult(): void
     {
         $family = $this->fixture->family();
@@ -358,11 +378,12 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->assertSame(['added', 'added'], array_column($payers->json('people'), 'state'));
         $this->assertNull($payers->json('people.0.ageBand'), 'A person who came onto the plan otherwise names no age group.');
         [, $asAdult] = $this->signedIn(person: $family['adult']);
-        $this->assertCount(1, $payers->json('invitations'));
-        $this->callOperation('GET', $read, headers: $asAdmin)->assertStatus(200)->assertJsonCount(2, 'people')->assertJsonCount(1, 'invitations');
-        $adults = $this->callOperation('GET', $read, headers: $asAdult)->assertStatus(200);
+        $this->assertCount(1, $this->invitationsOf($membership->public_id, $asPayer));
+        $this->callOperation('GET', $read.'?include=invitations', headers: $asAdmin)->assertStatus(200)->assertJsonCount(2, 'people')->assertJsonCount(1, 'included.invitations.items');
+        $adults = $this->callOperation('GET', $read.'?include=invitations', headers: $asAdult)->assertStatus(200);
         $this->assertArrayNotHasKey('people', (array) $adults->json(), 'Another adult on the account is not given the plan\'s people.');
-        $this->assertArrayNotHasKey('invitations', (array) $adults->json());
+        $this->assertSame([], (array) $adults->json('included'), 'Nor its invitations.');
+        $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id.'/invitations', headers: $asAdult)->assertStatus(403);
         $list = $this->callOperation('GET', '/api/v1/memberships', headers: $asAdmin)->assertStatus(200);
         foreach ((array) $list->json('items') as $row) {
             $this->assertArrayNotHasKey('people', (array) $row, 'A row of the list leaves out what the read alone gives.');
@@ -374,7 +395,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $family = $this->fixture->family();
         $membership = $family['membership'];
         [, $asPayer] = $this->signedIn(person: $family['payer']);
-        $invitation = (string) $this->add($membership, $this->person(18, $this->address()), $asPayer)->assertStatus(200)->json('invitations.0.id');
+        $invitation = (string) $this->added($membership, $this->person(18, $this->address()), $asPayer);
         [, $asAdult] = $this->signedIn(person: $family['adult']);
         [, $asStranger] = $this->signedIn();
         $minor = $family['minor']->public_id;

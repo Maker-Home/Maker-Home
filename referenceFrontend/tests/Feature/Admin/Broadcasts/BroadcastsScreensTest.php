@@ -15,6 +15,7 @@ use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -320,7 +321,7 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->api->fallback('GET', self::API, 200, self::broadcast(['channels' => ['email', 'chatChannel'], 'longVersion' => ['subject' => 'Come see the shop', 'body' => "Doors open at six.\nBring a friend."],
-            'lists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members'], ['id' => A::id('old'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Old list']],
+            'mailingLists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members'], ['id' => A::id('old'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Old list']],
             'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'announcements', 'name' => 'announcements', 'state' => 'waiting']]]));
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([self::mailingList('makers', 'Makers', 40), self::mailingList('members', 'Members', 412)]));
         $this->api->respond('PATCH', self::API, 200, self::broadcast());
@@ -726,15 +727,15 @@ final class BroadcastsScreensTest extends AdminScreenTestCase
      */
     private static function broadcast(array $fields = []): array
     {
-        return [
+        return IncludedPages::fold([
             'id' => self::BROADCAST,
             'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Spring open house', 'state' => 'draft', 'channels' => ['email'],
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six <sharp>.'], 'shortVersion' => ['body' => 'Open house tonight at six.'],
-            'lists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members']], 'destinations' => [],
+            'mailingLists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members']], 'destinations' => [],
             'sendAt' => null, 'sendOrderedBy' => null, 'startedAt' => null, 'finishedAt' => null, 'canceledAt' => null,
             'results' => [], 'createdAt' => A::MOMENT, 'recipientCounts' => [['channel' => 'email', 'recipients' => 412]], 'announcementId' => null,
             ...$fields,
-        ];
+        ], ['mailingLists']);
     }
 
     /**

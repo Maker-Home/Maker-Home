@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\PaymentInclude;
+use App\ApiClient\RefundOrderInclude;
 use App\ApiClient\Refusal;
 use App\ApiClient\TaskListKey;
 use App\Services\Admin\AdminResponses;
@@ -13,6 +15,7 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\Lists\Steps;
+use App\Support\Admin\PaymentIncludes;
 use App\Support\Admin\TaskListWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -80,23 +83,33 @@ final readonly class ShowRefundOrder
             return $opened;
         }
         $this->access->token();
-        $order = $this->pool->readRefundOrder($refundOrderId)->answer();
+        $order = $this->pool->readRefundOrder($refundOrderId, RefundOrderInclude::Lines->value)->answer();
         if ($order instanceof Refusal) {
             return $this->pages->refusedPage($order, 'readRefundOrder', 'Refund');
         }
-        $payment = $this->pool->readPayment($order->paymentId)->answer();
+        $payment = $this->pool->readPayment($order->paymentId, PaymentInclude::PaidLines->value)->answer();
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Refund');
+        }
+        // The page names what goes back of every line the order names, in the words of every line the payment paid.
+        $orderLines = PaymentIncludes::orderLines($this->pool, $order);
+        if ($orderLines instanceof Refusal) {
+            return $this->pages->refusedPage($orderLines, 'listRefundOrderLines', 'Refund');
+        }
+        $paidLines = PaymentIncludes::paidLines($this->pool, $payment);
+        if ($paidLines instanceof Refusal) {
+            return $this->pages->refusedPage($paidLines, 'listPaymentPaidLines', 'Refund');
         }
         $steps = $this->stepping->steps($request, StuckRefundList::ROUTE, StuckRefundList::OPERATION, $refundOrderId, 'admin.refundOrders.show', 'refundOrderId');
         $fromTaskList = $request->query(RefundOfItem::FROM) === RefundOfItem::TASK_LIST;
         $words = [];
-        foreach ($payment->paidLines as $paid) {
+        foreach ($paidLines as $paid) {
             $words[$paid->lineId] = $paid->words.' ('.$paid->invoiceReference.')';
         }
 
         return new Response($this->views->make('admin.money.payments.refundOrder', [
             'order' => $order,
+            'orderLines' => $orderLines,
             'payment' => $payment,
             'lineWords' => $words,
             'steps' => $steps ?? ($fromTaskList

@@ -14,6 +14,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\PaymentReports\AddDisputeNote;
+use App\Http\Controllers\Api\PaymentReports\ListDisputeNotes;
 use App\Http\Controllers\Api\PaymentReports\ListDisputes;
 use App\Http\Controllers\Api\PaymentReports\ReadDispute;
 use App\Http\Controllers\Api\PaymentReports\ReadDisputeNeighbors;
@@ -36,6 +37,14 @@ Route::get('/disputes', [ListDisputes::class, '__invoke'])->middleware([
 ]);
 Route::get('/disputes/{disputeId}', [ReadDispute::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A dispute's notes, which name the admins who wrote them, read by a caller who sees the payer's admin class, which
+// the operation asks of the payer the dispute names (SEC-10).
+Route::get('/disputes/{disputeId}/notes', [ListDisputeNotes::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'dispute'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

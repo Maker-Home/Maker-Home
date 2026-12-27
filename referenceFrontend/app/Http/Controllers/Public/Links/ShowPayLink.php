@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Public\Links;
 
+use App\ApiClient\ApiClient;
 use App\ApiClient\PaymentPluginUse;
 use App\ApiClient\RecoveryCaseDetail;
+use App\ApiClient\RecoveryCaseInclude;
+use App\ApiClient\RecoveryCaseLine;
+use App\ApiClient\RecoveryCaseLineList;
 use App\ApiClient\RecoveryCaseState;
 use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
@@ -17,6 +21,7 @@ use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\WholeList;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -76,9 +81,13 @@ final readonly class ShowPayLink
             return $this->page(['case' => null, 'readRefusal' => null]);
         }
         $api = $this->links->client($token);
-        $case = $api->readRecoveryCase($recoveryCaseId);
+        $case = $api->readRecoveryCase($recoveryCaseId, RecoveryCaseInclude::Lines->value);
         if ($case instanceof Refusal) {
             return $this->page(['case' => null, 'readRefusal' => $this->refusals->forPerson($case, 'readRecoveryCase')]);
+        }
+        $lines = self::lines($api, $case);
+        if ($lines instanceof Refusal) {
+            return $this->page(['case' => null, 'readRefusal' => $this->refusals->forPerson($lines, 'listRecoveryCaseLines')]);
         }
         $guard = self::owes($case) ? $api->readCheckoutState() : null;
         $challenge = ChallengePages::shown($request, $guard);
@@ -89,6 +98,7 @@ final readonly class ShowPayLink
 
         return $this->page([
             'case' => $case,
+            'lines' => $lines,
             'readRefusal' => null,
             'owes' => self::owes($case),
             'guardWords' => $words,
@@ -98,6 +108,24 @@ final readonly class ShowPayLink
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
             'payChoice' => $drawn ? $this->starts->offered($api)->choice(PaymentPluginUse::RecurringCharges, true) : PaymentChoice::none(),
         ]);
+    }
+
+    /**
+     * Every line the case is open for: the first page its read includes and each page after it, since paying the case
+     * pays every invoice it names.
+     *
+     * @param  ApiClient  $api  The client of the link's token.
+     * @param  RecoveryCaseDetail  $case  The case, read with its lines.
+     * @return list<RecoveryCaseLine>|Refusal
+     */
+    public static function lines(ApiClient $api, RecoveryCaseDetail $case): array|Refusal
+    {
+        $first = $case->included?->lines;
+        if ($first === null) {
+            return [];
+        }
+
+        return WholeList::after($first, static fn (string $cursor): RecoveryCaseLineList|Refusal => $api->listRecoveryCaseLines($case->id, $cursor), static fn (RecoveryCaseLineList $page): array => [$page->items, $page->nextCursor]);
     }
 
     /**

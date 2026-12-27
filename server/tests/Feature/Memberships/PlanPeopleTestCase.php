@@ -27,6 +27,8 @@ use Symfony\Component\HttpFoundation\Response;
  */
 abstract class PlanPeopleTestCase extends MembershipsTestCase
 {
+    use ReadsInvitations;
+
     /** What an admin who adds people for a payer holds, with the classes that read the answer whole. */
     protected const array ADMIN = [Permission::MembersMembershipInvitationDelete, Permission::MembersMembershipAddPerson, Permission::MembersMembershipPersonDelete, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
@@ -115,7 +117,7 @@ abstract class PlanPeopleTestCase extends MembershipsTestCase
     protected function cancelInvitation(string $invitationId, array $headers): TestResponse
     {
         $membership = $this->stored(Membership::class)->whereKey($this->stored(MembershipInvitation::class)->where('public_id', $invitationId)->value('membership_id'))->first();
-        $tagged = $membership === null ? $headers : $this->withTagFoundIn('/api/v1/memberships/'.$membership->public_id, $invitationId, $headers);
+        $tagged = $membership === null ? $headers : $this->withTagFoundIn('/api/v1/memberships/'.$membership->public_id.'/invitations', $invitationId, $headers);
 
         return $this->callOperation('DELETE', $this->invitationPath($invitationId), null, $tagged);
     }

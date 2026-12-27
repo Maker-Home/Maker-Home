@@ -11,7 +11,7 @@
     ShownRefusal, drawn in its words. On a session's page ($session) the price, the seats, who can come and
     the agreements are the session's own read, which answers what it runs at: its program's while it stands,
     and the copies it keeps once over or canceled (EVT-1), with the levels sold out named under them, and
-    under Agreements what it asks to be signed, by title, and what it asks of a person who comes, in the
+    under Agreements what it asks to be signed, by title, the first page of the session's include of them, and what it asks of a person who comes, in the
     server's words, each "Nothing" where it asks none and left out where the read does not give it; its
     documents and links are its program's as the session's read gives them (EVT-11, CNT-7). The
     price of one level is its member's, its nonmember's and its materials fee where there is one.
@@ -55,8 +55,9 @@
             <dt>Seats</dt><dd data-testid="programFactSeats">{{ ProgramWords::seats($seats, $levels) }}</dd>
             <dt>Length</dt><dd data-testid="programFactLength">{{ ProgramWords::length($program->lengthSeconds) }}</dd>
             <dt>Agreements</dt><dd data-testid="programFactAgreements">{{ $agreementsAsked ? 'Asked' : 'Not asked' }}</dd>
-            @if ($runs?->agreements !== null)
-                <dt>To sign</dt><dd data-testid="programFactToSign">{{ $runs->agreements === [] ? 'Nothing' : implode(', ', array_map(static fn (object $sign): string => $sign->title, $runs->agreements)) }}</dd>
+            @php($toSign = $runs?->included?->agreements)
+            @if ($toSign !== null)
+                <dt>To sign</dt><dd data-testid="programFactToSign">{{ $toSign->items === [] ? 'Nothing' : implode(', ', array_map(static fn (object $sign): string => $sign->title, $toSign->items)).($toSign->nextCursor !== null ? ', and more' : '') }}</dd>
             @endif
             @if ($runs?->asks !== null)
                 <dt>What it asks</dt>

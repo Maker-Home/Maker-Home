@@ -30,6 +30,8 @@ use App\Services\Audit\AuditRecordNames;
 use App\Services\Includes\RecordIncludes;
 use App\Services\Recovery\PaymentsToRecover;
 use App\Services\Recovery\RecoveryAnnouncements;
+use App\Services\Recovery\RecoveryCaseChargesInclude;
+use App\Services\Recovery\RecoveryCaseLinesInclude;
 use App\Services\Recovery\RecoveryCaseListing;
 use App\Services\Recovery\RecoveryCaseMessages;
 use App\Services\Recovery\RecoveryCaseMessagesInclude;
@@ -102,6 +104,8 @@ final class RecoveryServiceProvider extends ServiceProvider
         $this->app->singleton(RecoveryByStepReport::class);
         $this->app->singleton(RecoveryCaseResources::class);
         $this->app->singleton(RecoveryCaseListReport::class);
+        $this->app->singleton(RecoveryCaseChargesInclude::class);
+        $this->app->singleton(RecoveryCaseLinesInclude::class);
         $this->app->singleton(RecoveryCaseListing::class);
         $this->app->singleton(RecoveryCaseMessages::class);
         $this->app->singleton(RecoveryCaseMessagesInclude::class);
@@ -177,6 +181,8 @@ final class RecoveryServiceProvider extends ServiceProvider
         $includes = $this->app->make(RecordIncludes::class);
         $includes->add(RecoveryCaseInclude::Messages, fn (): RecordInclude => $this->app->make(RecoveryCaseMessagesInclude::class));
         $includes->add(RecoveryCaseInclude::Notes, fn (): RecordInclude => $this->app->make(RecoveryCaseNotesInclude::class));
+        $includes->add(RecoveryCaseInclude::Lines, fn (): RecordInclude => $this->app->make(RecoveryCaseLinesInclude::class));
+        $includes->add(RecoveryCaseInclude::Charges, fn (): RecordInclude => $this->app->make(RecoveryCaseChargesInclude::class));
 
         $this->app->make(RecordsUnderSubjects::class)->add(RecoveryCase::class, fn (object $record, Model $case): bool => $case instanceof RecoveryCase && $this->app->make(RecoveryReader::class)->isUnder($record, $case));
 

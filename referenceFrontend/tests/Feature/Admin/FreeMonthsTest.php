@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Memberships\ShowMembership;
 use App\Services\Admin\Reauthentications;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -131,7 +132,7 @@ final class FreeMonthsTest extends AdminTestCase
 
         return [
             'own' => [['person' => ['id' => self::ME, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Admin']], $own],
-            'own household' => [['householdId' => 'HouseHou', 'people' => [['person' => ['id' => self::ME, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Admin'], 'ageBand' => null, 'state' => 'signedIn']], 'invitations' => []], $own],
+            'own household' => [IncludedPages::fold(['householdId' => 'HouseHou', 'people' => [['person' => ['id' => self::ME, 'etag' => '"r3b6283bef362957fe54c678be3180eab"', 'name' => 'Sample Admin'], 'ageBand' => null, 'state' => 'signedIn']], 'invitations' => []], ['invitations']), $own],
             'lapsed' => [['status' => 'lapsed'], $ended],
             'ended' => [['status' => 'ended', 'endsOn' => self::on('-1 day')], $ended],
             'sponsored' => [['assignedWithoutCharge' => true], $notRenewing],

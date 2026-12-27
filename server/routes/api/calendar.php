@@ -14,6 +14,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Http\Controllers\Api\Calendar\ListAreaBusyTimes;
+use App\Http\Controllers\Api\Calendar\ListSessionAgreements;
 use App\Http\Controllers\Api\Calendar\ListSessions;
 use App\Http\Controllers\Api\Calendar\ReadSession;
 use App\Http\Controllers\Api\Calendar\ReadSessionInstructorPhoto;
@@ -41,6 +42,14 @@ Route::get('/areaBusyTimes', [ListAreaBusyTimes::class, '__invoke'])->middleware
     CheckScope::none(),
 ]);
 Route::get('/sessions/{sessionId}', [ReadSession::class, '__invoke'])->middleware([
+    CheckPermission::public(), AlsoAsks::using('events.session.view', AlsoAsks::builtIn('events.session.mine.view', Relationship::Audience)),
+    RateLimit::using(RateLimitClass::PublicReading),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
+]);
+// What a session asks to be signed, read by whoever reads the session, as its read decides it.
+Route::get('/sessions/{sessionId}/agreements', [ListSessionAgreements::class, '__invoke'])->middleware([
     CheckPermission::public(), AlsoAsks::using('events.session.view', AlsoAsks::builtIn('events.session.mine.view', Relationship::Audience)),
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),

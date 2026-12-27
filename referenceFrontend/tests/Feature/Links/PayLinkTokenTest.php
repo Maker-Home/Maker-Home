@@ -12,6 +12,7 @@ use Illuminate\Http\Client\Request as SentRequest;
 use Illuminate\Support\Facades\Http;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\IncludedPages;
 use Tests\TestCase;
 
 /**
@@ -40,11 +41,11 @@ final class PayLinkTokenTest extends TestCase
 
             return match (true) {
                 str_ends_with($path, '/linkSessions') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'payOverdue', 'recordId' => $this->caseId], 201),
-                str_ends_with($path, '/recoveryCases/'.$this->caseId) => Http::response(['id' => $this->caseId, 'etag' => '"rf0ffe8cc283559f390a94ba96e74e4fd"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'membershipTerm',
+                str_ends_with($path, '/recoveryCases/'.$this->caseId) => Http::response(IncludedPages::fold(['id' => $this->caseId, 'etag' => '"rf0ffe8cc283559f390a94ba96e74e4fd"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'type' => 'membershipTerm',
                     'forId' => A::id('membership'), 'words' => 'Monthly membership', 'cause' => 'tryAgainLater', 'state' => 'waitingOnMember', 'openedAt' => A::MOMENT,
                     'dueOn' => M::DAY, 'owed' => $money,
-                    'lines' => [['invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'words' => 'Monthly membership', 'owed' => $money]],
-                    'charges' => [], 'nextRetryOn' => null, 'held' => false, 'closedAt' => null]),
+                    'lines' => [['etag' => '"r4fedfa648ab6b894fd4b58bb2d166a54"', 'invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'words' => 'Monthly membership', 'owed' => $money]],
+                    'charges' => [], 'nextRetryOn' => null, 'held' => false, 'closedAt' => null], ['lines', 'charges'])),
                 str_ends_with($path, '/checkoutState') => Http::response(['etag' => '"r752106cb687845d52a3e84e707d98977"', 'state' => 'open', 'challenge' => null, 'pausedAt' => null, 'pauseCause' => null]),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),
                 str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
@@ -59,7 +60,7 @@ final class PayLinkTokenTest extends TestCase
         $this->get('/pay/'.$this->caseId)->assertOk()->assertSee('Pay $25.00');
 
         Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/linkSessions') && ! $sent->hasHeader('Authorization'));
-        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/recoveryCases/'.$this->caseId) && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with((string) parse_url($sent->url(), PHP_URL_PATH), '/recoveryCases/'.$this->caseId) && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
         Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/checkoutState') && $sent->header('Authorization') === ['Bearer '.self::LINK_TOKEN]);
         Http::assertNotSent(fn (SentRequest $sent): bool => (str_contains($sent->url(), '/recoveryCases/') || str_contains($sent->url(), '/linkSessions') || str_contains($sent->url(), '/checkoutState'))
             && $sent->header('Authorization') === ['Bearer '.self::MEMBER_TOKEN]);

@@ -8,7 +8,8 @@
     (admin.money.billing.balanceCard), the Recovery cases and Credit paid out cards under them (admin.money.billing.casesCard,
     admin.money.billing.payoutsCard), and the saved card after those (admin.money.billing.payerSummary). The saved card ($method): the hints the payment company gave, the payment company that keeps it,
     when it expires and whether that is before the next renewal, or that none is saved. Each thing billed
-    to them is a row: what it is, its term, the
+    to them ($things, the first page the account's read includes, $moreThings where more are not shown,
+    $thingsRefused where the API refused it) is a row: what it is, its term, the
     last day paid for, the next day it falls due, how it is billed and how it stands. A membership
     offers Bill by invoice, one press that the row's other press undoes, or Charge the saved method, an
     "are you sure" box, since a charge on the next billing day cannot be undone once it has come; one held for a term
@@ -34,11 +35,15 @@
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
 <x-card title="What is billed" id="thingsTitle" part="billedList" flush testid="billedThings">
-    @if ($account->things === [])
+    @if (is_string($thingsRefused))
+        <x-empty testid="thingsHidden">{{ $thingsRefused }}</x-empty>
+    @elseif ($thingsRefused !== null)
+        <div class="card-body"><x-refusal :refusal="$thingsRefused" /></div>
+    @elseif ($things === [])
         <x-empty testid="noThings">Nothing is billed to {{ $person->displayName }}.</x-empty>
     @else
         <x-table label="What is billed" :headings="['What', 'Paid through', 'Next due', 'Billed by', 'Status', '']" actions>
-            @foreach ($account->things as $thing)
+            @foreach ($things as $thing)
                 @php
                     $isMembership = $thing->type === InvoiceLineType::MembershipTerm;
                     $reasons = $isMembership ? ($holds[$thing->forId] ?? null) : null;
@@ -105,6 +110,9 @@
                 </tr>
             @endforeach
         </x-table>
+        @if ($moreThings)
+            <div class="card-body text-secondary" data-testid="moreThings">More is billed to {{ $person->displayName }} than is shown here.</div>
+        @endif
     @endif
 </x-card>
 <x-card title="Recurring items" id="payerRecurringTitle" flush testid="payerRecurring">

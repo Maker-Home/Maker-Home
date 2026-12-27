@@ -275,7 +275,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         $page = $this->get('/admin/recovery-cases/'.A::id('case'));
 
         self::assertAdminPage($page);
-        $this->assertSame(['include' => 'messages,notes'], $this->api->callsTo('GET', '/api/v1/recoveryCases/'.A::id('case'))[0]['query']);
+        $this->assertSame(['include' => 'messages,notes,lines,charges'], $this->api->callsTo('GET', '/api/v1/recoveryCases/'.A::id('case'))[0]['query']);
         $page->assertSeeInOrder(['Next step', 'Contact the payer, 22 Jan 2030']);
         $page->assertSeeInOrder(['Messages', 'When', 'Channel', 'Message', 'Status', 'Email', 'Payment problem', 'Delivered', 'Link opened']);
         $page->assertSee('href="http://localhost/admin/recovery-cases/'.A::id('case').'?messagesCursor=olderMessages"', false);

@@ -14,6 +14,7 @@ final readonly class SessionReviewSummarySession
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  SessionSummary  $session  The session.
      * @param  int  $asked  How many reviews of it were asked.
      * @param  int  $answered  How many were answered.
@@ -23,6 +24,7 @@ final readonly class SessionReviewSummarySession
      * @param  list<SessionReviewPicture>  $pictures  The pictures its reviews' people took at it, approved or not, the newest first, whatever its count of answers; apart from the words, so no picture is tied to an answer.
      */
     public function __construct(
+        public string $etag,
         public SessionSummary $session,
         public int $asked,
         public int $answered,
@@ -42,6 +44,7 @@ final readonly class SessionReviewSummarySession
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             session: SessionSummary::fromArray(Decode::asObject(Decode::field($data, 'session'))),
             asked: Decode::asInt(Decode::field($data, 'asked')),
             answered: Decode::asInt(Decode::field($data, 'answered')),
@@ -60,6 +63,7 @@ final readonly class SessionReviewSummarySession
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['session'] = $this->session->toArray();
         $fields['asked'] = $this->asked;
         $fields['answered'] = $this->answered;

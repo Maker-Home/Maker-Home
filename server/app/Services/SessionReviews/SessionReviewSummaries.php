@@ -47,6 +47,29 @@ final readonly class SessionReviewSummaries
      */
     public function of(Program $program): SessionReviewSummary
     {
+        return $this->read($program)['summary'];
+    }
+
+    /**
+     * Each session of a program with a review asked, newest first, with its counts, and its figures and words
+     * where enough were answered.
+     *
+     * @param  Program  $program  The program.
+     * @return list<SessionReviewSummarySession>
+     */
+    public function sessionsOf(Program $program): array
+    {
+        return $this->read($program)['sessions'];
+    }
+
+    /**
+     * The summary of a program's reviews and each of its sessions with a review asked, read together.
+     *
+     * @param  Program  $program  The program.
+     * @return array{summary: SessionReviewSummary, sessions: list<SessionReviewSummarySession>}
+     */
+    private function read(Program $program): array
+    {
         $minimum = $this->settings->integer(SessionReviewSettings::INSTRUCTOR_MINIMUM);
         /** @var list<SessionReview> $reviews */
         $reviews = array_values(SessionReview::query()->where('program_id', $program->id)->orderBy('id')->get()->all());
@@ -84,7 +107,7 @@ final readonly class SessionReviewSummaries
             $classes[] = new SessionReviewSummarySession($summaries[$session->id], count($asked), count($answered), $shown, $shown ? self::figuresOf($questions) : [], $shown ? self::commentsOf($questions) : [], $this->picturesOfClass($asked, $picturesOf));
         }
 
-        return new SessionReviewSummary(Reference::of($program), $minimum, $programAnswered, self::figuresOf($programQuestions), $classes);
+        return ['summary' => new SessionReviewSummary(Reference::of($program), $minimum, $programAnswered, self::figuresOf($programQuestions)), 'sessions' => $classes];
     }
 
     /**

@@ -14,11 +14,13 @@ final readonly class SessionToSign
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $documentId  The document that must be signed, the agreement, whose version is read and signed.
      * @param  int  $versionNumber  The number of its current version, the one signed.
      * @param  string  $title  The title of that version, the document's name as the person signing it reads it.
      */
     public function __construct(
+        public string $etag,
         public string $documentId,
         public int $versionNumber,
         public string $title,
@@ -34,6 +36,7 @@ final readonly class SessionToSign
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             documentId: Decode::asString(Decode::field($data, 'documentId')),
             versionNumber: Decode::asInt(Decode::field($data, 'versionNumber')),
             title: Decode::asString(Decode::field($data, 'title')),
@@ -48,6 +51,7 @@ final readonly class SessionToSign
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['documentId'] = $this->documentId;
         $fields['versionNumber'] = $this->versionNumber;
         $fields['title'] = $this->title;

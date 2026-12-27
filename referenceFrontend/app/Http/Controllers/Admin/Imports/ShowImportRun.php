@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Imports;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\ImportComparisonRowList;
 use App\ApiClient\ImportRun;
+use App\ApiClient\ImportRunInclude;
 use App\ApiClient\ImportRunState;
 use App\ApiClient\ImportRunType;
 use App\ApiClient\Plugin;
+use App\ApiClient\Refusal;
 use App\ApiClient\UnplacedRecord;
 use App\ApiClient\UnplacedRecordList;
 use App\Http\Controllers\Admin\Plugins\PluginImportRunList;
@@ -20,6 +23,7 @@ use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
+use App\Support\Api\WholeList;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Contracts\View\View;
@@ -107,12 +111,18 @@ final readonly class ShowImportRun
             return $opened;
         }
         $this->access->token();
-        $run = $this->pool->readImportRun($importRunId)->answer();
+        $run = $this->pool->readImportRun($importRunId, ImportRunInclude::Comparison->value)->answer();
         if (! $run instanceof ImportRun) {
             return $this->responses->unreadable($run, 'readImportRun', 'Import run');
         }
         if ($run->pluginId !== $pluginId) {
             throw new NotFoundHttpException;
+        }
+        // The comparison is drawn whole, a table of every count on both sides.
+        $first = $run->included?->comparison;
+        $comparison = $first === null ? [] : WholeList::after($first, fn (string $next): ImportComparisonRowList|Refusal => $this->pool->listImportRunComparisonRows($importRunId, $next)->answer(), static fn (ImportComparisonRowList $rows): array => [$rows->items, $rows->nextCursor]);
+        if ($comparison instanceof Refusal) {
+            return $this->responses->unreadable($comparison, 'listImportRunComparisonRows', 'Import run');
         }
         $cursor = FormInput::query($request, self::CURSOR);
         $askedUnplaced = $this->pool->listUnplacedRecords($importRunId, $cursor, returnTotalSize: true);
@@ -130,6 +140,7 @@ final readonly class ShowImportRun
 
         return $this->views->make('admin.imports.show', [
             'run' => $run,
+            'comparison' => $comparison,
             'sourceName' => $sourceName,
             'steps' => $steps,
             'realRunReady' => $run->dryRun && $run->personId === null && $run->state === ImportRunState::Finished && $run->type === ImportRunType::Full,

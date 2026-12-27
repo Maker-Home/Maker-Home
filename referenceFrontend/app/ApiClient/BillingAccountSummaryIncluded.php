@@ -17,11 +17,15 @@ final readonly class BillingAccountSummaryIncluded
      * @param  PaymentsSavedMethodList|null  $paymentMethods  The payer's saved payment methods, ten to a page, as listPersonPaymentMethods lists them.
      * @param  LedgerInvoiceList|null  $invoices  The invoices the payer pays, newest first, fifty to a page, as listPersonInvoices lists them.
      * @param  LedgerPaymentList|null  $payments  The payments the payer made, newest first, fifty to a page, as listPersonPayments lists them.
+     * @param  BillingThingList|null  $things  Each thing billed to the payer, with its term and its last day paid for, by what it is, fifty to a page, as listPersonBilledThings lists them.
+     * @param  LegacySubscriptionList|null  $legacySubscriptions  Each subscription a payment company runs itself that pays for the payer, by the name of the person it pays for, ten to a page: the first page of listLegacySubscriptions kept to the payer.
      */
     public function __construct(
         public ?PaymentsSavedMethodList $paymentMethods,
         public ?LedgerInvoiceList $invoices,
         public ?LedgerPaymentList $payments,
+        public ?BillingThingList $things,
+        public ?LegacySubscriptionList $legacySubscriptions,
     ) {}
 
     /**
@@ -37,6 +41,8 @@ final readonly class BillingAccountSummaryIncluded
             paymentMethods: ($data['paymentMethods'] ?? null) === null ? null : PaymentsSavedMethodList::fromArray(Decode::asObject($data['paymentMethods'] ?? null)),
             invoices: ($data['invoices'] ?? null) === null ? null : LedgerInvoiceList::fromArray(Decode::asObject($data['invoices'] ?? null)),
             payments: ($data['payments'] ?? null) === null ? null : LedgerPaymentList::fromArray(Decode::asObject($data['payments'] ?? null)),
+            things: ($data['things'] ?? null) === null ? null : BillingThingList::fromArray(Decode::asObject($data['things'] ?? null)),
+            legacySubscriptions: ($data['legacySubscriptions'] ?? null) === null ? null : LegacySubscriptionList::fromArray(Decode::asObject($data['legacySubscriptions'] ?? null)),
         );
     }
 
@@ -51,6 +57,8 @@ final readonly class BillingAccountSummaryIncluded
         $fields['paymentMethods'] = $this->paymentMethods === null ? null : $this->paymentMethods->toArray();
         $fields['invoices'] = $this->invoices === null ? null : $this->invoices->toArray();
         $fields['payments'] = $this->payments === null ? null : $this->payments->toArray();
+        $fields['things'] = $this->things === null ? null : $this->things->toArray();
+        $fields['legacySubscriptions'] = $this->legacySubscriptions === null ? null : $this->legacySubscriptions->toArray();
 
         return $fields;
     }

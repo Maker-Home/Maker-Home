@@ -752,11 +752,17 @@ final class ApiPool
      * `GET /api/v1/memberships/{membershipId}`, permission members.membership.view.
      *
      * @param  string  $membershipId  The membership's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `invitations`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<Membership>
      */
-    public function readMembership(string $membershipId): PendingCall
+    public function readMembership(string $membershipId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readMembership', strtr('/api/v1/memberships/{membershipId}', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readMembership', strtr('/api/v1/memberships/{membershipId}', ['{membershipId}' => rawurlencode((string) $membershipId)]), $query, [],
             static fn (Response $response): Membership => Membership::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -786,6 +792,34 @@ final class ApiPool
 
         return $this->waiting[] = new PendingCall('listFreeMonthGrants', strtr('/api/v1/memberships/{membershipId}/freeMonthGrants', ['{membershipId}' => rawurlencode((string) $membershipId)]), $query, [],
             static fn (Response $response): FreeMonthGrantList => FreeMonthGrantList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the invitations to take a place on a membership's plan, the oldest first.
+     *
+     * `GET /api/v1/memberships/{membershipId}/invitations`, permission members.membership.addPerson.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<MembershipInvitationList>
+     */
+    public function listMembershipInvitations(string $membershipId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listMembershipInvitations', strtr('/api/v1/memberships/{membershipId}/invitations', ['{membershipId}' => rawurlencode((string) $membershipId)]), $query, [],
+            static fn (Response $response): MembershipInvitationList => MembershipInvitationList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -1875,11 +1909,17 @@ final class ApiPool
      * `GET /api/v1/payments/{paymentId}`, permission money.payment.view.
      *
      * @param  string  $paymentId  The payment's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `paidLines,refunds`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<LedgerPayment>
      */
-    public function readPayment(string $paymentId): PendingCall
+    public function readPayment(string $paymentId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readPayment', strtr('/api/v1/payments/{paymentId}', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readPayment', strtr('/api/v1/payments/{paymentId}', ['{paymentId}' => rawurlencode((string) $paymentId)]), $query, [],
             static fn (Response $response): LedgerPayment => LedgerPayment::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -1901,6 +1941,62 @@ final class ApiPool
 
         return $this->waiting[] = new PendingCall('readPaymentNeighbors', strtr('/api/v1/payments/{paymentId}/neighbors', ['{paymentId}' => rawurlencode((string) $paymentId)]), $query, [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the lines a payment paid, in the order it paid them.
+     *
+     * `GET /api/v1/payments/{paymentId}/paidLines`, permission money.payment.view.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<LedgerPaidLineList>
+     */
+    public function listPaymentPaidLines(string $paymentId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPaymentPaidLines', strtr('/api/v1/payments/{paymentId}/paidLines', ['{paymentId}' => rawurlencode((string) $paymentId)]), $query, [],
+            static fn (Response $response): LedgerPaidLineList => LedgerPaidLineList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the refunds of a payment, the oldest first.
+     *
+     * `GET /api/v1/payments/{paymentId}/refunds`, permission money.payment.view.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<LedgerRefundList>
+     */
+    public function listPaymentRefunds(string $paymentId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPaymentRefunds', strtr('/api/v1/payments/{paymentId}/refunds', ['{paymentId}' => rawurlencode((string) $paymentId)]), $query, [],
+            static fn (Response $response): LedgerRefundList => LedgerRefundList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -2021,12 +2117,18 @@ final class ApiPool
      * `GET /api/v1/discountCodes/{discountCodeId}`, permission money.discountCode.view.
      *
      * @param  string  $discountCodeId  The discount code's id.
-     * @return PendingCall<DiscountCodeWithClaims>
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `claims`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
+     * @return PendingCall<DiscountCode>
      */
-    public function readDiscountCode(string $discountCodeId): PendingCall
+    public function readDiscountCode(string $discountCodeId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readDiscountCode', strtr('/api/v1/discountCodes/{discountCodeId}', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], [],
-            static fn (Response $response): DiscountCodeWithClaims => DiscountCodeWithClaims::fromArray(Decode::asObject($response->object())), $this);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readDiscountCode', strtr('/api/v1/discountCodes/{discountCodeId}', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), $query, [],
+            static fn (Response $response): DiscountCode => DiscountCode::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -2090,16 +2192,20 @@ final class ApiPool
      *
      * @param  string  $discountCodeId  The discount code's id.
      * @param  string|null  $orderReference  Only the claims of the order with this reference, of any type, as each claim gives it in orderReference; left out, every claim of the code.
+     * @param  bool|null  $released  Only the claims released, with `true`, or only those that stand, with `false`. Left out for both.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<DiscountCodeClaimList>
      */
-    public function listDiscountCodeClaims(string $discountCodeId, ?string $orderReference = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listDiscountCodeClaims(string $discountCodeId, ?string $orderReference = null, ?bool $released = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($orderReference !== null) {
             $query['orderReference'] = $orderReference;
+        }
+        if ($released !== null) {
+            $query['released'] = $released ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -2156,12 +2262,46 @@ final class ApiPool
      * `GET /api/v1/charges/{chargeId}`, permission money.charge.view.
      *
      * @param  string  $chargeId  The charge's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `lines`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<PaymentsCharge>
      */
-    public function readCharge(string $chargeId): PendingCall
+    public function readCharge(string $chargeId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readCharge', strtr('/api/v1/charges/{chargeId}', ['{chargeId}' => rawurlencode((string) $chargeId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readCharge', strtr('/api/v1/charges/{chargeId}', ['{chargeId}' => rawurlencode((string) $chargeId)]), $query, [],
             static fn (Response $response): PaymentsCharge => PaymentsCharge::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List what a charge pays, in order.
+     *
+     * `GET /api/v1/charges/{chargeId}/lines`, permission money.charge.view.
+     *
+     * @param  string  $chargeId  The charge's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PaymentsChargeLineList>
+     */
+    public function listChargeLines(string $chargeId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listChargeLines', strtr('/api/v1/charges/{chargeId}/lines', ['{chargeId}' => rawurlencode((string) $chargeId)]), $query, [],
+            static fn (Response $response): PaymentsChargeLineList => PaymentsChargeLineList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -2355,6 +2495,34 @@ final class ApiPool
     }
 
     /**
+     * List the things billed to a payer, by what each is.
+     *
+     * `GET /api/v1/people/{personId}/billedThings`, permission money.account.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<BillingThingList>
+     */
+    public function listPersonBilledThings(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonBilledThings', strtr('/api/v1/people/{personId}/billedThings', ['{personId}' => rawurlencode((string) $personId)]), $query, [],
+            static fn (Response $response): BillingThingList => BillingThingList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the renewals expected between two days.
      *
      * `GET /api/v1/upcomingRenewals`, permission money.billingRun.view.
@@ -2501,6 +2669,62 @@ final class ApiPool
     }
 
     /**
+     * List the charges of a case of a failed payment, the oldest first.
+     *
+     * `GET /api/v1/recoveryCases/{recoveryCaseId}/charges`, permission money.recoveryCase.view.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<RecoveryCaseChargeList>
+     */
+    public function listRecoveryCaseCharges(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listRecoveryCaseCharges', strtr('/api/v1/recoveryCases/{recoveryCaseId}/charges', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, [],
+            static fn (Response $response): RecoveryCaseChargeList => RecoveryCaseChargeList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the invoice lines a case of a failed payment is open for, in the order they were added.
+     *
+     * `GET /api/v1/recoveryCases/{recoveryCaseId}/lines`, permission money.recoveryCase.view.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<RecoveryCaseLineList>
+     */
+    public function listRecoveryCaseLines(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listRecoveryCaseLines', strtr('/api/v1/recoveryCases/{recoveryCaseId}/lines', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, [],
+            static fn (Response $response): RecoveryCaseLineList => RecoveryCaseLineList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * List the messages sent about a case of a failed payment, the newest first.
      *
      * `GET /api/v1/recoveryCases/{recoveryCaseId}/messages`, permission money.recoveryCase.view.
@@ -2607,12 +2831,13 @@ final class ApiPool
      *
      * @param  string|null  $state  Only orders that stand in one of these states now, by their values with a comma between, as `awaitingConfirmation,lapsed`. Left out for every state.
      * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
+     * @param  string|null  $paymentId  Only the orders to give back of this payment, by its id. An id that names no payment lists none.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      * @return PendingCall<PaymentReportsRefundOrderList>
      */
-    public function listRefundOrders(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    public function listRefundOrders(?string $state = null, ?bool $stuck = null, ?string $paymentId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -2620,6 +2845,9 @@ final class ApiPool
         }
         if ($stuck !== null) {
             $query['stuck'] = $stuck ? 'true' : 'false';
+        }
+        if ($paymentId !== null) {
+            $query['paymentId'] = $paymentId;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -2641,12 +2869,46 @@ final class ApiPool
      * `GET /api/v1/refundOrders/{refundOrderId}`, permission money.refundOrder.view.
      *
      * @param  string  $refundOrderId  The refund order's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `lines`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<PaymentReportsRefundOrder>
      */
-    public function readRefundOrder(string $refundOrderId): PendingCall
+    public function readRefundOrder(string $refundOrderId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readRefundOrder', strtr('/api/v1/refundOrders/{refundOrderId}', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readRefundOrder', strtr('/api/v1/refundOrders/{refundOrderId}', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), $query, [],
             static fn (Response $response): PaymentReportsRefundOrder => PaymentReportsRefundOrder::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List what an order to give money back gives back of each line the payment paid, in the order the lines were named.
+     *
+     * `GET /api/v1/refundOrders/{refundOrderId}/lines`, permission money.refundOrder.view.
+     *
+     * @param  string  $refundOrderId  The refund order's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PaymentReportsRefundLineList>
+     */
+    public function listRefundOrderLines(string $refundOrderId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listRefundOrderLines', strtr('/api/v1/refundOrders/{refundOrderId}/lines', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), $query, [],
+            static fn (Response $response): PaymentReportsRefundLineList => PaymentReportsRefundLineList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -2657,9 +2919,10 @@ final class ApiPool
      * @param  string  $refundOrderId  The refund order's id.
      * @param  string|null  $state  Only orders that stand in one of these states now, by their values with a comma between, as `awaitingConfirmation,lapsed`. Left out for every state.
      * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
+     * @param  string|null  $paymentId  Only the orders to give back of this payment, by its id. An id that names no payment lists none.
      * @return PendingCall<ListNeighbors>
      */
-    public function readRefundOrderNeighbors(string $refundOrderId, ?string $state = null, ?bool $stuck = null): PendingCall
+    public function readRefundOrderNeighbors(string $refundOrderId, ?string $state = null, ?bool $stuck = null, ?string $paymentId = null): PendingCall
     {
         $query = [];
         if ($state !== null) {
@@ -2667,6 +2930,9 @@ final class ApiPool
         }
         if ($stuck !== null) {
             $query['stuck'] = $stuck ? 'true' : 'false';
+        }
+        if ($paymentId !== null) {
+            $query['paymentId'] = $paymentId;
         }
 
         return $this->waiting[] = new PendingCall('readRefundOrderNeighbors', strtr('/api/v1/refundOrders/{refundOrderId}/neighbors', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), $query, [],
@@ -2710,11 +2976,17 @@ final class ApiPool
      * `GET /api/v1/disputes/{disputeId}`, permission money.dispute.view.
      *
      * @param  string  $disputeId  The dispute's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `notes`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<PaymentReportsDispute>
      */
-    public function readDispute(string $disputeId): PendingCall
+    public function readDispute(string $disputeId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readDispute', strtr('/api/v1/disputes/{disputeId}', ['{disputeId}' => rawurlencode((string) $disputeId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readDispute', strtr('/api/v1/disputes/{disputeId}', ['{disputeId}' => rawurlencode((string) $disputeId)]), $query, [],
             static fn (Response $response): PaymentReportsDispute => PaymentReportsDispute::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -2736,6 +3008,34 @@ final class ApiPool
 
         return $this->waiting[] = new PendingCall('readDisputeNeighbors', strtr('/api/v1/disputes/{disputeId}/neighbors', ['{disputeId}' => rawurlencode((string) $disputeId)]), $query, [],
             static fn (Response $response): ListNeighbors => ListNeighbors::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the notes admins wrote on a payer's dispute of a charge, the oldest first.
+     *
+     * `GET /api/v1/disputes/{disputeId}/notes`, permission money.dispute.view.
+     *
+     * @param  string  $disputeId  The dispute's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PaymentReportsDisputeNoteList>
+     */
+    public function listDisputeNotes(string $disputeId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listDisputeNotes', strtr('/api/v1/disputes/{disputeId}/notes', ['{disputeId}' => rawurlencode((string) $disputeId)]), $query, [],
+            static fn (Response $response): PaymentReportsDisputeNoteList => PaymentReportsDisputeNoteList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -3150,12 +3450,46 @@ final class ApiPool
      * `GET /api/v1/personPayments/{personPaymentId}`, permission money.personPayment.view.
      *
      * @param  string  $personPaymentId  The person payment's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `earnings`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<PersonPayment>
      */
-    public function readPersonPayment(string $personPaymentId): PendingCall
+    public function readPersonPayment(string $personPaymentId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readPersonPayment', strtr('/api/v1/personPayments/{personPaymentId}', ['{personPaymentId}' => rawurlencode((string) $personPaymentId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readPersonPayment', strtr('/api/v1/personPayments/{personPaymentId}', ['{personPaymentId}' => rawurlencode((string) $personPaymentId)]), $query, [],
             static fn (Response $response): PersonPayment => PersonPayment::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the approved lines of earnings a person payment covers in full, the oldest first.
+     *
+     * `GET /api/v1/personPayments/{personPaymentId}/earnings`, permission money.personPayment.view.
+     *
+     * @param  string  $personPaymentId  The person payment's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<PersonEarningList>
+     */
+    public function listPersonPaymentEarnings(string $personPaymentId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listPersonPaymentEarnings', strtr('/api/v1/personPayments/{personPaymentId}/earnings', ['{personPaymentId}' => rawurlencode((string) $personPaymentId)]), $query, [],
+            static fn (Response $response): PersonEarningList => PersonEarningList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -4043,6 +4377,34 @@ final class ApiPool
 
         return $this->waiting[] = new PendingCall('listSessions', '/api/v1/sessions', $query, [],
             static fn (Response $response): SessionList => SessionList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List what a session asks to be signed, in order, each document once at its current version.
+     *
+     * `GET /api/v1/sessions/{sessionId}/agreements`, public.
+     *
+     * @param  string  $sessionId  The session's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<SessionToSignList>
+     */
+    public function listSessionAgreements(string $sessionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listSessionAgreements', strtr('/api/v1/sessions/{sessionId}/agreements', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, [],
+            static fn (Response $response): SessionToSignList => SessionToSignList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -4998,6 +5360,34 @@ final class ApiPool
     }
 
     /**
+     * List the sessions of a program with a review asked, newest first, naming nobody.
+     *
+     * `GET /api/v1/programs/{programId}/reviewedSessions`, permission events.sessionReviewSummary.view.
+     *
+     * @param  string  $programId  The program's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<SessionReviewSummarySessionList>
+     */
+    public function listProgramReviewedSessions(string $programId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listProgramReviewedSessions', strtr('/api/v1/programs/{programId}/reviewedSessions', ['{programId}' => rawurlencode((string) $programId)]), $query, [],
+            static fn (Response $response): SessionReviewSummarySessionList => SessionReviewSummarySessionList::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
      * Read an approved picture of a review of a session of a program, as the file.
      *
      * `GET /api/v1/programs/{programId}/sessionReviewPictures/{sessionReviewPictureId}`, public.
@@ -5018,11 +5408,17 @@ final class ApiPool
      * `GET /api/v1/programs/{programId}/sessionReviewSummary`, permission events.sessionReviewSummary.view.
      *
      * @param  string  $programId  The program's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `sessions`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<SessionReviewSummary>
      */
-    public function readProgramReviewSummary(string $programId): PendingCall
+    public function readProgramReviewSummary(string $programId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readProgramReviewSummary', strtr('/api/v1/programs/{programId}/sessionReviewSummary', ['{programId}' => rawurlencode((string) $programId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readProgramReviewSummary', strtr('/api/v1/programs/{programId}/sessionReviewSummary', ['{programId}' => rawurlencode((string) $programId)]), $query, [],
             static fn (Response $response): SessionReviewSummary => SessionReviewSummary::fromArray(Decode::asObject($response->object())), $this);
     }
 
@@ -6725,12 +7121,46 @@ final class ApiPool
      * `GET /api/v1/broadcasts/{broadcastId}`, permission messages.broadcast.view.
      *
      * @param  string  $broadcastId  The broadcast's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `mailingLists`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<Broadcast>
      */
-    public function readBroadcast(string $broadcastId): PendingCall
+    public function readBroadcast(string $broadcastId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readBroadcast', strtr('/api/v1/broadcasts/{broadcastId}', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readBroadcast', strtr('/api/v1/broadcasts/{broadcastId}', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), $query, [],
             static fn (Response $response): Broadcast => Broadcast::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List the mailing lists a broadcast goes to, in the order they were chosen, each a reference.
+     *
+     * `GET /api/v1/broadcasts/{broadcastId}/mailingLists`, permission messages.broadcast.view.
+     *
+     * @param  string  $broadcastId  The broadcast's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<ReferenceList>
+     */
+    public function listBroadcastMailingLists(string $broadcastId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listBroadcastMailingLists', strtr('/api/v1/broadcasts/{broadcastId}/mailingLists', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), $query, [],
+            static fn (Response $response): ReferenceList => ReferenceList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**
@@ -8364,17 +8794,51 @@ final class ApiPool
     }
 
     /**
-     * Read one import run and its comparison.
+     * Read one import run.
      *
      * `GET /api/v1/importRuns/{importRunId}`, permission system.importRun.view.
      *
      * @param  string  $importRunId  The import run's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `comparison`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      * @return PendingCall<ImportRun>
      */
-    public function readImportRun(string $importRunId): PendingCall
+    public function readImportRun(string $importRunId, ?string $include = null): PendingCall
     {
-        return $this->waiting[] = new PendingCall('readImportRun', strtr('/api/v1/importRuns/{importRunId}', ['{importRunId}' => rawurlencode((string) $importRunId)]), [], [],
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+
+        return $this->waiting[] = new PendingCall('readImportRun', strtr('/api/v1/importRuns/{importRunId}', ['{importRunId}' => rawurlencode((string) $importRunId)]), $query, [],
             static fn (Response $response): ImportRun => ImportRun::fromArray(Decode::asObject($response->object())), $this);
+    }
+
+    /**
+     * List a run's comparison with its source, in its order.
+     *
+     * `GET /api/v1/importRuns/{importRunId}/comparisonRows`, permission system.importRun.view.
+     *
+     * @param  string  $importRunId  The import run's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     * @return PendingCall<ImportComparisonRowList>
+     */
+    public function listImportRunComparisonRows(string $importRunId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PendingCall
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+
+        return $this->waiting[] = new PendingCall('listImportRunComparisonRows', strtr('/api/v1/importRuns/{importRunId}/comparisonRows', ['{importRunId}' => rawurlencode((string) $importRunId)]), $query, [],
+            static fn (Response $response): ImportComparisonRowList => ImportComparisonRowList::fromArray(Decode::asObject($response->object())), $this);
     }
 
     /**

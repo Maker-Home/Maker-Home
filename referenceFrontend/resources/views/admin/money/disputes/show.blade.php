@@ -10,7 +10,8 @@
     Under the head: that nothing is done to the member, and, for one open or lost, that its payment is not
     refunded here, and why. Then two sections the head links to. Dispute: every report of it from the payment
     company, oldest first, with the amount each named, beside the summary, which leads to the person, the
-    charge and the payment. Notes (#disputeNotes, a part): the notes admins wrote, or that they are not shown to
+    charge and the payment. Notes (#disputeNotes, a part): the notes admins wrote ($notes, every page of the
+    dispute's include), or that they are not shown to
     the person, with Add note in the card's head, which opens the form that adds one in the modal
     (admin.money.disputes.note), drawn disabled for a person who may not work disputes; a note is a record of
     its own, attached to the dispute. Its save redraws the notes and the head (ShowDispute::NOTES), with its
@@ -85,13 +86,13 @@
                 <x-slot:actions>
                     <x-button small :href="route('admin.disputes.note', ['disputeId' => $dispute->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Disputes\ShowDispute::NOTES" testid="addNote" operation="addDisputeNote">Add note</x-button>
                 </x-slot:actions>
-                @if ($dispute->notes === null)
+                @if ($notes === null)
                     <p class="text-secondary mb-0" data-testid="notesHidden">The notes are not shown to you.</p>
-                @elseif ($dispute->notes === [])
+                @elseif ($notes === [])
                     <x-empty testid="noNotes">No note yet.</x-empty>
                 @else
                     <ul class="list-unstyled mb-0">
-                        @foreach ($dispute->notes as $note)
+                        @foreach ($notes as $note)
                             <li class="mb-2" data-testid="disputeNote">
                                 <div>{{ $note->words }}</div>
                                 <div class="text-secondary small"><x-moment :at="$note->writtenAt" />@if ($note->writtenByPersonId !== null), <a href="{{ route('admin.people.show', ['personId' => $note->writtenByPersonId]) }}">who wrote it</a>@endif</div>

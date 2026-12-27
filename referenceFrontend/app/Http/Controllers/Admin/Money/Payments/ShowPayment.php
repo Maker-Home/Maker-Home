@@ -8,7 +8,9 @@ use App\ApiClient\AccountingRecordType;
 use App\ApiClient\ApiPool;
 use App\ApiClient\LedgerPayment;
 use App\ApiClient\LedgerPaymentMethod;
+use App\ApiClient\LedgerRefund;
 use App\ApiClient\Money;
+use App\ApiClient\PaymentInclude;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\Billing\PayerBillingReader;
 use App\Services\Admin\AccountingPlugin;
@@ -20,6 +22,7 @@ use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Admin\MoneyWords;
+use App\Support\Admin\PaymentIncludes;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -101,24 +104,40 @@ final readonly class ShowPayment
             return $opened;
         }
         $this->access->token();
-        $payment = $this->pool->readPayment($paymentId)->answer();
+        $payment = $this->pool->readPayment($paymentId, PaymentInclude::PaidLines->value.','.PaymentInclude::Refunds->value.','.PaymentInclude::OpenRefundOrders->value)->answer();
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Payment');
         }
+        // The receipt names every line, and what is left to give back and which dispute stops a refund count every refund.
+        $paidLines = PaymentIncludes::paidLines($this->pool, $payment);
+        if ($paidLines instanceof Refusal) {
+            return $this->pages->refusedPage($paidLines, 'listPaymentPaidLines', 'Payment');
+        }
+        $refunds = PaymentIncludes::refunds($this->pool, $payment);
+        if ($refunds instanceof Refusal) {
+            return $this->pages->refusedPage($refunds, 'listPaymentRefunds', 'Payment');
+        }
+        $openRefundOrders = PaymentIncludes::openRefundOrders($this->pool, $payment);
+        if ($openRefundOrders instanceof Refusal) {
+            return $this->pages->refusedPage($openRefundOrders, 'listRefundOrders', 'Payment');
+        }
         $askedPosting = $this->postings->ask(AccountingRecordType::Payment, $payment->id);
         $askedRefunds = [];
-        foreach ($payment->refunds as $refund) {
+        foreach ($refunds as $refund) {
             $askedRefunds[$refund->id] = $this->postings->ask(AccountingRecordType::Refund, $refund->id);
         }
         if ($askedPosting !== null) {
             $this->books->ask();
         }
         $steps = $this->stepping->steps($request, PaymentList::ROUTE, PaymentList::OPERATION, $paymentId, 'admin.payments.show', 'paymentId');
-        $disputes = self::disputesStoppingRefunds($payment);
+        $disputes = self::disputesStoppingRefunds($payment, $refunds);
         $left = self::leftToGiveBack($payment);
 
         return new Response($this->views->make('admin.money.payments.show', [
             'payment' => $payment,
+            'paidLines' => $paidLines,
+            'refunds' => $refunds,
+            'openRefundOrders' => $openRefundOrders,
             'disputes' => $disputes,
             'left' => $left,
             'refundable' => $disputes === [] && $left->amount > 0 && self::refundsHere($payment),
@@ -151,12 +170,13 @@ final readonly class ShowPayment
      * here is refused by the API itself, in its own words.
      *
      * @param  LedgerPayment  $payment  The payment, as read.
+     * @param  list<LedgerRefund>  $refunds  Every refund of it.
      * @return list<string> Each dispute's id, once.
      */
-    public static function disputesStoppingRefunds(LedgerPayment $payment): array
+    public static function disputesStoppingRefunds(LedgerPayment $payment, array $refunds): array
     {
         $found = [];
-        foreach ($payment->refunds as $refund) {
+        foreach ($refunds as $refund) {
             if ($refund->disputeId !== null) {
                 $found[] = $refund->disputeId;
             }

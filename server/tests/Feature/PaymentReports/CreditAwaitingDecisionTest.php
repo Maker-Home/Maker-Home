@@ -221,7 +221,8 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
 
     /**
      * Releasing the credit a payment left awaiting a decision, its payment's tag guarding it: another admin
-     * orders part of the payment refunded meanwhile.
+     * orders part of the payment refunded meanwhile and the payment company gives it back, so what the payment
+     * refunded moves.
      *
      * @return array<string, array{record: \Closure(): string, write: \Closure(string, array<string, string>): TestResponse<Response>, meanwhile: \Closure(string): void, stored: \Closure(string): mixed}>
      */
@@ -232,7 +233,8 @@ final class CreditAwaitingDecisionTest extends PaymentReportsTestCase
                 'record' => fn (): string => '/api/v1/payments/'.$this->awaiting()['payment']->public_id,
                 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/releaseCredit', ['reason' => 'Kept for the next term.'], [...$headers, ...$this->key()]),
                 'meanwhile' => function (string $read): void {
-                    $this->ordered($this->stored(Payment::class)->where('public_id', basename($read))->firstOrFail(), 100);
+                    $this->confirmed($this->stored(Payment::class)->where('public_id', basename($read))->firstOrFail(), 100);
+                    $this->work();
                 },
                 'stored' => static fn (string $read): array => [DB::table('credit_releases')->count(), DB::table('credits')->count()],
             ],

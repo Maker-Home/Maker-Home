@@ -38,7 +38,7 @@ final class KeyDisputeNoteTest extends PaymentReportsTestCase
         $headers = KeysAlone::headers($made);
 
         $first = $this->note($dispute, $headers)->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
-            ->assertJsonPath('notes.0.writtenByPersonId', null)->assertJsonPath('notes.0.writtenByIntegrationKey.id', $made->key->public_id);
+            ->assertJsonPath('writtenByPersonId', null)->assertJsonPath('writtenByIntegrationKey.id', $made->key->public_id);
         $second = $this->note($dispute, $headers)->assertStatus(201);
 
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
@@ -48,8 +48,8 @@ final class KeyDisputeNoteTest extends PaymentReportsTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'dispute_notes', $note->id, 'written', $this->people->person()->id);
         [, $seeing] = $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::SystemIntegrationKeyView]);
         [, $unseeing] = $this->signedIn([Permission::MoneyDisputeView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id, headers: $seeing)->assertStatus(200)->assertJsonPath('notes.0.writtenByIntegrationKey.id', $made->key->public_id);
-        $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id, headers: $unseeing)->assertStatus(200)->assertJsonPath('notes.0.writtenByIntegrationKey.id', $made->key->public_id);
+        $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id.'?include=notes', headers: $seeing)->assertStatus(200)->assertJsonPath('included.notes.items.0.writtenByIntegrationKey.id', $made->key->public_id);
+        $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id.'?include=notes', headers: $unseeing)->assertStatus(200)->assertJsonPath('included.notes.items.0.writtenByIntegrationKey.id', $made->key->public_id);
     }
 
     public function test_a_key_without_the_permission_is_refused_and_a_persons_note_names_the_person(): void
@@ -61,7 +61,7 @@ final class KeyDisputeNoteTest extends PaymentReportsTestCase
 
         $this->note($dispute, KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(DisputeNote::class)->where('dispute_id', $dispute->id)->count(), 'Nothing is written.');
-        $this->note($dispute, [...$as, ...$this->key()])->assertStatus(201)->assertJsonPath('notes.0.writtenByPersonId', $admin->public_id);
+        $this->note($dispute, [...$as, ...$this->key()])->assertStatus(201)->assertJsonPath('writtenByPersonId', $admin->public_id);
 
         $note = $this->stored(DisputeNote::class)->where('dispute_id', $dispute->id)->sole();
         $this->assertSame([$admin->id, null], [$note->written_by_person_id, $note->written_by_integration_key_id]);

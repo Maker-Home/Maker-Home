@@ -261,17 +261,24 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $general = $this->sessionWithAgeLines([], $this->at(4), agreementsAsked: false);
         $as = $this->signedIn(person: $this->people->withSignIn())[1];
 
-        $read = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame([$this->named($shopRules), $this->named($rules)], ApiTestCase::withoutTags($read->json('agreements')), 'The area\'s, then the program\'s.');
+        $read = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'?include=agreements', headers: $as)->assertStatus(200);
+        $this->assertSame([$this->named($shopRules), $this->named($rules)], ApiTestCase::withoutTags($read->json('included.agreements.items')), 'The area\'s, then the program\'s.');
         $this->assertTrue($read->json('agreementsAsked'), 'A class always asks them.');
         $this->assertSame(['It asks you to sign '.$this->named($shopRules)['title'].' and '.$this->named($rules)['title'].'. Each is signed once and kept on your profile.'], $this->agreementAsks($read), 'Named in its asks.');
 
-        $read = $this->callOperation('GET', '/api/v1/sessions/'.$online->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame([$this->named($onlineRules)], ApiTestCase::withoutTags($read->json('agreements')), 'Online: the program\'s alone.');
+        $read = $this->callOperation('GET', '/api/v1/sessions/'.$online->public_id.'?include=agreements', headers: $as)->assertStatus(200);
+        $this->assertSame([$this->named($onlineRules)], ApiTestCase::withoutTags($read->json('included.agreements.items')), 'Online: the program\'s alone.');
 
-        $read = $this->callOperation('GET', '/api/v1/sessions/'.$general->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame([[], false], [$read->json('agreements'), $read->json('agreementsAsked')], 'A session of an event with its on/off off asks none.');
+        $read = $this->callOperation('GET', '/api/v1/sessions/'.$general->public_id.'?include=agreements', headers: $as)->assertStatus(200);
+        $this->assertSame([[], false], [$read->json('included.agreements.items'), $read->json('agreementsAsked')], 'A session of an event with its on/off off asks none.');
         $this->assertSame([], $this->agreementAsks($read), 'And says nothing of it.');
+
+        $path = '/api/v1/sessions/'.$session->public_id.'/agreements';
+        $first = $this->callOperation('GET', $path.'?limit=1', headers: $as)->assertStatus(200);
+        $next = $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
+        $this->assertSame([[$this->named($shopRules)], [$this->named($rules)], null], [ApiTestCase::withoutTags($first->json('items')), ApiTestCase::withoutTags($next->json('items')), $next->json('nextCursor')], 'Its own list, in order, a page at a time.');
+        $this->byHand($session, ['published_at' => null]);
+        $this->callOperation('GET', $path, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     public function test_an_online_session_of_an_event_with_its_on_off_on_asks_nothing_and_still_takes_no_guests(): void
@@ -288,8 +295,8 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
 
         $this->byHand($this->programOf($general), ['agreements_asked' => true]);
 
-        $read = $this->callOperation('GET', '/api/v1/sessions/'.$general->public_id, headers: $as)->assertStatus(200);
-        $this->assertSame([[], [], true, 0], [$read->json('agreements'), $read->json('yours.toSign') ?? [], $read->json('agreementsAsked'), $read->json('guestLimit')], 'Nothing to sign, and no guests while the on/off is on.');
+        $read = $this->callOperation('GET', '/api/v1/sessions/'.$general->public_id.'?include=agreements', headers: $as)->assertStatus(200);
+        $this->assertSame([[], [], true, 0], [$read->json('included.agreements.items'), $read->json('yours.toSign') ?? [], $read->json('agreementsAsked'), $read->json('guestLimit')], 'Nothing to sign, and no guests while the on/off is on.');
     }
 
     public function test_an_area_s_chain_never_reads_what_the_areas_at_the_top_list(): void
@@ -352,8 +359,8 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
 
         $this->app->make(TestAgreements::class)->whileRequired([[$forSessions, [AgreementRequiredFor::Events]]], function () use ($asking, $notAsking, $forSessions, $person): void {
             $this->assertSame([$this->named($forSessions), $this->named($this->placeAgreement)], $this->yoursToSign($asking, $person));
-            $read = $this->callOperation('GET', '/api/v1/sessions/'.$notAsking->public_id, headers: $this->signedIn(person: $person)[1])->assertStatus(200);
-            $this->assertSame([[], [], false], [$read->json('agreements'), $read->json('yours.toSign') ?? [], $read->json('agreementsAsked')], 'Off: nothing required for events, nothing of its place, and its program asks nothing.');
+            $read = $this->callOperation('GET', '/api/v1/sessions/'.$notAsking->public_id.'?include=agreements', headers: $this->signedIn(person: $person)[1])->assertStatus(200);
+            $this->assertSame([[], [], false], [$read->json('included.agreements.items'), $read->json('yours.toSign') ?? [], $read->json('agreementsAsked')], 'Off: nothing required for events, nothing of its place, and its program asks nothing.');
         });
     }
 

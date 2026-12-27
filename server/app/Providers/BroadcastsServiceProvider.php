@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Notifications\MessageOriginReader;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Broadcasts\BroadcastInclude;
 use App\Http\Controllers\Api\Broadcasts\ReadBroadcast;
 use App\Http\Resources\Broadcasts\Broadcast as BroadcastResource;
 use App\Jobs\Broadcasts\SendDueBroadcasts;
@@ -17,6 +19,7 @@ use App\Models\Broadcasts\BroadcastList;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Broadcasts\BroadcastAudience;
 use App\Services\Broadcasts\BroadcastHandOver;
+use App\Services\Broadcasts\BroadcastMailingListsInclude;
 use App\Services\Broadcasts\BroadcastPathResolver;
 use App\Services\Broadcasts\BroadcastPreviews;
 use App\Services\Broadcasts\BroadcastRecipients;
@@ -28,6 +31,7 @@ use App\Services\Broadcasts\BroadcastSending;
 use App\Services\Broadcasts\BroadcastSendOrders;
 use App\Services\Broadcasts\BroadcastTests;
 use App\Services\Broadcasts\BroadcastWords;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Notifications\MessageOrigins;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowResource;
@@ -56,6 +60,7 @@ final class BroadcastsServiceProvider extends ServiceProvider
     {
         $this->app->singleton(OneClickUrls::class, static fn (): OneClickUrls => new OneClickUrls((string) config('app.url')));
         $this->app->singleton(BroadcastResources::class);
+        $this->app->singleton(BroadcastMailingListsInclude::class);
         $this->app->singleton(BroadcastAudience::class);
         $this->app->singleton(BroadcastRepository::class);
         $this->app->singleton(BroadcastHandOver::class);
@@ -75,6 +80,8 @@ final class BroadcastsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The mailing lists a broadcast goes to, an include of its read (API-25).
+        $this->app->make(RecordIncludes::class)->add(BroadcastInclude::MailingLists, fn (): RecordInclude => $this->app->make(BroadcastMailingListsInclude::class));
         $recordNames = $this->app->make(AuditRecordNames::class);
         $recordNames->addThroughParent(BroadcastDestination::class, BroadcastList::class);
         $this->app->make(AuditRecordNames::class)->add(Broadcast::class);

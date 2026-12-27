@@ -18,12 +18,12 @@ use Tests\ApiTestCase;
 
 /**
  * What readPayment and the payments' lists answer of a payment a plugin took: the charge, the newest dispute to a
- * caller who may read disputes, each order to refund it still unsettled, and the type of each line (PAY-10, PAY-11,
+ * caller who may read disputes, each order to refund it still unsettled as an include, and the type of each line (PAY-10, PAY-11,
  * PAY-16).
  */
 final class PaymentReadTest extends PaymentReportsTestCase
 {
-    public function test_a_payment_names_its_charge_its_dispute_its_open_refund_orders_and_each_line_type(): void
+    public function test_a_payment_names_its_charge_its_dispute_its_open_refund_orders_and_includes_each_line_it_paid(): void
     {
         $paid = $this->paid([1800, 600]);
         $payment = $paid['payment'];
@@ -34,22 +34,25 @@ final class PaymentReadTest extends PaymentReportsTestCase
         $dispute = $this->disputed($paid);
         [, $as] = $this->signedIn([Permission::MoneyPaymentView, Permission::MoneyChargeView, Permission::MoneyRefundOrderView, Permission::MoneyDisputeView, Permission::MembersPersonView, Permission::MoneyAccountView, Permission::MembersPersonPhotoView]);
 
-        $read = $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $read = $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id.'?include=paidLines,openRefundOrders', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $read->assertJsonPath('chargeId', $paid['charge']->public_id)
             ->assertJsonPath('dispute', ['id' => $dispute->public_id, 'state' => 'opened'])
-            ->assertJsonPath('paidLines.0.type', 'fee')->assertJsonPath('paidLines.1.type', 'fee');
-        $open = (array) $read->json('openRefundOrders');
-        $this->assertSame([$waiting->public_id, $confirmed->public_id], array_column($open, 'id'), 'The orders not settled, the oldest first; the lapsed one is settled.');
-        $this->assertSame(['awaitingConfirmation', 'ordered'], array_column($open, 'state'));
-        $this->assertSame(['amount' => 500, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($open[0]['amount']));
-        $this->assertArrayHasKey('orderedAt', $open[0]);
+            ->assertJsonPath('included.paidLines.items.0.type', 'fee')->assertJsonPath('included.paidLines.items.1.type', 'fee');
+        $open = (array) $read->json('included.openRefundOrders.items');
+        $this->assertSame([$confirmed->public_id, $waiting->public_id], array_column($open, 'id'), 'The orders not settled, the newest first; the lapsed one is settled.');
+        $this->assertSame(['ordered', 'awaitingConfirmation'], array_column($open, 'state'));
+        $this->assertSame(['amount' => 500, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($open[1]['amount']));
+        $this->assertArrayHasKey('orderedAt', $open[1]);
+        $this->assertSame(2, $read->json('included.openRefundOrders.totalSize'));
+        $next = $this->callOperation('GET', '/api/v1/refundOrders?paymentId='.$payment->public_id.'&state=awaitingConfirmation,ordered,sending,pending', headers: $as)->assertStatus(200);
+        $this->assertSame(array_column($open, 'id'), array_column((array) $next->json('items'), 'id'), 'The list kept to the payment and the states not settled gives what the include holds.');
         $this->assertNotContains($lapsed->public_id, array_column($open, 'id'));
 
         $rows = (array) $this->callOperation('GET', '/api/v1/payments?personId='.$paid['payer']->public_id, headers: $as)->assertStatus(200)->json('items');
         $this->assertCount(1, $rows);
         $this->assertSame($paid['charge']->public_id, $rows[0]['chargeId']);
         $this->assertSame(['id' => $dispute->public_id, 'state' => 'opened'], ApiTestCase::withoutTags($rows[0]['dispute']));
-        $this->assertArrayNotHasKey('openRefundOrders', $rows[0], 'A row holds no field given by the read alone.');
+        $this->assertArrayNotHasKey('openRefundOrders', $rows[0], 'A row holds no list of orders.');
         $this->assertArrayNotHasKey('providerReference', $rows[0]);
     }
 
@@ -63,7 +66,9 @@ final class PaymentReadTest extends PaymentReportsTestCase
         $none = $this->callOperation('GET', $path, headers: $disputes)->assertStatus(200);
         $this->assertArrayHasKey('dispute', (array) $none->json());
         $this->assertNull($none->json('dispute'), 'No dispute is null, never left out.');
-        $this->assertSame([], $none->json('openRefundOrders'));
+        $this->assertArrayNotHasKey('openRefundOrders', (array) $none->json(), 'The orders not settled are an include.');
+        $this->callOperation('GET', $path.'?include=openRefundOrders', headers: $disputes)->assertStatus(200)->assertJsonPath('included.openRefundOrders.items', []);
+        $this->assertNotContains('openRefundOrders', (array) $this->callOperation('GET', $path.'?include=openRefundOrders', headers: $payer)->assertStatus(200)->json('includable'), 'The payer is not given the list of every payer\'s orders.');
 
         $dispute = $this->disputed($paid, PaymentDisputeState::Lost);
         $this->callOperation('GET', $path, headers: $disputes)->assertStatus(200)->assertJsonPath('dispute', ['id' => $dispute->public_id, 'state' => 'lost']);
@@ -80,7 +85,8 @@ final class PaymentReadTest extends PaymentReportsTestCase
         $body = ['method' => 'cash', 'amount' => ['amount' => 1200, 'currency' => self::CURRENCY], 'receivedOn' => $this->ledgerRows->day(0)];
 
         $written = $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $body, [...$as, ...$this->key()])->assertStatus(201);
-        $written->assertJsonPath('chargeId', null)->assertJsonPath('dispute', null)->assertJsonPath('openRefundOrders', [])->assertJsonPath('paidLines.0.type', 'fee');
+        $written->assertJsonPath('chargeId', null)->assertJsonPath('dispute', null);
+        $this->callOperation('GET', '/api/v1/payments/'.$written->json('id').'?include=paidLines', headers: $as)->assertStatus(200)->assertJsonPath('included.paidLines.items.0.type', 'fee');
         $read = $this->callOperation('GET', '/api/v1/payments/'.$written->json('id'), headers: $as)->assertStatus(200);
         $this->assertSame($read->json(), $written->json(), 'A write answers the payment as its read does.');
     }

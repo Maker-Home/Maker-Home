@@ -21,7 +21,6 @@ final readonly class Broadcast
      * @param  list<BroadcastChannel|string>  $channels  The channels it goes by, in their fixed order.
      * @param  BroadcastLongVersion|null  $longVersion  The subject and body an email carries; null until written.
      * @param  BroadcastShortVersion|null  $shortVersion  The body a text and a post carry; null until written.
-     * @param  list<Reference>|null  $lists  The mailing lists it goes to, in the order they were chosen. Given by the read alone.
      * @param  list<BroadcastDestination>|null  $destinations  The destinations a post goes to, each with where its post stands. Given by the read alone.
      * @param  \DateTimeImmutable|null  $sendAt  When its send is to start, or started; null while no send is ordered.
      * @param  PersonReference|null  $sendOrderedBy  Who ordered the send; null while none is, where the caller is not signed in, or where an integration key ordered it.
@@ -33,6 +32,9 @@ final readonly class Broadcast
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  list<BroadcastRecipientCount>|null  $recipientCounts  How many each channel it goes by would reach now, worked out when asked, as its preview counts them. Given by the read alone, while the broadcast is a draft or scheduled; null once its send started, when results carries the figures.
      * @param  string|null  $announcementId  The announcement that holds it, which alone writes, sends and cancels it; null for a broadcast of its own.
+     * @param  BroadcastIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<BroadcastInclude|string>|null  $includable  Every include this caller may be given for this broadcast, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  list<BroadcastInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,
@@ -42,7 +44,6 @@ final readonly class Broadcast
         public array $channels,
         public ?BroadcastLongVersion $longVersion,
         public ?BroadcastShortVersion $shortVersion,
-        public ?array $lists,
         public ?array $destinations,
         public ?\DateTimeImmutable $sendAt,
         public ?PersonReference $sendOrderedBy,
@@ -54,6 +55,9 @@ final readonly class Broadcast
         public \DateTimeImmutable $createdAt,
         public ?array $recipientCounts,
         public ?string $announcementId,
+        public ?BroadcastIncluded $included,
+        public ?array $includable,
+        public ?array $includeWaiting,
     ) {}
 
     /**
@@ -73,7 +77,6 @@ final readonly class Broadcast
             channels: array_map(static fn (mixed $item): BroadcastChannel|string => Decode::caseOrValue(BroadcastChannel::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'channels'))),
             longVersion: (Decode::field($data, 'longVersion')) === null ? null : BroadcastLongVersion::fromArray(Decode::asObject(Decode::field($data, 'longVersion'))),
             shortVersion: (Decode::field($data, 'shortVersion')) === null ? null : BroadcastShortVersion::fromArray(Decode::asObject(Decode::field($data, 'shortVersion'))),
-            lists: ($data['lists'] ?? null) === null ? null : array_map(static fn (mixed $item): Reference => Reference::fromArray(Decode::asObject($item)), Decode::asList($data['lists'] ?? null)),
             destinations: ($data['destinations'] ?? null) === null ? null : array_map(static fn (mixed $item): BroadcastDestination => BroadcastDestination::fromArray(Decode::asObject($item)), Decode::asList($data['destinations'] ?? null)),
             sendAt: (Decode::field($data, 'sendAt')) === null ? null : Decode::asMoment(Decode::field($data, 'sendAt')),
             sendOrderedBy: (Decode::field($data, 'sendOrderedBy')) === null ? null : PersonReference::fromArray(Decode::asObject(Decode::field($data, 'sendOrderedBy'))),
@@ -85,6 +88,9 @@ final readonly class Broadcast
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             recipientCounts: ($data['recipientCounts'] ?? null) === null ? null : array_map(static fn (mixed $item): BroadcastRecipientCount => BroadcastRecipientCount::fromArray(Decode::asObject($item)), Decode::asList($data['recipientCounts'] ?? null)),
             announcementId: (Decode::field($data, 'announcementId')) === null ? null : Decode::asString(Decode::field($data, 'announcementId')),
+            included: ($data['included'] ?? null) === null ? null : BroadcastIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
+            includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): BroadcastInclude|string => Decode::caseOrValue(BroadcastInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
+            includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): BroadcastInclude|string => Decode::caseOrValue(BroadcastInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
         );
     }
 
@@ -103,7 +109,6 @@ final readonly class Broadcast
         $fields['channels'] = array_map(static fn (BroadcastChannel|string $item): string => ($item instanceof BroadcastChannel ? $item->value : $item), $this->channels);
         $fields['longVersion'] = $this->longVersion === null ? null : $this->longVersion->toArray();
         $fields['shortVersion'] = $this->shortVersion === null ? null : $this->shortVersion->toArray();
-        $fields['lists'] = $this->lists === null ? null : array_map(static fn (Reference $item): array => $item->toArray(), $this->lists);
         $fields['destinations'] = $this->destinations === null ? null : array_map(static fn (BroadcastDestination $item): array => $item->toArray(), $this->destinations);
         $fields['sendAt'] = $this->sendAt === null ? null : Decode::moment($this->sendAt);
         $fields['sendOrderedBy'] = $this->sendOrderedBy === null ? null : $this->sendOrderedBy->toArray();
@@ -115,6 +120,9 @@ final readonly class Broadcast
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['recipientCounts'] = $this->recipientCounts === null ? null : array_map(static fn (BroadcastRecipientCount $item): array => $item->toArray(), $this->recipientCounts);
         $fields['announcementId'] = $this->announcementId;
+        $fields['included'] = $this->included === null ? null : $this->included->toArray();
+        $fields['includable'] = $this->includable === null ? null : array_map(static fn (BroadcastInclude|string $item): string => ($item instanceof BroadcastInclude ? $item->value : $item), $this->includable);
+        $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (BroadcastInclude|string $item): string => ($item instanceof BroadcastInclude ? $item->value : $item), $this->includeWaiting);
 
         return $fields;
     }

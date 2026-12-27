@@ -212,7 +212,7 @@ final class SessionPagePressesTest extends PortalTestCase
             'pricingLevels' => PricingLevelAnswers::one(C::money(2000), C::money(3500), null),
             'yours' => [
                 'registration' => $state === null ? null : C::yoursRegistration(A::id('registration'), state: $state), 'mayRegister' => $state === null,
-                'missing' => null, 'toSign' => $toSign ? [['documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Liability waiver']] : [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false,
+                'missing' => null, 'toSign' => $toSign ? [['etag' => '"r7b1ea2c3d48f59a6b2ad1c3e4f5a6b72"', 'documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Liability waiver']] : [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false,
             ],
         ]));
         if ($state === null) {
@@ -264,7 +264,7 @@ final class SessionPagePressesTest extends PortalTestCase
         return [
             'id' => $this->chargeId,
             'etag' => '"r78a1cfdf2a47d28b1d4e79d660b72d3f"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state, 'stuck' => false,
-            'amount' => C::money(2000), 'description' => 'Sample class', 'lines' => [], 'paymentMethodId' => A::id('method'),
+            'amount' => C::money(2000), 'description' => 'Sample class', 'paymentMethodId' => A::id('method'),
             'orderedAt' => A::MOMENT, 'settledAt' => $settled ? A::MOMENT : null, 'paymentId' => $state === 'succeeded' ? A::id('payment') : null,
             'failureReason' => $reason, 'purchaseId' => null,
         ];

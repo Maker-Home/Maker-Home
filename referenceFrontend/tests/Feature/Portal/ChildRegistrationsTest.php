@@ -79,7 +79,7 @@ final class ChildRegistrationsTest extends PortalTestCase
     public function test_a_coming_registration_with_something_left_to_sign_says_so_with_sign_for_the_child_and_one_with_nothing_left_says_nothing(): void
     {
         $child = $this->signInAsGuardian();
-        $left = [['documentId' => A::id('release'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']];
+        $left = [['etag' => '"r2f009460883ed523bdd67a4a7602c7d5"', 'documentId' => A::id('release'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['etag' => '"raabee8d84ac8f0bfe2b7df283a6696c7"', 'documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']];
         $this->api->respond('GET', '/api/v1/people/'.$child.'/registrations', 200, A::list([
             self::registration('coming', 'A coming class', ['sessionStartsAt' => self::at('+5 days'), 'toSign' => $left]),
             self::registration('signed', 'A signed class', ['sessionStartsAt' => self::at('+6 days'), 'toSign' => []]),
@@ -119,7 +119,7 @@ final class ChildRegistrationsTest extends PortalTestCase
     {
         $child = $this->signInAsGuardian();
         $this->api->respond('GET', '/api/v1/people/'.$child.'/registrations', 200, A::list([
-            self::registration('underWay', 'A class under way', ['sessionStartsAt' => self::at('-8 days'), 'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]]),
+            self::registration('underWay', 'A class under way', ['sessionStartsAt' => self::at('-8 days'), 'toSign' => [['etag' => '"raabee8d84ac8f0bfe2b7df283a6696c7"', 'documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]]),
             self::registration('signed', 'A signed class', ['sessionStartsAt' => self::at('-8 days'), 'toSign' => []]),
             self::registration('untold', 'An untold class', ['sessionStartsAt' => self::at('-8 days'), 'toSign' => null]),
         ]));

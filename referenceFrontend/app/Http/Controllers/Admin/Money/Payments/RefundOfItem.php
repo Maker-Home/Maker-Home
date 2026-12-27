@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\LedgerPaidLine;
-use App\ApiClient\LedgerPayment;
 use App\ApiClient\Money;
 use App\ApiClient\Refusal;
 use App\ApiClient\TaskListKey;
@@ -111,17 +110,17 @@ final class RefundOfItem
      * line, so the form is drawn as from the payment's page.
      *
      * @param  Request  $request  The form's page, with the item's query.
-     * @param  LedgerPayment  $payment  The payment.
+     * @param  list<LedgerPaidLine>  $paidLines  Every line the payment paid.
      * @param  ?TaskRefundNotMade  $owed  What the payment's item says is owed back; null where it has none.
      * @return ?array{owed: Money, lines: array<string, int>}
      */
-    public static function of(Request $request, LedgerPayment $payment, ?TaskRefundNotMade $owed): ?array
+    public static function of(Request $request, array $paidLines, ?TaskRefundNotMade $owed): ?array
     {
         $named = $request->query(self::LINES);
         if ($owed === null || ! is_array($named) || $named === []) {
             return null;
         }
-        $paid = array_map(static fn (LedgerPaidLine $line): string => $line->lineId, $payment->paidLines);
+        $paid = array_map(static fn (LedgerPaidLine $line): string => $line->lineId, $paidLines);
         $lines = [];
         foreach ($owed->lines as $line) {
             $typed = $named[$line->lineId] ?? null;
@@ -131,7 +130,7 @@ final class RefundOfItem
             }
         }
 
-        return $lines === [] ? null : ['owed' => new Money(array_sum($lines), $payment->amount->currency), 'lines' => $lines];
+        return $lines === [] ? null : ['owed' => new Money(array_sum($lines), $owed->owed->currency), 'lines' => $lines];
     }
 
     /**

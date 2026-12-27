@@ -14,6 +14,7 @@ final readonly class LedgerPaidLine
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $invoiceId  The invoice's id.
      * @param  string  $invoiceReference  The invoice's short reference.
      * @param  string  $lineId  The line's id.
@@ -23,6 +24,7 @@ final readonly class LedgerPaidLine
      * @param  list<LedgerLineTax>  $taxes  The line's taxes, as it was priced.
      */
     public function __construct(
+        public string $etag,
         public string $invoiceId,
         public string $invoiceReference,
         public string $lineId,
@@ -42,6 +44,7 @@ final readonly class LedgerPaidLine
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             invoiceId: Decode::asString(Decode::field($data, 'invoiceId')),
             invoiceReference: Decode::asString(Decode::field($data, 'invoiceReference')),
             lineId: Decode::asString(Decode::field($data, 'lineId')),
@@ -60,6 +63,7 @@ final readonly class LedgerPaidLine
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['invoiceId'] = $this->invoiceId;
         $fields['invoiceReference'] = $this->invoiceReference;
         $fields['lineId'] = $this->lineId;

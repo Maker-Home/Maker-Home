@@ -43,8 +43,8 @@ final class LostDisputeTest extends PaymentReportsTestCase
         $this->assertSame(1800, (int) $this->stored(RefundLine::class)->where('refund_id', $refund->id)->sum('amount'));
         $this->assertSame(1, $this->hooksAbout('payment.refunded', 'refundId', $refund->public_id));
         [, $as] = $this->admin();
-        $this->callOperation('GET', '/api/v1/payments/'.$paid['payment']->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('refunded.amount', 1800)->assertJsonPath('refunds.0.disputeId', $dispute->public_id)->assertJsonPath('refunds.0.unappliedAmount.amount', 0);
+        $this->callOperation('GET', '/api/v1/payments/'.$paid['payment']->public_id.'?include=refunds', headers: $as)->assertStatus(200)
+            ->assertJsonPath('refunded.amount', 1800)->assertJsonPath('included.refunds.items.0.disputeId', $dispute->public_id)->assertJsonPath('included.refunds.items.0.unappliedAmount.amount', 0);
 
         $won = $this->paid([900]);
         $this->report($won['plugin'], $this->disputeReport((string) $won['charge']->provider_reference, PaymentDisputeState::Opened, '-2 hours'));

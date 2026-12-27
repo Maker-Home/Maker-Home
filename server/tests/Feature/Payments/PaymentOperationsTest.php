@@ -25,6 +25,25 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
  */
 final class PaymentOperationsTest extends PaymentsTestCase
 {
+    public function test_what_a_charge_pays_is_listed_in_order_a_page_at_a_time_to_its_payer_and_refused_to_another_person(): void
+    {
+        $plugin = $this->fakePlugin();
+        [$payer, $as] = $this->signedIn();
+        [, $other] = $this->signedIn();
+        $this->savedFake($payer, $plugin);
+        $invoice = $this->ledgerRows->invoice($payer, [1500, 500]);
+        $chargeId = (string) $this->payInvoiceFromRead($invoice->public_id, [...$as, 'Idempotency-Key' => 'pay-'.self::idempotencyKey()])->assertStatus(202)->json('charge.id');
+        $path = '/api/v1/charges/'.$chargeId.'/lines';
+
+        $first = $this->callOperation('GET', $path.'?limit=1', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->assertSame([[$invoice->public_id, 1500]], array_map(static fn (array $line): array => [$line['invoiceId'], $line['amount']['amount']], (array) $first->json('items')));
+        $next = $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
+        $this->assertSame([[$invoice->public_id, 500]], array_map(static fn (array $line): array => [$line['invoiceId'], $line['amount']['amount']], (array) $next->json('items')), 'In order.');
+        $this->assertNull($next->json('nextCursor'));
+
+        $this->callOperation('GET', $path, headers: $other)->assertStatus(403);
+    }
+
     public function test_a_payer_charges_their_own_invoice_with_no_reauthentication_and_a_repeat_charges_nothing_more(): void
     {
         $plugin = $this->fakePlugin();
@@ -36,7 +55,8 @@ final class PaymentOperationsTest extends PaymentsTestCase
 
         $response = $this->payInvoiceFromRead($invoice->public_id, $headers)->assertStatus(202)
             ->assertJsonPath('charge.state', 'ordered')->assertJsonPath('charge.amount.amount', 1500)->assertJsonPath('charge.payer.id', $payer->public_id)
-            ->assertJsonPath('charge.lines.0.invoiceId', $invoice->public_id)->assertHeader('Cache-Control', 'no-store');
+            ->assertHeader('Cache-Control', 'no-store');
+        $this->callOperation('GET', '/api/v1/charges/'.$response->json('charge.id').'?include=lines', headers: $as)->assertStatus(200)->assertJsonPath('included.lines.items.0.invoiceId', $invoice->public_id);
         $this->payInvoiceFromRead($invoice->public_id, $headers)->assertStatus(202)->assertJsonPath('charge.id', $response->json('charge.id'));
         $this->payInvoiceFromRead($invoice->public_id, $as)->assertStatus(202)->assertJsonPath('charge.id', $response->json('charge.id'));
 

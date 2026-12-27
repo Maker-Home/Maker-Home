@@ -167,8 +167,8 @@ final class LedgerGivingBackTest extends LedgerTestCase
         $this->callOperation('GET', '/api/v1/invoices/'.$invoice->public_id, null, $as)->assertStatus(200)
             ->assertJsonPath('state', 'paid')->assertJsonPath('owed.amount', 0)->assertJsonPath('paid.amount', 3000)
             ->assertJsonPath('lines.0.adjustments.0.type', 'void')->assertJsonPath('payments.0.amount.amount', 3000);
-        $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('paidLines.0.amount.amount', 3000)->assertJsonPath('leftAsCredit.amount', 2000);
+        $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id.'?include=paidLines', headers: $as)->assertStatus(200)
+            ->assertJsonPath('included.paidLines.items.0.amount.amount', 3000)->assertJsonPath('leftAsCredit.amount', 2000);
         $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/adjustments', [...$body, 'amount' => ['amount' => 3001, 'currency' => self::CURRENCY]], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'nothingOwed');
     }

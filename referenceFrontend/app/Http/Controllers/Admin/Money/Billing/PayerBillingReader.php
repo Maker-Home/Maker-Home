@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Billing;
 use App\ApiClient\AccountInclude;
 use App\ApiClient\ApiPool;
 use App\ApiClient\BillingAccountSummary;
+use App\ApiClient\BillingThingList;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\LedgerInvoiceList;
 use App\ApiClient\LedgerPaymentList;
@@ -204,7 +205,7 @@ final class PayerBillingReader implements PooledReader
         foreach ($person->memberships ?? [] as $membership) {
             $held[$membership->id] = $membership;
         }
-        foreach ($account->things as $thing) {
+        foreach ($account->included?->things->items ?? [] as $thing) {
             if ($thing->type !== InvoiceLineType::MembershipTerm || array_key_exists($thing->forId, $this->memberships)) {
                 continue;
             }
@@ -232,7 +233,7 @@ final class PayerBillingReader implements PooledReader
     /**
      * What the section draws from these reads, by the names its view takes, once the account was given.
      *
-     * @return array{holds: array<string, ?list<RenewalHoldReason|string>>, tags: array<string, ?string>, freeMonths: array<string, int>, firstTerms: array<string, string>, terms: array<string, PlanTerm|string|null>, method: mixed, methodsRefused: ShownRefusal|string|null, recurring: list<mixed>, moreRecurring: bool, recurringRefused: ShownRefusal|string|null, invoices: list<mixed>, moreInvoices: bool, invoicesRefused: ShownRefusal|string|null, payments: list<mixed>, morePayments: bool, paymentsRefused: ShownRefusal|string|null, recoveryCases: RecoveryCaseDetailList|ShownRefusal|string|null, casesCursor: ?string, payoutOrders: LedgerPayoutOrderList|ShownRefusal|string|null, payoutsCursor: ?string, inCredit: bool}
+     * @return array{holds: array<string, ?list<RenewalHoldReason|string>>, tags: array<string, ?string>, freeMonths: array<string, int>, firstTerms: array<string, string>, terms: array<string, PlanTerm|string|null>, things: list<mixed>, moreThings: bool, thingsRefused: ShownRefusal|string|null, method: mixed, methodsRefused: ShownRefusal|string|null, recurring: list<mixed>, moreRecurring: bool, recurringRefused: ShownRefusal|string|null, invoices: list<mixed>, moreInvoices: bool, invoicesRefused: ShownRefusal|string|null, payments: list<mixed>, morePayments: bool, paymentsRefused: ShownRefusal|string|null, recoveryCases: RecoveryCaseDetailList|ShownRefusal|string|null, casesCursor: ?string, payoutOrders: LedgerPayoutOrderList|ShownRefusal|string|null, payoutsCursor: ?string, inCredit: bool}
      */
     public function shown(): array
     {
@@ -261,6 +262,7 @@ final class PayerBillingReader implements PooledReader
         if (! $account instanceof BillingAccountSummary) {
             throw new \LogicException('The section is drawn once the account is given.');
         }
+        $things = $this->included($account, AccountInclude::Things, $account->included?->things, 'things billed');
         $methods = $this->included($account, AccountInclude::PaymentMethods, $account->included?->paymentMethods, 'saved card');
         $invoices = $this->included($account, AccountInclude::Invoices, $account->included?->invoices, 'invoices');
         $payments = $this->included($account, AccountInclude::Payments, $account->included?->payments, 'payments');
@@ -272,6 +274,9 @@ final class PayerBillingReader implements PooledReader
             'freeMonths' => $freeMonths,
             'firstTerms' => $firstTerms,
             'terms' => $terms,
+            'things' => $things instanceof BillingThingList ? $things->items : [],
+            'moreThings' => $things instanceof BillingThingList && $things->nextCursor !== null,
+            'thingsRefused' => $things instanceof BillingThingList ? null : $things,
             'method' => $methods instanceof PaymentsSavedMethodList ? ($methods->items[0] ?? null) : null,
             'methodsRefused' => $methods instanceof PaymentsSavedMethodList ? null : $methods,
             'recurring' => $recurring instanceof RecurringItemList ? $recurring->items : [],

@@ -19,42 +19,24 @@ final class ReadArraysContractTest extends TestCase
     /** Where the contract names a schema of its own. */
     private const string SCHEMAS = '#/components/schemas/';
 
-    /** The reason of most lines: the arrays the rule reached past the reads it settled first (X11). */
-    private const string NOT_YET = 'Not yet settled: no cap is stated, and the part is no list of its own yet.';
+    /** The reason of an invoice's lists: a row of a list of invoices draws them, and a row carries no include. */
+    private const string IN_INVOICE_ROWS = 'A row of a list of invoices carries it, one shape with the read, and pages draw it from the rows: the portal\'s payments page says when and how each invoice was paid, and paying one with a new card asks whether its lines pay a membership\'s term. A row carries no include, so it leaves the record only with a design of what a row shows in its place.';
 
     /**
      * The list properties of reads that state no cap, as `operationId.property`, each with its reason. A census
      * that only shrinks.
      */
     public const array UNCAPPED = [
-        'readAccount.legacySubscriptions' => self::NOT_YET,
-        'readAccount.things' => self::NOT_YET,
-        'readBroadcast.lists' => self::NOT_YET,
-        'readCharge.lines' => self::NOT_YET,
-        'readDiscountCode.claims' => self::NOT_YET,
-        'readDispute.events' => self::NOT_YET,
-        'readDispute.notes' => self::NOT_YET,
-        'readImportRun.comparison' => self::NOT_YET,
-        'readInvoice.lines' => self::NOT_YET,
-        'readInvoice.payments' => self::NOT_YET,
-        'readMembership.invitations' => self::NOT_YET,
-        'readNotification.roleIds' => self::NOT_YET,
-        'readPayment.openRefundOrders' => self::NOT_YET,
-        'readPayment.paidLines' => self::NOT_YET,
-        'readPayment.refunds' => self::NOT_YET,
+        'readDispute.events' => 'A row of the list of disputes carries it, one shape with the read, and the list draws the amount its newest report named on each row. A row carries no include, so it leaves the record only with a design of what a row shows in its place.',
+        'readInvoice.lines' => self::IN_INVOICE_ROWS,
+        'readInvoice.payments' => self::IN_INVOICE_ROWS,
+        'readNotification.roleIds' => 'A notification is named by its key in the catalogue, which is no public id, and the reader of includes is given the public id of the record it reads; it leaves the record once that reader takes another id, a change to every read.',
         'readPerson.contactPoints' => 'One for each chat account the person has, one a transport, and a transport stays on record when its folder goes, so the plugins installed do not bound it.',
         'readPerson.unlinkedChatAccounts' => 'One for each chat account untied by hand, and a transport can be untied from several accounts in turn, so no write bounds it.',
-        'readPersonImportRefresh.comparison' => self::NOT_YET,
-        'readPersonPayment.earnings' => self::NOT_YET,
         'readProgramReviewSummary.figures' => 'One figure for each question met across the program\'s reviews, and each review keeps the questions it was asked: a change of the questions adds keys, so no rule keeps it to SessionReviewSettings::MOST_QUESTIONS.',
-        'readProgramReviewSummary.sessions' => self::NOT_YET,
-        'readRecoveryCase.charges' => self::NOT_YET,
-        'readRecoveryCase.lines' => self::NOT_YET,
-        'readRefundOrder.lines' => self::NOT_YET,
-        'readRegistration.linked' => self::NOT_YET,
-        'readRegistration.toSign' => self::NOT_YET,
-        'readSession.agreements' => self::NOT_YET,
-        'readTool.requirements' => self::NOT_YET,
+        'readRegistration.linked' => 'A row of a person\'s list of registrations carries it, one shape with the read, and the portal\'s list of registrations says on each row what a cancel of it cancels with it. A row carries no include, so it leaves the record only with a design of what a row shows in its place.',
+        'readRegistration.toSign' => 'Given by the list of a person\'s registrations alone, a row field the portal\'s documents page and list of registrations draw on each row, and a check-in tablet from a check-in\'s answer; a row carries no include, so it leaves the record only with a design of what a row shows in its place.',
+        'readTool.requirements' => 'Unbounded only for a tool in no area, which asks what every top area lists. Its list cannot stand at GET /tools/{toolId}/requirements: the PUT there sets the tool\'s certifications, not these agreements and ID checks, so a GET there would answer another thing than its setter takes. The list waits for a name of its own.',
     ];
 
     public function test_every_list_property_of_a_read_states_its_cap_or_is_a_census_line(): void

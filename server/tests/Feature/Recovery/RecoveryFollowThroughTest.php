@@ -76,7 +76,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertArrayHasKey('linkOpenedAt', $row);
         $this->assertNull($row['lastContactAt']);
         $this->assertNull($row['hold']);
-        $this->callOperation('GET', '/api/v1/recoveryCases/'.$first->public_id, headers: $as)->assertStatus(200)->assertJsonPath('lines.0.owed.amount', 1200);
+        $this->callOperation('GET', '/api/v1/recoveryCases/'.$first->public_id.'?include=lines', headers: $as)->assertStatus(200)->assertJsonPath('included.lines.items.0.owed.amount', 1200);
     }
 
     public function test_the_board_is_kept_to_standings_types_days_contacts_and_holds(): void
@@ -202,7 +202,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
             $this->assertArrayNotHasKey($field, (array) $read->json(), $field);
         }
         $this->assertStringNotContainsString('lost their job', (string) $read->getContent());
-        $this->assertSame([], $read->json('includable'), 'Neither include is the payer\'s.');
+        $this->assertSame(['lines', 'charges'], $read->json('includable'), 'Neither the messages nor the notes are the payer\'s; what the case owes on and its charges are.');
         $this->assertSame([], (array) $read->json('included'));
         $this->callOperation('POST', '/api/v1/recoveryCases/'.$case->public_id.'/notes', ['words' => 'Mine.', 'contact' => false], $own)->assertStatus(403);
         $this->callOperationFromRead('POST', '/api/v1/recoveryCases/'.$case->public_id.'/release', headers: $own)->assertStatus(403);
@@ -382,7 +382,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
 
         $this->assertArrayNotHasKey('included', (array) $bare->json(), 'A read without include carries none of the three.');
         $this->assertNotNull($bare->json('lastMessageAt'));
-        $this->assertSame(['messages', 'notes'], $read->json('includable'));
+        $this->assertSame(['messages', 'notes', 'lines', 'charges'], $read->json('includable'));
         $this->assertCount(1, (array) $read->json('included.messages.items'), 'The messages of this case alone.');
         $this->assertSame('email', $read->json('included.messages.items.0.channel'));
         $this->assertNull($read->json('included.messages.nextCursor'));
@@ -391,7 +391,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertSame(['notes'], array_keys((array) $notesOnly->json('included')), 'An include not named is not given.');
         $this->assertSame((array) $read->json('included.messages.items'), (array) $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'/messages', headers: $as)->assertStatus(200)->json('items'));
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'?include=notes,notes', headers: $as)->assertStatus(400);
-        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'?include=charges', headers: $as)->assertStatus(400);
+        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'?include=refunds', headers: $as)->assertStatus(400);
     }
 
     public function test_each_include_reads_no_more_statements_than_it_states(): void

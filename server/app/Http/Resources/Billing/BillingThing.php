@@ -7,6 +7,7 @@ namespace App\Http\Resources\Billing;
 use App\Contracts\Billing\BilledThing;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 
 /**
@@ -20,8 +21,8 @@ final readonly class BillingThing
     /**
      * @param  InvoiceLineType  $type  The type of line it is billed as.
      * @param  string  $forId  The public id of the thing.
-     * @param  string  $words  What it is, for the payer.
-     * @param  ?string  $termStartsOn  The first day of its present term, `Y-m-d`; null where it is not billed by term or has none yet.
+     * @param  string  $words  What it is, for the payer: a membership by the plan it holds today, which a plan change set for a later day moves.
+     * @param  ?string  $termStartsOn  The first day of its present term, the paid term that holds today or the last before it, `Y-m-d`; null where it is not billed by term or has none yet.
      * @param  ?string  $termEndsOn  The last day of its present term, `Y-m-d`; null where it is not billed by term or has none yet.
      * @param  string  $state  How it stands, in its part's words for the payer.
      * @param  ?string  $paidThrough  The last day paid for, `Y-m-d`; null where nothing is paid yet.
@@ -33,10 +34,10 @@ final readonly class BillingThing
     public function __construct(
         public InvoiceLineType $type,
         public string $forId,
-        public string $words,
-        public ?string $termStartsOn,
-        public ?string $termEndsOn,
-        public string $state,
+        #[Derived] public string $words,
+        #[Derived] public ?string $termStartsOn,
+        #[Derived] public ?string $termEndsOn,
+        #[Derived] public string $state,
         public ?string $paidThrough,
         public ?string $nextDueOn,
         public ?string $nextChargedOn,

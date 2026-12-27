@@ -157,7 +157,6 @@ final readonly class PracticeResources
             severalPricingLevels: false,
             asks: $ask === null ? [] : [$ask],
             agreementsAsked: true,
-            agreements: $agreements,
             dateOfBirthAsked: false,
             over: $now >= $starts->modify('+'.self::LENGTH.' seconds'),
             started: $now >= $starts,

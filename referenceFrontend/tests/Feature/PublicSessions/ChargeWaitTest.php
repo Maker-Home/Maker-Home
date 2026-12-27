@@ -235,7 +235,7 @@ final class ChargeWaitTest extends PortalTestCase
         return [
             'id' => $this->chargeId,
             'etag' => '"r90f6bc2d1d177a33f0d14a7d2794c18c"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state, 'stuck' => false,
-            'amount' => C::money(2000), 'description' => 'Sample class', 'lines' => [], 'paymentMethodId' => A::id('method'),
+            'amount' => C::money(2000), 'description' => 'Sample class', 'paymentMethodId' => A::id('method'),
             'orderedAt' => A::MOMENT, 'settledAt' => $settled ? A::MOMENT : null, 'paymentId' => $state === 'succeeded' ? A::id('payment') : null,
             'failureReason' => $reason, 'purchaseId' => null,
         ];

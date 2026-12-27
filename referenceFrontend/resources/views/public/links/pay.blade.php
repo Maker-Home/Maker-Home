@@ -1,6 +1,6 @@
 {{--
     The page a pay link opens (App\Http\Controllers\Public\Links\ShowPayLink): what is owed on that one
-    case and for what, and one button that pays it in the payment company's fields, saving the card for
+    case and for what, each of its lines ($lines, every page of them), and one button that pays it in the payment company's fields, saving the card for
     renewals, with the check (<x-feature::signIn.challenge>) in its form while payments ask one, and the ways to pay offered
     for recurring charges where there is more than one ($payChoice, <x-feature::billing.pay-with>). While payments cannot be
     taken, or ask a check this page cannot draw, it says so and draws no button. Where the browser holds no token for the case, or the link has stopped, it says to open the
@@ -25,7 +25,7 @@
             <p class="mb-0" data-testid="payLinkNothingOwed">Nothing is owed on this any more. Thank you.</p>
         @else
             <ul class="list-unstyled" data-testid="payLinkLines">
-                @foreach ($case->lines ?? [] as $line)
+                @foreach ($lines as $line)
                     <li class="d-flex justify-content-between"><span>{{ $line->words }}</span><span>{{ MoneyAmount::shown($line->owed->amount, $line->owed->currency) }}</span></li>
                 @endforeach
             </ul>

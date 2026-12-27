@@ -70,7 +70,7 @@ final class PaymentPagesTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', [
-            'method' => 'cash', 'refunded' => M::money(1000), 'refundable' => M::money(4000), 'providerReference' => 'ch_sample', 'openRefundOrders' => [],
+            'method' => 'cash', 'refunded' => M::money(1000), 'refundable' => M::money(4000), 'providerReference' => 'ch_sample',
             'paidLines' => [M::paidLine('invoice', 'line', 3000), M::paidLine('invoice', 'second', 1000), M::paidLine('other', 'line', 1000)],
             'dispute' => ['id' => A::id('dispute'), 'etag' => '"r9e40d60514dc440c7a533579f2bf105c"', 'state' => 'won'],
         ]));

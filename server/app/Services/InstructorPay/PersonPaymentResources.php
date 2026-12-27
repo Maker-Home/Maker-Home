@@ -16,11 +16,17 @@ use App\Models\InstructorPay\PersonPaymentLine;
 use App\Models\InstructorPay\PersonPaymentVoid;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\Api\CursorPager;
+use App\Support\Api\Page;
+use App\Support\Api\PageRequest;
 use App\Support\Memberships\Money as Amount;
+use App\Support\Refusal;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 
 /**
- * The answers of the person payments (INS-6, P6): each payment with its lines in
- * full, its amount, their total, who recorded it and its void; and what each instructor is owed and not
+ * The answers of the person payments (INS-6, P6): each payment with its amount, the total of the lines it covers in
+ * full, who recorded it and its void, and a page of those lines; and what each instructor is owed and not
  * paid yet, by currency. Each is read in a fixed number of statements however many payments or lines it
  * holds.
  */
@@ -30,12 +36,34 @@ final readonly class PersonPaymentResources
      * @param  PersonEarningReader  $earnings  The lines owed.
      * @param  PersonEarningResources  $earningResources  The answer of each line.
      * @param  IntegrationKeyService  $keys  The public id of a key that recorded or voided a payment.
+     * @param  CursorPager  $pager  Pages the lines of a payment.
      */
     public function __construct(
         private PersonEarningReader $earnings,
         private PersonEarningResources $earningResources,
         private IntegrationKeyService $keys,
+        private CursorPager $pager,
     ) {}
+
+    /**
+     * One page of the lines a payment covers in full, the oldest first.
+     *
+     * @return Page<EarningResource>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     */
+    public function earningsPage(PersonPayment $payment, PageRequest $page): Page|Refusal
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = PersonPaymentLine::query()->where('person_payment_id', $payment->id)->orderBy('id');
+        $found = $this->pager->page($query, $page);
+        if ($found instanceof Refusal) {
+            return $found;
+        }
+        $keys = array_map(static fn (mixed $line): int => $line instanceof PersonPaymentLine ? $line->person_earning_id : throw new \LogicException('A page of lines holds lines.'), $found->items);
+        $byKey = PersonEarning::query()->whereKey($keys)->get()->keyBy('id')->all();
+        $earnings = array_map(static fn (int $key): PersonEarning => $byKey[$key] ?? throw new \LogicException('A line of a person payment names a line of earnings on record.'), $keys);
+
+        return $found->withItems($this->earningResources->of($earnings));
+    }
 
     /**
      * The answer for one payment.
@@ -66,14 +94,10 @@ final readonly class PersonPaymentResources
         foreach (PersonPaymentVoid::query()->whereIn('person_payment_id', $paymentKeys)->get()->all() as $void) {
             $voids[$void->person_payment_id] = $void;
         }
-        $earnings = array_values(PersonEarning::query()->whereKey(array_values(array_unique(array_map(static fn (PersonPaymentLine $line): int => $line->person_earning_id, $lines))))->orderBy('id')->get()->all());
-        $earningResources = [];
-        foreach ($this->earningResources->of($earnings) as $index => $answer) {
-            $earningResources[$earnings[$index]->id] = ['line' => $earnings[$index], 'answer' => $answer];
-        }
+        $earnings = PersonEarning::query()->whereKey(array_values(array_unique(array_map(static fn (PersonPaymentLine $line): int => $line->person_earning_id, $lines))))->get()->keyBy('id')->all();
         $byPayment = [];
         foreach ($lines as $line) {
-            $byPayment[$line->person_payment_id][] = $earningResources[$line->person_earning_id];
+            $byPayment[$line->person_payment_id][] = $earnings[$line->person_earning_id] ?? throw new \LogicException('A line of a person payment names a line of earnings on record.');
         }
         $personKeys = [];
         $keyKeys = [];
@@ -106,8 +130,7 @@ final readonly class PersonPaymentResources
                 $payment->reference,
                 $payment->paid_on,
                 $payment->note,
-                Money::of(self::totalOf(array_map(static fn (array $one): PersonEarning => $one['line'], $covered))),
-                array_map(static fn (array $one): EarningResource => $one['answer'], $covered),
+                Money::of(self::totalOf($covered)),
                 $payment->created_at,
                 $recordedBy === null ? null : Reference::of($recordedBy),
                 $payment->recorded_by_integration_key_id === null ? null : ($keyIds[$payment->recorded_by_integration_key_id] ?? null),

@@ -17,7 +17,8 @@
     hold, for a membership's case the last day of its grace with the extension that stands and Remove
     extension (an "are you sure" box, drawn disabled for a person who may not remove it, its refusal under it),
     the next step, the next retry and when it was closed; beside it each line the case is about, with its
-    invoice, and each charge that tried to pay them. Messages and Notes, where the API gives them:
+    invoice, and each charge that tried to pay them, $lines and $charges, the includes as given or a later page of
+    one, each with its pager. Messages and Notes, where the API gives them:
     $messages and $notes are the includes as given, a later page of one, a ShownRefusal where that page was
     refused, which costs that card alone, or null where the caller may not see them, which draws no card and
     no section. The messages say when, the channel, the notification and its status, then whether the case's
@@ -27,7 +28,8 @@
     own, attached to the case. Each pager keeps the place the page was opened from ($kept). Every press
     acts in place (public/assets/parts.js) and comes back to the page as it was opened. The
     page's parts, each drawn always, empty where it shows nothing: the head (#caseHead), the notices under it
-    (#caseActs), the summary (#caseSummary), the messages (#messagesList) and the notes (#notesList). The
+    (#caseActs), the summary (#caseSummary), the lines (#linesList), the charges (#chargesList), the messages
+    (#messagesList) and the notes (#notesList). The
     head's presses and modals name them the head first (ShowRecoveryCase::HEAD), Add note the notes first
     (ShowRecoveryCase::NOTES). Send a reminder and Release keep their "are you sure".
 --}}
@@ -116,12 +118,14 @@
         </div>
 
         <x-record-section id="caseSection" title="Case" testid="sectionCase">
-            <x-card title="What it owes" id="linesTitle" flush testid="caseLines" :level="3">
-                @if (($case->lines ?? []) === [])
+            <x-card title="What it owes" id="linesTitle" part="linesList" flush testid="caseLines" :level="3">
+                @if ($lines instanceof ShownRefusal)
+                    <div class="card-body"><x-refusal :refusal="$lines" /></div>
+                @elseif ($lines === null || $lines->items === [])
                     <x-empty testid="noLines">No line is owed on.</x-empty>
                 @else
                     <x-table label="What it owes" :headings="['Line', 'Invoice', 'Owed']">
-                        @foreach ($case->lines ?? [] as $line)
+                        @foreach ($lines->items as $line)
                             <tr data-testid="caseLine">
                                 <td>{{ $line->words }}</td>
                                 <td><a href="{{ route('admin.invoices.show', ['invoiceId' => $line->invoiceId]) }}" data-testid="caseInvoice">The invoice</a></td>
@@ -129,14 +133,19 @@
                             </tr>
                         @endforeach
                     </x-table>
+                    <x-pager :list="$lines" target="linesList chargesList" footer :first="$cursors['lines'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'lines', null, $kept)) : null"
+                                   :previous="$lines->previousCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'lines', $lines->previousCursor, $kept)) : null"
+                                   :next="$lines->nextCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'lines', $lines->nextCursor, $kept)) : null" label="Pages of the lines" />
                 @endif
             </x-card>
-            <x-card title="Charges and retries" id="chargesTitle" flush testid="caseCharges" :level="3">
-                @if (($case->charges ?? []) === [])
+            <x-card title="Charges and retries" id="chargesTitle" part="chargesList" flush testid="caseCharges" :level="3">
+                @if ($charges instanceof ShownRefusal)
+                    <div class="card-body"><x-refusal :refusal="$charges" /></div>
+                @elseif ($charges === null || $charges->items === [])
                     <x-empty testid="noCharges">Nothing was charged: the payer has no saved payment method.</x-empty>
                 @else
                     <x-table label="Charges and retries" :headings="['Ordered', 'Amount', 'Status', 'Why it failed']">
-                        @foreach ($case->charges ?? [] as $charge)
+                        @foreach ($charges->items as $charge)
                             <tr data-testid="caseCharge">
                                 <td><a href="{{ route('admin.charges.show', ['chargeId' => $charge->chargeId]) }}"><x-moment :at="$charge->orderedAt" /></a></td>
                                 <td>{{ MoneyWords::money($charge->amount) }}</td>
@@ -145,6 +154,9 @@
                             </tr>
                         @endforeach
                     </x-table>
+                    <x-pager :list="$charges" target="linesList chargesList" footer :first="$cursors['charges'] !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'charges', null, $kept)) : null"
+                                   :previous="$charges->previousCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'charges', $charges->previousCursor, $kept)) : null"
+                                   :next="$charges->nextCursor !== null ? route('admin.recoveryCases.show', ShowRecoveryCase::pageQuery($case, $cursors, 'charges', $charges->nextCursor, $kept)) : null" label="Pages of the charges" />
                 @endif
             </x-card>
             <x-slot:side>

@@ -85,7 +85,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $page = '/admin/disputes/'.A::id('dispute');
         $kept = '?'.ListUrl::FIELD.'='.rawurlencode('/admin/disputes?open=yes');
         $this->api->fallback('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
-        $this->api->respond('POST', '/api/v1/disputes/'.A::id('dispute').'/notes', 201, M::dispute('dispute'));
+        $this->api->respond('POST', '/api/v1/disputes/'.A::id('dispute').'/notes', 201, M::disputeNote('note'));
 
         $form = (string) $this->get($page.'/note'.$kept)->assertOk()->getContent();
         $this->from('http://localhost'.$page.$kept)->post($page.'/notes', ['words' => 'Sent the agreement.', 'idempotencyKey' => str_repeat('a', 32)])
@@ -286,7 +286,7 @@ final class DisputeAndRecoveryPagesTest extends AdminScreenTestCase
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
         $this->api->fallback('GET', '/api/v1/tokens/current', 503, A::refusal('unavailable', 'Try again in a moment.'));
         $this->api->respond('POST', '/api/v1/recoveryCases/'.A::id('case').'/sendReminder', 202, self::openCase());
-        $this->api->respond('POST', '/api/v1/disputes/'.A::id('dispute').'/notes', 201, M::dispute('dispute'));
+        $this->api->respond('POST', '/api/v1/disputes/'.A::id('dispute').'/notes', 201, M::disputeNote('note'));
 
         $this->post('/admin/recovery-cases/'.A::id('case').'/reminders', ['idempotencyKey' => str_repeat('a', 32)]);
         $this->post('/admin/disputes/'.A::id('dispute').'/notes', ['words' => 'Sent.', 'idempotencyKey' => str_repeat('b', 32)]);

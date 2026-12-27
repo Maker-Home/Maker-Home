@@ -16,10 +16,14 @@ final readonly class RecoveryCaseDetailIncluded
      *
      * @param  MessageRecordList|null  $messages  The messages sent about the case, newest first, 25 to a page, as listRecoveryCaseMessages lists them.
      * @param  RecoveryCaseNoteList|null  $notes  The notes admins wrote on the case, newest first, 25 to a page, as listRecoveryCaseNotes lists them.
+     * @param  RecoveryCaseLineList|null  $lines  The invoice lines it is open for, with what each still owes, in the order they were added, 25 to a page, as listRecoveryCaseLines lists them.
+     * @param  RecoveryCaseChargeList|null  $charges  The charge that failed and every charge since that pays its lines, the oldest first, 25 to a page, as listRecoveryCaseCharges lists them.
      */
     public function __construct(
         public ?MessageRecordList $messages,
         public ?RecoveryCaseNoteList $notes,
+        public ?RecoveryCaseLineList $lines,
+        public ?RecoveryCaseChargeList $charges,
     ) {}
 
     /**
@@ -34,6 +38,8 @@ final readonly class RecoveryCaseDetailIncluded
         return new self(
             messages: ($data['messages'] ?? null) === null ? null : MessageRecordList::fromArray(Decode::asObject($data['messages'] ?? null)),
             notes: ($data['notes'] ?? null) === null ? null : RecoveryCaseNoteList::fromArray(Decode::asObject($data['notes'] ?? null)),
+            lines: ($data['lines'] ?? null) === null ? null : RecoveryCaseLineList::fromArray(Decode::asObject($data['lines'] ?? null)),
+            charges: ($data['charges'] ?? null) === null ? null : RecoveryCaseChargeList::fromArray(Decode::asObject($data['charges'] ?? null)),
         );
     }
 
@@ -47,6 +53,8 @@ final readonly class RecoveryCaseDetailIncluded
         $fields = [];
         $fields['messages'] = $this->messages === null ? null : $this->messages->toArray();
         $fields['notes'] = $this->notes === null ? null : $this->notes->toArray();
+        $fields['lines'] = $this->lines === null ? null : $this->lines->toArray();
+        $fields['charges'] = $this->charges === null ? null : $this->charges->toArray();
 
         return $fields;
     }

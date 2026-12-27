@@ -6,6 +6,7 @@ namespace Tests\Support\Admin;
 
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\IncludedPages;
 
 /**
  * The answers of billing, recovery, the tax table and discount codes as the contract describes them, for
@@ -62,6 +63,7 @@ final class BillingAnswers
     public static function billedThing(array $fields = []): array
     {
         return [...[
+            'etag' => '"re96b14bbab372c4018efd11426225b9b"',
             'type' => 'membershipTerm',
             'forId' => A::id('membership'),
             'words' => 'Sample Plan dues',
@@ -116,7 +118,7 @@ final class BillingAnswers
      */
     public static function recoveryCase(string $word, array $fields = []): array
     {
-        return ['etag' => '"r133e6d80b3de0ec06c8a382d938baa87"', ...[
+        return IncludedPages::fold(['etag' => '"r133e6d80b3de0ec06c8a382d938baa87"', ...[
             'id' => A::id($word),
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'type' => 'membershipTerm',
@@ -127,12 +129,12 @@ final class BillingAnswers
             'openedAt' => A::MOMENT,
             'dueOn' => '2030-01-08',
             'owed' => M::money(5000),
-            'lines' => [['invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'words' => 'Sample Plan dues', 'owed' => M::money(5000)]],
-            'charges' => [['chargeId' => A::id('charge'), 'state' => 'failed', 'amount' => M::money(5000), 'orderedAt' => A::MOMENT, 'failureReason' => 'tryAgainLater']],
+            'lines' => [['etag' => '"rf533652a3f401385734f6f9400a0981b"', 'invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'words' => 'Sample Plan dues', 'owed' => M::money(5000)]],
+            'charges' => [['etag' => '"rc48a71fddde9ddb733ed606085324f20"', 'chargeId' => A::id('charge'), 'state' => 'failed', 'amount' => M::money(5000), 'orderedAt' => A::MOMENT, 'failureReason' => 'tryAgainLater']],
             'nextRetryOn' => '2030-01-18',
             'held' => false,
             'closedAt' => null,
-        ], ...$fields];
+        ], ...$fields], ['lines', 'charges']);
     }
 
     /**
@@ -207,7 +209,7 @@ final class BillingAnswers
      */
     public static function discountCode(string $word, array $fields = []): array
     {
-        return ['etag' => '"r34fe921003864d9c64197d3beda3c039"', ...[
+        return IncludedPages::fold(['etag' => '"r34fe921003864d9c64197d3beda3c039"', ...[
             'id' => A::id($word),
             'code' => 'SAMPLE-CODE',
             'words' => 'Sample discount',
@@ -225,7 +227,7 @@ final class BillingAnswers
             'appliesByItself' => false,
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,
-        ], ...$fields];
+        ], ...$fields], ['claims']);
     }
 
     /**

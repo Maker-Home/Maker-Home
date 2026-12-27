@@ -8,6 +8,7 @@ use App\Http\Middleware\RespondToModal;
 use App\Support\PersonNames;
 use App\Support\Portal\PlanPeoplePages;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -48,7 +49,7 @@ final class PlanPeopleTest extends PortalTestCase
      */
     private static function family(): array
     {
-        return [
+        return IncludedPages::fold([
             'people' => [['person' => A::personSummary('child', 'Robin Example'), 'ageBand' => 0, 'state' => 'linkSent']],
             'invitations' => [[
                 'id' => A::id('invitation'),
@@ -56,7 +57,7 @@ final class PlanPeopleTest extends PortalTestCase
                 'ageBand' => 18, 'payer' => A::personSummary('signedIn', 'Sample Member'), 'plan' => ['id' => A::id('plan'), 'etag' => '"r346b4022060fd0a6901673e27f2d5927"', 'name' => 'Family'],
                 'state' => 'pending', 'expiresAt' => A::MOMENT, 'createdAt' => A::MOMENT, 'ownMembership' => null,
             ]],
-        ] + self::membershipResponse('good', 'Family');
+        ], ['invitations']) + self::membershipResponse('good', 'Family');
     }
 
     /**
@@ -144,6 +145,8 @@ final class PlanPeopleTest extends PortalTestCase
     public function test_inviting_an_adult_says_they_join_when_they_accept_and_sending_again_says_so(): void
     {
         $this->signInAsMember([], [self::family()]);
+        // Whether the address was invited is read of the plan's invitations once the person is added.
+        $this->api->fallback('GET', '/api/v1/memberships/'.A::id('membershipgood').'/invitations', 200, self::family()['included']['invitations']);
         $this->api->respond('POST', self::addPerson(), 200, self::family());
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Sam Example', 'email' => 'sam@example.org', 'ageBand' => '18'])
             ->assertSessionHas('admin.done', 'Invitation sent');

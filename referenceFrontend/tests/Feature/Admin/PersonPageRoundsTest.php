@@ -13,6 +13,7 @@ use Tests\Support\Admin\ContractAnswers;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\Admin\PersonPageAnswers;
+use Tests\Support\IncludedPages;
 use Tests\Support\ItemAnswers as I;
 
 /**
@@ -100,7 +101,7 @@ final class PersonPageRoundsTest extends AdminTestCase
             ['readPlan'],
         ], $this->api->sentTogether);
         $this->assertSame(self::INCLUDES, $this->api->callsTo('GET', self::PERSON)[0]['query']['include']);
-        $this->assertSame('paymentMethods,invoices,payments', $this->api->callsTo('GET', self::PERSON.'/account')[0]['query']['include']);
+        $this->assertSame('paymentMethods,invoices,payments,things,legacySubscriptions', $this->api->callsTo('GET', self::PERSON.'/account')[0]['query']['include']);
     }
 
     public function test_opened_alone_the_page_makes_nine_calls(): void
@@ -323,7 +324,7 @@ final class PersonPageRoundsTest extends AdminTestCase
         $this->api->respond('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership', ['members.person.view'])]));
         $this->api->respond('GET', '/api/v1/certifications/'.A::id('guide'), 404, self::refusal('notFound', 'There is no such certification.'));
         $this->api->respond('GET', self::PERSON.'/importRefreshes/'.self::RUN, 404, self::refusal('notFound', 'That was not found.'));
-        $this->api->respond('GET', self::PERSON.'/account', 200, [...M::account(), 'personId' => self::OTHER, 'etag' => '"r30f2ddd827003157df4dfcd5bbb8b349"', 'things' => [B::billedThing()]]);
+        $this->api->respond('GET', self::PERSON.'/account', 200, IncludedPages::fold([...M::account(), 'personId' => self::OTHER, 'etag' => '"r30f2ddd827003157df4dfcd5bbb8b349"', 'things' => [B::billedThing()]], ['things']));
         $this->api->respond('GET', '/api/v1/memberships/'.A::id('membership'), 200, ['freeMonthsLeft' => 2] + B::membership());
         $this->api->respond('GET', '/api/v1/plans/'.A::id('plan'), 200, I::plan('plan', 'Sample Plan'));
         $this->api->respond('GET', self::PERSON.'/messages', 200, self::page([]));

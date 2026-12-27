@@ -8,6 +8,7 @@ use App\Http\Controllers\Portal\Teaching\Pay\ShowPay;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -216,12 +217,12 @@ final class TeachingPayTest extends PortalTestCase
     public function test_the_payments_show_the_date_paid_the_method_the_reference_and_the_amount(): void
     {
         $this->signInAsMember();
-        $payment = [
+        $payment = IncludedPages::fold([
             'id' => A::id('payment'),
             'etag' => '"re7f5d48339648b263ad8676a7db61fbc"', 'person' => ['id' => $this->personId, 'etag' => '"ra33ef4ca9329b9befdf9a64125d23e8b"', 'name' => 'Sample Member'], 'method' => 'check', 'reference' => '1042',
             'paidOn' => $this->now->format('Y-m-d'), 'note' => null, 'amount' => self::money(7500), 'earnings' => [], 'recordedAt' => A::MOMENT,
             'recordedBy' => null, 'recordedByIntegrationKey' => null, 'void' => null,
-        ];
+        ], ['earnings']);
         $voided = ['id' => A::id('voided'), 'etag' => '"re75812e746c518081bd7c09d5815308f"', 'method' => 'cash', 'reference' => null, 'amount' => self::money(2000),
             'void' => ['reason' => 'Recorded twice.', 'voidedAt' => A::MOMENT, 'voidedBy' => null, 'voidedByIntegrationKey' => null]] + $payment;
         $this->scriptPage([], [], [], [$payment, $voided]);

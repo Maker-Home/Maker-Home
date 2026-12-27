@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin\Money;
 use App\Support\Kit\NoPermission;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 
 /**
  * The treasurer's page Reimbursements, with the client faked: Waiting lists each request with Approve and Decline, To
@@ -138,13 +139,13 @@ final class ReimbursementsPageTest extends AdminScreenTestCase
         $page->assertDontSee('Laser engraver basics');
         $page->assertSee('name="earnings[]" value="'.A::id('back').'" checked', false)->assertDontSee('value="'.A::id('pay').'"', false);
         $page->assertSee('<input type="hidden" name="from" value="reimbursements">', false);
-        $this->api->respond('POST', '/api/v1/personPayments', 201, [
+        $this->api->respond('POST', '/api/v1/personPayments', 201, IncludedPages::fold([
             'id' => A::id('payment'), 'etag' => '"rd07ba7c9506c4da64e19a6e73c3bd158"',
             'person' => ['id' => A::id('member'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Member'],
             'method' => 'check', 'reference' => null, 'paidOn' => '2030-01-15', 'note' => null, 'amount' => ['amount' => 2899, 'currency' => 'USD'],
             'earnings' => [self::line('back', ['state' => 'paid', 'payment' => ['id' => A::id('payment'), 'etag' => '"rd07ba7c9506c4da64e19a6e73c3bd158"', 'paidOn' => '2030-01-15']])],
             'recordedAt' => A::MOMENT, 'recordedBy' => A::personSummary('treasurer', 'Sample Treasurer'), 'recordedByIntegrationKey' => null, 'void' => null,
-        ]);
+        ], ['earnings']));
 
         $this->post('/admin/instructor-pay/instructors/'.A::id('member').'/payments', ['earningIds' => [A::id('back')], 'method' => 'check', 'paidOn' => '2030-01-15', 'from' => 'reimbursements', 'idempotencyKey' => str_repeat('p', 32)])
             ->assertRedirect('/admin/reimbursements/to-pay');

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Broadcasts;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\BroadcastInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
@@ -44,13 +45,18 @@ final readonly class ShowSendBroadcast
     public function __invoke(Request $request, string $broadcastId): Response
     {
         $this->access->token();
-        $broadcast = $this->pool->readBroadcast($broadcastId)->answer();
+        $broadcast = $this->pool->readBroadcast($broadcastId, BroadcastInclude::MailingLists->value)->answer();
         if ($broadcast instanceof Refusal) {
             return $this->pages->refusedPage($broadcast, 'readBroadcast', 'Send the broadcast');
+        }
+        $lists = BroadcastInput::lists($this->pool, $broadcast);
+        if ($lists instanceof Refusal) {
+            return $this->pages->refusedPage($lists, 'listBroadcastMailingLists', 'Send the broadcast');
         }
 
         return new Response($this->views->make('admin.broadcasts.send', [
             'broadcast' => $broadcast,
+            'broadcastLists' => $lists,
             'reach' => BroadcastWords::reach($broadcast),
             'kept' => OpenedFrom::kept($request),
         ])->render());

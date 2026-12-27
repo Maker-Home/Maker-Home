@@ -8,6 +8,7 @@ use App\ApiClient\PermissionKey;
 use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Portal\PlanPeoplePages;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -24,10 +25,10 @@ final class MembershipPeopleTest extends AdminTestCase
     public function test_the_people_are_drawn_where_the_api_gives_them_with_the_payer_s_presses(): void
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipInvitationDelete, PermissionKey::MembersMembershipAddPerson, PermissionKey::MembersMembershipPersonDelete, PermissionKey::MembersMembershipAddPerson);
-        $this->api->respond('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, [
+        $this->api->respond('GET', '/api/v1/memberships/'.self::MEMBERSHIP, 200, self::membership(self::MEMBERSHIP, IncludedPages::fold([
             'people' => [['person' => ['id' => self::CHILD, 'etag' => '"r6dbd266d69cb9e65a2ada799345b08b0"', 'name' => 'Robin Example'], 'ageBand' => 0, 'state' => 'added']],
             'invitations' => [],
-        ]));
+        ], ['invitations'])));
         $this->api->respond('GET', '/api/v1/plans/Planan01', 200, self::plan('Planan01', ['peopleCovered' => 4]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
@@ -45,10 +46,10 @@ final class MembershipPeopleTest extends AdminTestCase
     public function test_a_press_of_the_card_acts_in_place_on_the_membership_s_page(): void
     {
         $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersFreeMonthGrantView, PermissionKey::MembersMembershipInvitationDelete, PermissionKey::MembersMembershipAddPerson, PermissionKey::MembersMembershipPersonDelete, PermissionKey::MembersMembershipAddPerson);
-        $family = self::membership(self::MEMBERSHIP, [
+        $family = self::membership(self::MEMBERSHIP, IncludedPages::fold([
             'people' => [['person' => ['id' => self::CHILD, 'etag' => '"r6dbd266d69cb9e65a2ada799345b08b0"', 'name' => 'Robin Example'], 'ageBand' => 0, 'state' => 'linkSent']],
             'invitations' => [],
-        ]);
+        ], ['invitations']));
         $page = url('/admin/memberships/'.self::MEMBERSHIP);
         $this->api->respond('POST', '/api/v1/memberships/'.self::MEMBERSHIP.'/people/'.self::CHILD.'/sendSetUpLink', 200, $family);
 
@@ -77,7 +78,7 @@ final class MembershipPeopleTest extends AdminTestCase
         $this->api->respond('POST', $path, 403, self::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->api->respond('POST', '/api/v1/frontendReauthentications', 201, ['id' => 'ZqZqZq01', 'etag' => '"r628285a68f5a08fb325ef568b864d460"', 'action' => 'Add a person.', 'records' => [], 'ways' => ['authenticatorCode'], 'passwordInUse' => false, 'passkeyOptions' => null, 'elsewhere' => false, 'expiresAt' => self::at('+10 minutes')]);
         $this->api->respond('POST', '/api/v1/frontendReauthentications/ZqZqZq01/answers', 204);
-        $this->api->respond('POST', $path, 200, self::membership(self::MEMBERSHIP, ['people' => [], 'invitations' => []]));
+        $this->api->respond('POST', $path, 200, self::membership(self::MEMBERSHIP, IncludedPages::fold(['people' => [], 'invitations' => []], ['invitations'])));
         $key = str_repeat('cd', 16);
         $entered = ['legalName' => 'Robin Example', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => $key];
 

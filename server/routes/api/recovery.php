@@ -20,6 +20,8 @@ use App\Http\Controllers\Api\Recovery\AddRecoveryCaseNote;
 use App\Http\Controllers\Api\Recovery\CloseRecoveryCase;
 use App\Http\Controllers\Api\Recovery\HoldRecoveryCase;
 use App\Http\Controllers\Api\Recovery\ListPersonRecoveryCases;
+use App\Http\Controllers\Api\Recovery\ListRecoveryCaseCharges;
+use App\Http\Controllers\Api\Recovery\ListRecoveryCaseLines;
 use App\Http\Controllers\Api\Recovery\ListRecoveryCaseMessages;
 use App\Http\Controllers\Api\Recovery\ListRecoveryCaseNotes;
 use App\Http\Controllers\Api\Recovery\ListRecoveryCases;
@@ -43,6 +45,19 @@ Route::get('/recoveryCases/{recoveryCaseId}', [ReadRecoveryCase::class, '__invok
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     // The page a case's link opens reads the case with the link's token, held to that case (SEC-32).
+    CheckScope::using(TokenScope::Everything, TokenScope::PayLink),
+]);
+// A case's lines and charges, read by its payer, by an admin and by the case's link, as the case is (SEC-32).
+Route::get('/recoveryCases/{recoveryCaseId}/lines', [ListRecoveryCaseLines::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'recoveryCase', alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything, TokenScope::PayLink),
+]);
+Route::get('/recoveryCases/{recoveryCaseId}/charges', [ListRecoveryCaseCharges::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'recoveryCase', alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer, Relationship::ScopeSubject]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::PayLink),
 ]);
 // Closing names the admin who closes it, and moves no money; a case closed already answers as it stands.

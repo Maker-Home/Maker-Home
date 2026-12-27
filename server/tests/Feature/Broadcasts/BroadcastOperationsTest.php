@@ -36,13 +36,13 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
 
         $this->assertSame($first->json('id'), $second->json('id'));
         $this->assertSame(1, DB::table('broadcasts')->where('name', $body['name'])->count());
-        $this->assertSame(['id', 'etag', 'name', 'state', 'channels', 'longVersion', 'shortVersion', 'lists', 'destinations', 'sendAt', 'sendOrderedBy', 'sendOrderedByIntegrationKey', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt', 'recipientCounts', 'announcementId'], array_keys((array) $first->json()));
+        $this->assertSame(['id', 'etag', 'name', 'state', 'channels', 'longVersion', 'shortVersion', 'destinations', 'sendAt', 'sendOrderedBy', 'sendOrderedByIntegrationKey', 'startedAt', 'finishedAt', 'canceledAt', 'results', 'createdAt', 'recipientCounts', 'announcementId'], array_keys((array) $first->json()));
         $first->assertJsonPath('state', 'draft')->assertJsonPath('channels', ['email', 'chatChannel'])->assertJsonPath('shortVersion', null)
             ->assertJsonPath('longVersion.body', "Line one\n<b>as written</b>")
-            ->assertJsonPath('lists', [['id' => $list->public_id, 'name' => $list->name]])
             ->assertJsonPath('destinations', [['pluginId' => $this->transport->id->value, 'destination' => 'sample-news', 'name' => null, 'state' => 'waiting']])
             ->assertJsonPath('results.0.recipients', 0);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
+        $this->assertSame([['id' => $list->public_id, 'name' => $list->name]], array_map(static fn (array $one): array => ApiTestCase::withoutTags($one), (array) $this->callOperation('GET', '/api/v1/broadcasts/'.$first->json('id').'/mailingLists', headers: $as)->assertStatus(200)->json('items')), 'The lists it goes to are a list of their own.');
     }
 
     public function test_a_place_answers_the_name_its_transport_listed_when_the_broadcast_was_made_and_not_a_later_one(): void
@@ -77,6 +77,21 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $this->assertSame($before, DB::table('broadcasts')->count());
     }
 
+    public function test_the_lists_a_broadcast_goes_to_are_listed_in_the_order_chosen_a_page_at_a_time_and_refused_to_a_member(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        [, $member] = $this->signedIn();
+        $chosen = [$this->lists->subscribed(), $this->lists->subscribed()];
+        $broadcast = $this->broadcasts->draft($chosen);
+        $path = '/api/v1/broadcasts/'.$broadcast->public_id.'/mailingLists';
+
+        $first = $this->callOperation('GET', $path.'?limit=1', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $next = $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
+        $this->assertSame([[$chosen[0]->public_id], [$chosen[1]->public_id], null], [array_column((array) $first->json('items'), 'id'), array_column((array) $next->json('items'), 'id'), $next->json('nextCursor')], 'In the order they were chosen.');
+
+        $this->callOperation('GET', $path, headers: $member)->assertStatus(403);
+    }
+
     public function test_a_broadcast_is_read_whole_and_listed_in_rows_newest_first_with_a_status_filter(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
@@ -84,12 +99,11 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
         $older = $this->broadcasts->draft([$list]);
         $newer = $this->broadcasts->ordered($this->broadcasts->draft([$list]), now()->addDay()->toImmutable());
 
-        $this->callOperation('GET', '/api/v1/broadcasts/'.$older->public_id, headers: $as)->assertStatus(200)->assertJsonPath('lists.0.id', $list->public_id);
+        $this->callOperation('GET', '/api/v1/broadcasts/'.$older->public_id.'?include=mailingLists', headers: $as)->assertStatus(200)->assertJsonPath('included.mailingLists.items.0.id', $list->public_id);
         $rows = (array) $this->callOperation('GET', '/api/v1/broadcasts?limit=200', headers: $as)->assertStatus(200)->json('items');
         $ids = array_column($rows, 'id');
         $this->assertLessThan(array_search($older->public_id, $ids, true), array_search($newer->public_id, $ids, true), 'The newest first.');
         foreach ($rows as $row) {
-            $this->assertArrayNotHasKey('lists', $row, 'A row leaves out the lists.');
             $this->assertArrayNotHasKey('destinations', $row, 'A row leaves out the destinations.');
         }
         $scheduled = array_column((array) $this->callOperation('GET', '/api/v1/broadcasts?state=scheduled&limit=200', headers: $as)->json('items'), 'id');
@@ -154,7 +168,8 @@ final class BroadcastOperationsTest extends BroadcastsTestCase
 
         $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400);
         $this->callOperationFromRead('PATCH', $path, ['shortVersion' => null, 'lists' => [$other->public_id]], $as)->assertStatus(200)
-            ->assertJsonPath('shortVersion', null)->assertJsonPath('longVersion.subject', BroadcastFixture::SUBJECT)->assertJsonPath('lists.0.id', $other->public_id);
+            ->assertJsonPath('shortVersion', null)->assertJsonPath('longVersion.subject', BroadcastFixture::SUBJECT);
+        $this->assertSame([$other->public_id], array_column((array) $this->callOperation('GET', $path.'/mailingLists', headers: $as)->assertStatus(200)->json('items'), 'id'), 'The lists set are the ones it goes to.');
         $this->callOperationFromRead('PATCH', $path, ['channels' => ['text', 'email', 'text']], $as)->assertStatus(400);
         $this->callOperationFromRead('PATCH', $path, ['channels' => ['text', 'email']], $as)->assertStatus(200)->assertJsonPath('channels', ['email', 'text']);
         $this->broadcasts->ordered($broadcast, now()->addHour()->toImmutable());

@@ -69,10 +69,10 @@ final class SessionPageIncludesTest extends AttendanceTestCase
         $list = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/'.$path, headers: $as)->assertStatus(200);
         $refused = $this->read($session, $without, $include)->assertStatus(200);
 
-        $this->assertSame([$include], $read->json('includable'));
+        $this->assertSame([$include, 'agreements'], $read->json('includable'), 'And what it asks to be signed, which is public, as the session is.');
         $this->assertSame([$list->json('items'), $list->json('nextCursor'), $list->json('totalSize')], [$read->json('included.'.$include.'.items'), $read->json('included.'.$include.'.nextCursor'), $read->json('included.'.$include.'.totalSize')], "The {$include} are their list's first page.");
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
-        $this->assertSame([[], [], []], [$refused->json('includable'), (array) $refused->json('included'), $refused->json('includeWaiting')], "A role without {$permission->value} is offered none.");
+        $this->assertSame([['agreements'], [], []], [$refused->json('includable'), (array) $refused->json('included'), $refused->json('includeWaiting')], "A role without {$permission->value} is offered none.");
     }
 
     /**

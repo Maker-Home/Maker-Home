@@ -6,10 +6,12 @@ namespace App\Providers;
 
 use App\Contracts\Billing\RenewalHold;
 use App\Contracts\Capabilities\SubscriptionReports;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
+use App\Enums\Billing\AccountInclude;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\SettingGroup;
@@ -18,6 +20,8 @@ use App\Models\LegacySubscriptions\HeldPayment;
 use App\Models\LegacySubscriptions\LegacySubscription;
 use App\Models\LegacySubscriptions\LegacySubscriptionReport;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Includes\RecordIncludes;
+use App\Services\LegacySubscriptions\AccountLegacySubscriptionsInclude;
 use App\Services\LegacySubscriptions\HeldPaymentPathResolver;
 use App\Services\LegacySubscriptions\HeldPaymentRecordResource;
 use App\Services\LegacySubscriptions\HeldPayments;
@@ -78,6 +82,7 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
         $this->app->singleton(SubscriptionReports::class, LegacySubscriptionReportTaker::class);
         $this->app->singleton(LegacySubscriptionResources::class);
         $this->app->singleton(LegacySubscriptionChanges::class);
+        $this->app->singleton(AccountLegacySubscriptionsInclude::class);
         $this->app->singleton(LegacySubscriptionListing::class);
         $this->app->singleton(HeldPayments::class);
         $this->app->singleton(HeldPaymentPathResolver::class);
@@ -95,6 +100,8 @@ final class LegacySubscriptionsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The subscriptions that pay for a payer, an include of the read of their account (API-25).
+        $this->app->make(RecordIncludes::class)->add(AccountInclude::LegacySubscriptions, fn (): RecordInclude => $this->app->make(AccountLegacySubscriptionsInclude::class));
         $recordNames = $this->app->make(AuditRecordNames::class);
         $recordNames->addNamedBy(HeldPayment::class, AuditRecordNames::each(static fn (HeldPayment $payment): string => $payment->payment_reference));
         $recordNames->addNamedBy(LegacySubscription::class, AuditRecordNames::each(static fn (LegacySubscription $subscription): ?string => $subscription->provider_reference));

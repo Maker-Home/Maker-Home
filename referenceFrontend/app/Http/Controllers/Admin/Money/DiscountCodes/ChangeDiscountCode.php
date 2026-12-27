@@ -6,7 +6,7 @@ namespace App\Http\Controllers\Admin\Money\DiscountCodes;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeDiscountCodeRequest;
-use App\ApiClient\DiscountCodeWithClaims;
+use App\ApiClient\DiscountCode;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
@@ -109,12 +109,12 @@ final readonly class ChangeDiscountCode
      * for a field left out of what was posted.
      *
      * @param  Request  $request  The form, to tell which fields it sent.
-     * @param  DiscountCodeWithClaims  $code  The code as it stands.
+     * @param  DiscountCode  $code  The code as it stands.
      * @param  string  $words  What it is, as typed.
      * @param  DiscountCodeLimits  $limits  Its limits and days, as typed.
      * @return ?ChangeDiscountCodeRequest Null where nothing differs.
      */
-    private static function changeOf(Request $request, DiscountCodeWithClaims $code, string $words, DiscountCodeLimits $limits): ?ChangeDiscountCodeRequest
+    private static function changeOf(Request $request, DiscountCode $code, string $words, DiscountCodeLimits $limits): ?ChangeDiscountCodeRequest
     {
         $sentWords = $request->exists('words') && $words !== $code->words ? $words : Omitted::Field;
         $usesAllowed = $request->exists('usesAllowed') && $limits->usesAllowed !== $code->usesAllowed ? $limits->usesAllowed : Omitted::Field;

@@ -14,6 +14,7 @@ use App\Support\Admin\MembershipWords;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CheckoutWayBack;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers as S;
 
@@ -794,8 +795,8 @@ final class StoreTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
-        $this->api->respond('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"r2c5b56c1ed31dacefa993effe4121112"', 'billingDay' => null, 'nextCharge' => null,
-            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []]);
+        $this->api->respond('GET', $this->person().'/account', 200, IncludedPages::fold(['personId' => $this->personId, 'etag' => '"r2c5b56c1ed31dacefa993effe4121112"', 'billingDay' => null, 'nextCharge' => null,
+            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []], ['things', 'legacySubscriptions']));
         $this->api->respond('GET', $this->person().'/invoices', 200, A::list([]));
         $this->api->respond('GET', $this->person().'/payments', 200, A::list([]));
         $this->api->respond('GET', $this->person().'/paymentMethods', 200, A::list([]));

@@ -443,9 +443,9 @@ final class ImportHandSettlementsTest extends ImportsTestCase
 
         $refresh = $this->importFrom($source, false, $person);
 
-        $measures = array_column((array) $this->callOperation('GET', '/api/v1/importRuns/'.$refresh->publicId->value, headers: $as)->assertStatus(200)->json('comparison'), 'measure');
+        $measures = array_column((array) $this->callOperation('GET', '/api/v1/importRuns/'.$refresh->publicId->value.'?include=comparison', headers: $as)->assertStatus(200)->json('included.comparison.items'), 'measure');
         $this->assertSame(['people', 'households', 'memberships'], $measures, 'Counts by type, and no line by plan or by standing.');
-        $wholeMeasures = array_column((array) $this->callOperation('GET', '/api/v1/importRuns/'.$whole->publicId->value, headers: $as)->assertStatus(200)->json('comparison'), 'measure');
+        $wholeMeasures = array_column((array) $this->callOperation('GET', '/api/v1/importRuns/'.$whole->publicId->value.'/comparisonRows?limit=200', headers: $as)->assertStatus(200)->json('items'), 'measure');
         $this->assertContains("memberships on {$plan->name} that are good", $wholeMeasures, 'A whole run still counts by plan and standing.');
     }
 

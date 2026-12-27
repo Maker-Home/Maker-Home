@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Pricing;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Pricing\DiscountCodeInclude;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Models\People\AffiliationType;
@@ -13,7 +15,9 @@ use App\Models\Pricing\DiscountCode as DiscountCodeRecord;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\References;
+use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
@@ -41,6 +45,9 @@ final readonly class DiscountCode
      * @param  bool  $appliesByItself  Whether it applies to people with that affiliation with no code typed.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<DiscountCodeInclude>  $includable  Every include this caller may be given for this code, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  ?list<DiscountCodeInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,
@@ -60,7 +67,38 @@ final readonly class DiscountCode
         public bool $appliesByItself,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
+        /** @var array<string, object> */
+        #[IncludeDependent(DiscountCodeInclude::class)] public ?array $included = null,
+        /** @var list<DiscountCodeInclude> */
+        #[IncludeDependent(DiscountCodeInclude::class)] public ?array $includable = null,
+        /** @var list<DiscountCodeInclude> */
+        #[IncludeDependent(DiscountCodeInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The code with what its read gives beside it for the includes named.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => self::recordIncludes($included->includable),
+            'includeWaiting' => self::recordIncludes($included->waiting),
+        ]);
+    }
+
+    /**
+     * The includes of a code among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<DiscountCodeInclude>
+     */
+    private static function recordIncludes(array $names): array
+    {
+        return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof DiscountCodeInclude));
+    }
 
     /**
      * The answer for a code.

@@ -17,6 +17,7 @@ use Illuminate\Contracts\Session\Session;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 use Tests\Support\MemoryLogger;
 
 /**
@@ -516,7 +517,7 @@ final class CheckoutPageTest extends CheckoutTestCase
     private function scriptPaymentsPage(): void
     {
         $person = '/api/v1/people/'.$this->personId;
-        $this->api->respond('GET', $person.'/account', 200, ['personId' => $this->personId, 'etag' => '"ra57676c6e346ff622cba143bf1f70089"', 'billingDay' => null, 'nextCharge' => null, 'owed' => ['amount' => 0, 'currency' => 'USD'], 'overdue' => ['amount' => 0, 'currency' => 'USD'], 'inCredit' => ['amount' => 0, 'currency' => 'USD'], 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []]);
+        $this->api->respond('GET', $person.'/account', 200, IncludedPages::fold(['personId' => $this->personId, 'etag' => '"ra57676c6e346ff622cba143bf1f70089"', 'billingDay' => null, 'nextCharge' => null, 'owed' => ['amount' => 0, 'currency' => 'USD'], 'overdue' => ['amount' => 0, 'currency' => 'USD'], 'inCredit' => ['amount' => 0, 'currency' => 'USD'], 'savedMethod' => null, 'things' => [], 'legacySubscriptions' => []], ['things', 'legacySubscriptions']));
         $this->api->respond('GET', $person.'/invoices', 200, A::list([]));
         $this->api->respond('GET', $person.'/payments', 200, A::list([]));
         $this->api->respond('GET', $person.'/paymentMethods', 200, A::list([]));

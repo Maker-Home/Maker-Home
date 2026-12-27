@@ -17,6 +17,7 @@ use App\Contracts\Sessions\Teaching;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Programs\ProgramInclude;
+use App\Enums\Sessions\SessionInclude;
 use App\Enums\SettingGroup;
 use App\Jobs\Sessions\MakeRecurringSessions;
 use App\Jobs\Sessions\RecordWhatSessionsRanAt;
@@ -49,6 +50,7 @@ use App\Services\Sessions\ProgramAudiences;
 use App\Services\Sessions\ProgramSessionsInclude;
 use App\Services\Sessions\SessionAccessPlaces;
 use App\Services\Sessions\SessionAgreements;
+use App\Services\Sessions\SessionAgreementsInclude;
 use App\Services\Sessions\SessionAreas;
 use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionInstructorReferenceHolder;
@@ -127,6 +129,7 @@ final class SessionsServiceProvider extends ServiceProvider
         $this->app->singleton(SessionScheduledNotice::class);
         $this->app->singleton(SessionScheduling::class);
         $this->app->singleton(ProgramSessionsInclude::class);
+        $this->app->singleton(SessionAgreementsInclude::class);
         $this->app->singleton(EarlyStarts::class);
         $this->app->singleton(SessionResources::class);
         $this->app->singleton(ProgramAudiences::class);
@@ -198,6 +201,7 @@ final class SessionsServiceProvider extends ServiceProvider
             return array_combine(array_map(static fn (Session $session): string => $session->public_id, $sessions), array_map(static fn (Session $session): string => $rules[$session->id]->title, $sessions));
         });
         $this->app->make(RecordIncludes::class)->add(ProgramInclude::Sessions, fn (): RecordInclude => $this->app->make(ProgramSessionsInclude::class));
+        $this->app->make(RecordIncludes::class)->add(SessionInclude::Agreements, fn (): RecordInclude => $this->app->make(SessionAgreementsInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (SessionSettings::declarations() as $declaration) {
             $settings->declare($declaration, SettingGroup::Programs);

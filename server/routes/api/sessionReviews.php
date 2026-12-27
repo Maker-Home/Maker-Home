@@ -20,6 +20,7 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\SessionReviews\AddSessionReviewPicture;
 use App\Http\Controllers\Api\SessionReviews\ApproveSessionReviewPicture;
 use App\Http\Controllers\Api\SessionReviews\ChangeSessionReview;
+use App\Http\Controllers\Api\SessionReviews\ListProgramReviewedSessions;
 use App\Http\Controllers\Api\SessionReviews\ListSessionReviews;
 use App\Http\Controllers\Api\SessionReviews\ReadProgramReviewPicture;
 use App\Http\Controllers\Api\SessionReviews\ReadProgramReviewSummary;
@@ -73,6 +74,12 @@ Route::post('/sessionReviews/{sessionReviewId}/submit', [SubmitSessionReview::cl
 // The program's instructors read it as well, through the relationship (PRM-15).
 Route::get('/programs/{programId}/sessionReviewSummary', [ReadProgramReviewSummary::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::ProgramInstructor]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/programs/{programId}/reviewedSessions', [ListProgramReviewedSessions::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'sessionReviewSummary', alsoFor: [Relationship::ProgramInstructor]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

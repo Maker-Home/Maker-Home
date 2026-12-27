@@ -18,6 +18,7 @@ use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CheckoutWayBack;
 use Tests\Support\CreditAnswers;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -96,7 +97,7 @@ final class PaymentsTest extends CheckoutTestCase
     private function charge(string $state, ?string $reason = null): array
     {
         return ['id' => A::id('charge'), 'etag' => '"r48ba311c3717b2d12c4cd4283c334a7d"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'state' => $state, 'stuck' => false, 'amount' => ['amount' => 2500, 'currency' => 'USD'],
-            'description' => 'Monthly membership', 'lines' => [], 'paymentMethodId' => $this->methodId, 'orderedAt' => A::MOMENT, 'settledAt' => null,
+            'description' => 'Monthly membership', 'paymentMethodId' => $this->methodId, 'orderedAt' => A::MOMENT, 'settledAt' => null,
             'paymentId' => null, 'failureReason' => $reason, 'orderedByPersonId' => null, 'purchaseId' => null];
     }
 
@@ -128,9 +129,9 @@ final class PaymentsTest extends CheckoutTestCase
     private function scriptPage(bool $withMethod = true, ?array $invoices = null, array $taxes = []): void
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
-        $this->api->respond('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null,
+        $this->api->respond('GET', $this->person().'/account', 200, IncludedPages::fold(['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null,
             'nextCharge' => ['dueOn' => self::day('+20 days'), 'lines' => [['type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership', 'beforeTax' => $money(2500), 'priceChanges' => [], 'tax' => $money(0), 'taxes' => [], 'total' => $money(2500), 'termStartsOn' => null, 'termEndsOn' => null]], 'tax' => $money(0), 'taxes' => $taxes, 'total' => $money(2500)],
-            'owed' => $money(2500), 'overdue' => $money(2500), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+            'owed' => $money(2500), 'overdue' => $money(2500), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []], ['things', 'legacySubscriptions']));
         $invoices ??= [$this->invoice(), $this->invoice(0)];
         $this->api->respond('GET', $this->person().'/invoices', 200, A::list($invoices));
         foreach ($withMethod ? $invoices : [] as $invoice) {
@@ -156,7 +157,7 @@ final class PaymentsTest extends CheckoutTestCase
             ->assertSee('action="'.url('/portal/payments/invoices/'.$this->invoiceId.'/checkouts').'" data-testid="payWithNewCardForm" data-mh-page>', false)
             ->assertSee('data-testid="replaceMethodForm" data-mh-page>', false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="invoiceToPay"'), 'Only the invoice still owed on is offered to pay.');
-        $this->assertSame([['include' => 'paymentMethods,invoices']], array_column($this->api->callsTo('GET', $this->person().'/account'), 'query'), 'The account is read once, with its saved methods and invoices.');
+        $this->assertSame([['include' => 'paymentMethods,invoices,things']], array_column($this->api->callsTo('GET', $this->person().'/account'), 'query'), 'The account is read once, with its saved methods, its invoices and what is billed.');
         foreach (['/invoices', '/payments', '/paymentMethods', '/recurring-items'] as $read) {
             $this->assertSame([], $this->api->callsTo('GET', $this->person().$read), $read.' comes with the account or the person.');
         }
@@ -244,8 +245,8 @@ final class PaymentsTest extends CheckoutTestCase
             'toPlan' => ['id' => A::id('family'), 'etag' => '"raebd329f985a724815c02cab628ed78d"', 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::day('+21 days'), 'invoiceId' => null, 'chargeId' => null, 'refundOrderId' => null, 'createdAt' => A::MOMENT];
         $this->signInAsMember([], [['pendingPlanChange' => $change] + self::membershipResponse('good')]);
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
-        $this->api->respond('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
-            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+        $this->api->respond('GET', $this->person().'/account', 200, IncludedPages::fold(['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
+            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []], ['things', 'legacySubscriptions']));
         $this->api->respond('GET', $this->person().'/invoices', 200, A::list([]));
         $this->api->respond('GET', $this->person().'/paymentMethods', 200, A::list([$this->method()]));
 
@@ -257,8 +258,8 @@ final class PaymentsTest extends CheckoutTestCase
     {
         $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipResponse('good')]);
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
-        $this->api->respond('GET', $this->person().'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
-            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+        $this->api->respond('GET', $this->person().'/account', 200, IncludedPages::fold(['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
+            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []], ['things', 'legacySubscriptions']));
         $this->api->respond('GET', $this->person().'/invoices', 200, A::list([]));
         $this->api->respond('GET', $this->person().'/paymentMethods', 200, A::list([$this->method()]));
 

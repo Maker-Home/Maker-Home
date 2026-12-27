@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
+use App\Enums\SessionReviews\SessionReviewSummaryInclude;
 use App\Enums\SettingGroup;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
@@ -17,8 +19,10 @@ use App\Models\SessionReviews\SessionReview;
 use App\Models\SessionReviews\SessionReviewPicture;
 use App\Models\SessionReviews\SessionReviewQuestion;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Includes\RecordIncludes;
 use App\Services\SessionReviews\RegistrationSessionReviews;
 use App\Services\SessionReviews\ReviewAskedReceivers;
+use App\Services\SessionReviews\ReviewedSessionsInclude;
 use App\Services\SessionReviews\SessionReviewLinks;
 use App\Services\SessionReviews\SessionReviewNotices;
 use App\Services\SessionReviews\SessionReviewPathResolver;
@@ -71,6 +75,7 @@ final class SessionReviewsServiceProvider extends ServiceProvider
         $this->app->singleton(SessionReviewStatus::class);
         $this->app->singleton(SessionReviewStillOpen::class);
         $this->app->singleton(SessionReviewSummaries::class);
+        $this->app->singleton(ReviewedSessionsInclude::class);
         $this->app->singleton(SessionReviews::class);
         $this->app->singleton(RegistrationSessionReviews::class);
         $this->app->singleton(SessionReviewRecordResource::class);
@@ -81,6 +86,8 @@ final class SessionReviewsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The sessions of a program's reviews, an include of the read of what they say (API-25).
+        $this->app->make(RecordIncludes::class)->add(SessionReviewSummaryInclude::Sessions, fn (): RecordInclude => $this->app->make(ReviewedSessionsInclude::class));
         $recordNames = $this->app->make(AuditRecordNames::class);
         // A review is named by its session, never its person.
         $recordNames->addNamedBy(SessionReview::class, $recordNames->byReference(SessionReview::class, 'session_id'));

@@ -13,6 +13,7 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
+use App\Http\Controllers\Api\Imports\ListImportRunComparisonRows;
 use App\Http\Controllers\Api\Imports\ListImportRuns;
 use App\Http\Controllers\Api\Imports\ListUnplacedRecords;
 use App\Http\Controllers\Api\Imports\ReadImportRun;
@@ -48,6 +49,12 @@ Route::post('/importRuns', [StartImportRun::class, '__invoke'])->middleware([
 ]);
 Route::get('/importRuns/{importRunId}', [ReadImportRun::class, '__invoke'])->middleware([
     CheckPermission::byPath(),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/importRuns/{importRunId}/comparisonRows', [ListImportRunComparisonRows::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'importRun'),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

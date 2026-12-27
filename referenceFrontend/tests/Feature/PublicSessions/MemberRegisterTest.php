@@ -136,7 +136,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['etag' => '"ra1fbfc1343d0d116306c64eb7fd36e66"', 'agreementsAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
-            'yours' => ['toSign' => [['documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(true)]);
+            'yours' => ['toSign' => [['etag' => '"r4d117d487100793a497da39241e6763c"', 'documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Shop liability waiver'], ['etag' => '"r1769ad04025ecee113b50fbd56ce54b4"', 'documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(true)]);
 
         $side = $this->side();
 
@@ -152,7 +152,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['etag' => '"ra1fbfc1343d0d116306c64eb7fd36e66"', 'agreementsAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
-            'yours' => ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(true)]);
+            'yours' => ['toSign' => [['etag' => '"r590f3441267e931b8623a49c6413c4f5"', 'documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(true)]);
 
         $side = $this->side();
 
@@ -165,7 +165,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $documents = [self::document('handout', 'Laser handout', false), self::document('laserRules', 'Laser safety rules', true), self::document('shopRules', 'Shop rules', true)];
-        $left = ['toSign' => [['documentId' => A::id('shopRules'), 'versionNumber' => 1, 'title' => 'Shop rules']]] + self::yours(false, registered: 'confirmed');
+        $left = ['toSign' => [['etag' => '"r1b2fba128a61b478592fb42b5504de72"', 'documentId' => A::id('shopRules'), 'versionNumber' => 1, 'title' => 'Shop rules']]] + self::yours(false, registered: 'confirmed');
         $this->scriptEvent(['description' => 'Learn the laser.', 'documents' => $documents, 'yours' => $left]);
 
         $page = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
@@ -195,7 +195,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_a_class_page_names_what_is_still_to_sign_by_the_servers_title_where_its_documents_do_not_list_it(): void
     {
         $this->signInAsMember();
-        $left = ['toSign' => [['documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Shop liability waiver']]] + self::yours(false, registered: 'confirmed');
+        $left = ['toSign' => [['etag' => '"r1a6999d20404e659e53b5c3946b018d9"', 'documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Shop liability waiver']]] + self::yours(false, registered: 'confirmed');
         $this->scriptEvent(['etag' => '"ra1fbfc1343d0d116306c64eb7fd36e66"', 'agreementsAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)], 'yours' => $left]);
 
         $page = (string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent();
@@ -208,7 +208,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['started' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
-            'yours' => ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
+            'yours' => ['toSign' => [['etag' => '"r2bddc098394c6ec35345917158c8acd5"', 'documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
         $this->travelTo(CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(13, 0));
 
         $listed = self::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), 'eventDocuments');
@@ -221,7 +221,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->scriptEvent(['started' => false, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
-            'yours' => ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
+            'yours' => ['toSign' => [['etag' => '"rbd474ab08a1abdc4ed2b2ad87e91ba09"', 'documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
         $this->travelTo(CarbonImmutable::now('UTC')->startOfDay()->addDays(7)->setTime(15, 0));
 
         $listed = self::part((string) $this->get($this->sessionPage($this->path()))->assertOk()->getContent(), 'eventDocuments');
@@ -729,7 +729,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->sessionId = A::id('event');
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16)])->assertStatus(303);
         $this->scriptEvent(['etag' => '"ra1fbfc1343d0d116306c64eb7fd36e66"', 'agreementsAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
-            'yours' => ['toSign' => [['documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
+            'yours' => ['toSign' => [['etag' => '"r1f44636469e28fde8d7d45466d5bd228"', 'documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Shop liability waiver'], ['etag' => '"r99a0553644f6b972f62fa7bf10fb05f2"', 'documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
 
         $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventToSignReminder"', MemberSide::REMINDER_MANY_WORDS, 'Shop liability waiver', 'Laser safety rules']);
     }
@@ -812,7 +812,8 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_where_the_list_holds_another_adult_and_the_event_asks_a_signature_each_adult_is_told_they_sign_their_own(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['agreements' => [['documentId' => 'liabc48a', 'versionNumber' => 3, 'title' => 'Liability waiver']],
+        // That the session asks something to be signed is said by what it asks of a person who comes.
+        $this->scriptEvent(['asks' => [['type' => 'agreements', 'words' => 'It asks you to sign Liability waiver. Each is signed once and kept on your profile.']],
             'yours' => [...self::yours(true), 'others' => [C::other(A::personSummary('adult', 'Sample Partner'))]]]);
 
         $this->assertInOrder($this->side(), ['Sample Partner', MemberSide::ADULTS_SIGN, 'eventRegisterButton']);
@@ -964,7 +965,7 @@ final class MemberRegisterTest extends PortalTestCase
             'registration' => $registered === null ? null : C::yoursRegistration(A::id('registration'), state: $registered, mayCancel: $mayCancel ?? true, fullRefundUntil: $fullRefundUntil),
             'mayRegister' => $may,
             'missing' => $code === null ? null : ['code' => $code, 'words' => $words],
-            'toSign' => $toSign === null ? [] : [['documentId' => $toSign[0], 'versionNumber' => $toSign[1], 'title' => 'Liability waiver']],
+            'toSign' => $toSign === null ? [] : [['etag' => '"r6a0d91b2c37e48f5a19b0c2d3e4f5a61"', 'documentId' => $toSign[0], 'versionNumber' => $toSign[1], 'title' => 'Liability waiver']],
             'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false,
         ];
     }

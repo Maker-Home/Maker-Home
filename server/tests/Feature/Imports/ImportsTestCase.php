@@ -22,6 +22,7 @@ use App\Enums\Sessions\ProgramType;
 use App\Http\Requests\Imports\ListImportRunsRequest;
 use App\Http\Requests\Imports\StartImportRunRequest;
 use App\Http\Requests\PagedListRequest;
+use App\Http\Resources\Imports\ImportComparisonRow;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
@@ -33,6 +34,7 @@ use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\SignInPages\Passwords;
 use App\Support\Api\Caller;
+use App\Support\Api\PageRequest;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSettings;
@@ -364,12 +366,11 @@ abstract class ImportsTestCase extends ApiTestCase
      */
     protected function comparison(ImportRunRecord $run): array
     {
-        $lines = [];
-        foreach ($this->runs()->views([$run])[0]->comparison as $line) {
-            $lines[] = [$line->measure, $line->source, $line->here];
-        }
+        $page = $this->runs()->comparisonPage($run, new PageRequest(null, PageRequest::MAXIMUM_LIMIT));
+        $this->assertNotInstanceOf(Refusal::class, $page);
+        $this->assertNull($page->nextCursor, 'One page holds the comparison.');
 
-        return $lines;
+        return array_map(static fn (ImportComparisonRow $line): array => [$line->measure, $line->source, $line->here], $page->items);
     }
 
     /**

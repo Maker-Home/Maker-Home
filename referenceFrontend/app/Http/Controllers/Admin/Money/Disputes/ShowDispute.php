@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Disputes;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\DisputeInclude;
+use App\ApiClient\PaymentReportsDisputeNoteList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
+use App\Support\Api\WholeList;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -72,13 +75,20 @@ final readonly class ShowDispute
             return $opened;
         }
         $this->access->token();
-        $dispute = $this->pool->readDispute($disputeId)->answer();
+        $dispute = $this->pool->readDispute($disputeId, DisputeInclude::Notes->value)->answer();
         if ($dispute instanceof Refusal) {
             return $this->pages->refusedPage($dispute, 'readDispute', 'Dispute');
+        }
+        // Every note is drawn, the oldest first; none where the read gave them not, to a caller not shown the payer's admin class.
+        $first = $dispute->included?->notes;
+        $notes = $first === null ? null : WholeList::after($first, fn (string $cursor): PaymentReportsDisputeNoteList|Refusal => $this->pool->listDisputeNotes($disputeId, $cursor)->answer(), static fn (PaymentReportsDisputeNoteList $page): array => [$page->items, $page->nextCursor]);
+        if ($notes instanceof Refusal) {
+            return $this->pages->refusedPage($notes, 'listDisputeNotes', 'Dispute');
         }
 
         return new Response($this->views->make('admin.money.disputes.show', [
             'dispute' => $dispute,
+            'notes' => $notes,
             'steps' => $this->stepping->steps($request, DisputeList::ROUTE, DisputeList::OPERATION, $disputeId, 'admin.disputes.show', 'disputeId')
                 ?? OpenedFrom::backAlone($request, $this->urls->route(DisputeList::ROUTE), 'Disputes'),
             'kept' => OpenedFrom::kept($request),

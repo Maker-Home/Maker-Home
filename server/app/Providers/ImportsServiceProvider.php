@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Access\AccessImports;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Integrations\PluginPageSource;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\ContactDetailsOwnership;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Imports\ImportRunInclude;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportType;
 use App\Enums\SettingGroup;
@@ -52,6 +54,7 @@ use App\Services\Imports\ImportEngine;
 use App\Services\Imports\ImportLinkColumns;
 use App\Services\Imports\ImportLinks;
 use App\Services\Imports\ImportRecordsMadeNotices;
+use App\Services\Imports\ImportRunComparisonInclude;
 use App\Services\Imports\ImportRunPathResolver;
 use App\Services\Imports\ImportRuns;
 use App\Services\Imports\ImportSourcePage;
@@ -63,6 +66,7 @@ use App\Services\Imports\PeopleImport;
 use App\Services\Imports\PlanImport;
 use App\Services\Imports\ProgramImport;
 use App\Services\Imports\SessionImport;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Integrations\PluginPageSources;
 use App\Services\Memberships\PlanService;
@@ -119,6 +123,7 @@ final class ImportsServiceProvider extends ServiceProvider
         $this->app->singleton(ImportRecordsMadeNotices::class);
         $this->app->singleton(ImportRunPathResolver::class);
         $this->app->singleton(ImportRuns::class);
+        $this->app->singleton(ImportRunComparisonInclude::class);
         $this->app->singleton(ImportSourcePage::class);
         $this->app->singleton(ImportedAccessCards::class);
         $this->app->singleton(ImportedAccessPeople::class);
@@ -157,6 +162,8 @@ final class ImportsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // A run's comparison with its source, an include of its read (API-25).
+        $this->app->make(RecordIncludes::class)->add(ImportRunInclude::Comparison, fn (): RecordInclude => $this->app->make(ImportRunComparisonInclude::class));
         $this->nameInTheTrail();
         $settings = $this->app->make(SettingDeclarations::class);
         foreach (ImportSettings::declarations() as $declaration) {

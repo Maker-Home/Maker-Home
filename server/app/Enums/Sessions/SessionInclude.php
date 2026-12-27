@@ -39,6 +39,9 @@ enum SessionInclude: string implements RecordIncludeName
     /** The session's access record, newest first, twenty-five to a page, as listSessionAccessRecords lists it: it asks a recent reauthentication. */
     case AccessRecords = 'accessRecords';
 
+    /** What the session asks to be signed, in order, each document once at its current version, fifty to a page, as listSessionAgreements lists them. Given to whoever reads the session. */
+    case Agreements = 'agreements';
+
     /**
      * The read of a session.
      */

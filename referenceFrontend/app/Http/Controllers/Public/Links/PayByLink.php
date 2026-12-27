@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public\Links;
 
 use App\ApiClient\CheckoutsPlugin;
 use App\ApiClient\PaymentPluginUse;
+use App\ApiClient\RecoveryCaseInclude;
 use App\ApiClient\RecoveryCaseLine;
 use App\ApiClient\Refusal;
 use App\ApiClient\SinglePurposeLinkType;
@@ -77,15 +78,19 @@ final readonly class PayByLink
             return new RedirectResponse($page, 303);
         }
         $api = $this->links->client($token);
-        $case = $api->readRecoveryCase($recoveryCaseId);
+        $case = $api->readRecoveryCase($recoveryCaseId, RecoveryCaseInclude::Lines->value);
         if ($case instanceof Refusal) {
             return $this->refused($request, $case, 'readRecoveryCase', $page, $key);
+        }
+        $lines = ShowPayLink::lines($api, $case);
+        if ($lines instanceof Refusal) {
+            return $this->refused($request, $lines, 'listRecoveryCaseLines', $page, $key);
         }
         $plugin = $this->starts->plugin($api, $request, PaymentPluginUse::RecurringCharges, true);
         if (! $plugin instanceof CheckoutsPlugin) {
             return $this->refused($request, $plugin ?? CheckoutWords::noWayToPay(), 'listPaymentPlugins', $page, $key);
         }
-        $invoiceIds = array_values(array_unique(array_map(static fn (RecoveryCaseLine $line): string => $line->invoiceId, $case->lines ?? [])));
+        $invoiceIds = array_values(array_unique(array_map(static fn (RecoveryCaseLine $line): string => $line->invoiceId, $lines)));
         $redirect = $this->starts->redirectFor($plugin, $request, $key);
         $started = $api->startCheckout(new StartCheckoutRequest($invoiceIds, $plugin->id, true, $redirect, ChallengePages::answer($request)), $key);
         if ($started instanceof Refusal) {

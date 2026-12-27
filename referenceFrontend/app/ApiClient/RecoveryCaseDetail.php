@@ -25,8 +25,6 @@ final readonly class RecoveryCaseDetail
      * @param  \DateTimeImmutable  $openedAt  When it opened.
      * @param  string  $dueOn  The day its first line was due, in the organization's time zone, which a client counts the days overdue from.
      * @param  Money  $owed  What its lines still owe together. Derived.
-     * @param  list<RecoveryCaseLine>|null  $lines  Its lines, in the order they were added. Given by the read alone. Derived.
-     * @param  list<RecoveryCaseCharge>|null  $charges  The charge that failed and every charge since that pays its lines, the oldest first. Given by the read alone. Derived.
      * @param  string|null  $nextRetryOn  The day its next retry is due, in the organization's time zone; null where none is to come. Derived.
      * @param  bool  $held  Whether an admin's hold of its messages and retries is in force.
      * @param  \DateTimeImmutable|null  $closedAt  When an admin closed it; null where none did.
@@ -53,8 +51,6 @@ final readonly class RecoveryCaseDetail
         public \DateTimeImmutable $openedAt,
         public string $dueOn,
         public Money $owed,
-        public ?array $lines,
-        public ?array $charges,
         public ?string $nextRetryOn,
         public bool $held,
         public ?\DateTimeImmutable $closedAt,
@@ -91,8 +87,6 @@ final readonly class RecoveryCaseDetail
             openedAt: Decode::asMoment(Decode::field($data, 'openedAt')),
             dueOn: Decode::asString(Decode::field($data, 'dueOn')),
             owed: Money::fromArray(Decode::asObject(Decode::field($data, 'owed'))),
-            lines: ($data['lines'] ?? null) === null ? null : array_map(static fn (mixed $item): RecoveryCaseLine => RecoveryCaseLine::fromArray(Decode::asObject($item)), Decode::asList($data['lines'] ?? null)),
-            charges: ($data['charges'] ?? null) === null ? null : array_map(static fn (mixed $item): RecoveryCaseCharge => RecoveryCaseCharge::fromArray(Decode::asObject($item)), Decode::asList($data['charges'] ?? null)),
             nextRetryOn: (Decode::field($data, 'nextRetryOn')) === null ? null : Decode::asString(Decode::field($data, 'nextRetryOn')),
             held: Decode::asBool(Decode::field($data, 'held')),
             closedAt: (Decode::field($data, 'closedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'closedAt')),
@@ -128,8 +122,6 @@ final readonly class RecoveryCaseDetail
         $fields['openedAt'] = Decode::moment($this->openedAt);
         $fields['dueOn'] = $this->dueOn;
         $fields['owed'] = $this->owed->toArray();
-        $fields['lines'] = $this->lines === null ? null : array_map(static fn (RecoveryCaseLine $item): array => $item->toArray(), $this->lines);
-        $fields['charges'] = $this->charges === null ? null : array_map(static fn (RecoveryCaseCharge $item): array => $item->toArray(), $this->charges);
         $fields['nextRetryOn'] = $this->nextRetryOn;
         $fields['held'] = $this->held;
         $fields['closedAt'] = $this->closedAt === null ? null : Decode::moment($this->closedAt);

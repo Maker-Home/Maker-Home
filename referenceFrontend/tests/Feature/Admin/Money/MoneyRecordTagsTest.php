@@ -9,6 +9,7 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -35,7 +36,7 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $tag = B::membership()['etag'];
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
-        $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/account', 200, ['etag' => '"rc797237c9e3bdc3c7ac6504d006e3be5"', ...M::account(), 'things' => [B::billedThing()]]);
+        $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/account', 200, IncludedPages::fold(['etag' => '"rc797237c9e3bdc3c7ac6504d006e3be5"', ...M::account(), 'things' => [B::billedThing()]], ['things']));
         $this->api->fallback('GET', '/api/v1/memberships/'.A::id('membership'), 200, B::membership());
         foreach (B::payerLists() as $list) {
             $this->api->fallback('GET', $list, 200, A::list([]));
@@ -84,11 +85,11 @@ final class MoneyRecordTagsTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/discountCodes/'.A::id('code');
-        $code = ['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code'), 'claims' => []];
+        $code = IncludedPages::fold(['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code'), 'claims' => []], ['claims']);
         $this->api->respond('GET', $path, 200, $code);
         $this->api->respond('GET', $path, 200, $code);
         $this->api->respond('PATCH', $path, 412, A::refusal('changedSinceRead', self::CHANGED));
-        $this->api->respond('GET', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['words' => 'Renamed since']), 'claims' => []]);
+        $this->api->respond('GET', $path, 200, IncludedPages::fold(['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['words' => 'Renamed since']), 'claims' => []], ['claims']));
         $this->api->fallback('GET', $path.'/claims', 200, A::list([]));
         $page = '/admin/discount-codes/'.A::id('code');
 

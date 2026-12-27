@@ -22,6 +22,7 @@ final readonly class SessionIncluded
      * @param  WaitlistEntryList|null  $waitlistEntries  The places on the session's waitlist, by joining, in every state, a hundred to a page, as listSessionWaitlistEntries lists them.
      * @param  CheckInTabletList|null  $checkInTablets  The check-in tablets the session's page may point at it, by name, two hundred to a page, as listSessionCheckInTablets lists them.
      * @param  AccessRecordList|null  $accessRecords  The session's access record, newest first, twenty-five to a page, as listSessionAccessRecords lists it: it asks a recent reauthentication.
+     * @param  SessionToSignList|null  $agreements  What the session asks to be signed, in order, each document once at its current version, fifty to a page, as listSessionAgreements lists them. Given to whoever reads the session.
      */
     public function __construct(
         public ?RegistrantList $registrations,
@@ -32,6 +33,7 @@ final readonly class SessionIncluded
         public ?WaitlistEntryList $waitlistEntries,
         public ?CheckInTabletList $checkInTablets,
         public ?AccessRecordList $accessRecords,
+        public ?SessionToSignList $agreements,
     ) {}
 
     /**
@@ -52,6 +54,7 @@ final readonly class SessionIncluded
             waitlistEntries: ($data['waitlistEntries'] ?? null) === null ? null : WaitlistEntryList::fromArray(Decode::asObject($data['waitlistEntries'] ?? null)),
             checkInTablets: ($data['checkInTablets'] ?? null) === null ? null : CheckInTabletList::fromArray(Decode::asObject($data['checkInTablets'] ?? null)),
             accessRecords: ($data['accessRecords'] ?? null) === null ? null : AccessRecordList::fromArray(Decode::asObject($data['accessRecords'] ?? null)),
+            agreements: ($data['agreements'] ?? null) === null ? null : SessionToSignList::fromArray(Decode::asObject($data['agreements'] ?? null)),
         );
     }
 
@@ -71,6 +74,7 @@ final readonly class SessionIncluded
         $fields['waitlistEntries'] = $this->waitlistEntries === null ? null : $this->waitlistEntries->toArray();
         $fields['checkInTablets'] = $this->checkInTablets === null ? null : $this->checkInTablets->toArray();
         $fields['accessRecords'] = $this->accessRecords === null ? null : $this->accessRecords->toArray();
+        $fields['agreements'] = $this->agreements === null ? null : $this->agreements->toArray();
 
         return $fields;
     }

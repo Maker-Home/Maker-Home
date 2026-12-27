@@ -21,6 +21,12 @@ enum RecoveryCaseInclude: string implements RecordIncludeName
     /** The notes admins wrote on the case, newest first, 25 to a page, as listRecoveryCaseNotes lists them. */
     case Notes = 'notes';
 
+    /** The invoice lines it is open for, with what each still owes, in the order they were added, 25 to a page, as listRecoveryCaseLines lists them. */
+    case Lines = 'lines';
+
+    /** The charge that failed and every charge since that pays its lines, the oldest first, 25 to a page, as listRecoveryCaseCharges lists them. */
+    case Charges = 'charges';
+
     /**
      * The case's read.
      */

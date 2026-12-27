@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Billing\RenewalHold;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Memberships\RefundedMembershipTerms;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Billing\AccountInclude;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\RenewalHoldReason;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -21,6 +23,7 @@ use App\Models\Billing\InvoiceRenewal;
 use App\Models\Billing\RenewalResumption;
 use App\Models\Payments\Charge;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Billing\AccountBilledThingsInclude;
 use App\Services\Billing\BillingAccounts;
 use App\Services\Billing\BillingDays;
 use App\Services\Billing\BillingNotices;
@@ -40,6 +43,7 @@ use App\Services\Billing\RenewalResumptions;
 use App\Services\Billing\RenewalsByInvoice;
 use App\Services\Billing\ReversedTermHold;
 use App\Services\Billing\UnpaidRenewalInvoices;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Billing\BillingSettings;
@@ -81,6 +85,7 @@ final class BillingServiceProvider extends ServiceProvider
     {
         $this->app->singleton(BillingDays::class);
         $this->app->singleton(RefundedMembershipTerms::class, RefundedMembershipTermReader::class);
+        $this->app->singleton(AccountBilledThingsInclude::class);
         $this->app->singleton(BillingAccounts::class);
         $this->app->singleton(BillingNotices::class);
         $this->app->singleton(BillingRunRows::class);
@@ -111,6 +116,8 @@ final class BillingServiceProvider extends ServiceProvider
         $recordNames = $this->app->make(AuditRecordNames::class);
         $recordNames->addNamedBy(AccountBillingDay::class, $recordNames->byReference(AccountBillingDay::class, 'person_id', 'household_id'));
         $recordNames->addThroughParent(InvoiceRenewal::class, RenewalResumption::class);
+        // The things billed to a payer, an include of the read of their account (API-25).
+        $this->app->make(RecordIncludes::class)->add(AccountInclude::Things, fn (): RecordInclude => $this->app->make(AccountBilledThingsInclude::class));
         $people = $this->app->make(PersonReferenceHolders::class);
         $people->register(fn (): PersonReferenceHolder => $this->app->make(BillingDays::class));
         $people->register(fn (): PersonReferenceHolder => $this->app->make(BillingRunRows::class));

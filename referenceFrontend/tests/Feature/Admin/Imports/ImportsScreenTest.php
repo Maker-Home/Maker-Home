@@ -13,6 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
@@ -636,7 +637,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
      */
     private static function importRun(array $overrides = []): array
     {
-        return ['etag' => '"r9df474c6d3ceb28514baa133f5e6ad32"', ...[
+        return ['etag' => '"r9df474c6d3ceb28514baa133f5e6ad32"', ...IncludedPages::fold([
             'id' => self::RUN_ID,
             'pluginId' => self::SOURCE_ID,
             'dryRun' => true,
@@ -646,8 +647,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'startedAt' => self::at('-1 hour'),
             'finishedAt' => self::at('-55 minutes'),
             'comparison' => [
-                ['measure' => 'Members on the first plan, current', 'source' => 120, 'here' => 118],
-                ['measure' => 'Members on the second plan, lapsed', 'source' => 7, 'here' => 7],
+                ['etag' => '"r48ba8c888405e5c15f5b3f225beb63c3"', 'measure' => 'Members on the first plan, current', 'source' => 120, 'here' => 118],
+                ['etag' => '"r0bbed831a945559ac07523a1f534092f"', 'measure' => 'Members on the second plan, lapsed', 'source' => 7, 'here' => 7],
             ],
             'unplacedCount' => 2,
             'possibleDuplicateCount' => 1,
@@ -659,7 +660,8 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'settledCount' => 0,
             'type' => 'full',
             'changedSince' => null,
-        ], ...$overrides];
+            ...$overrides,
+        ], ['comparison'])];
     }
 
     /**

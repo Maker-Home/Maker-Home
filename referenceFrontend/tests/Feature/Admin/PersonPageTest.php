@@ -14,6 +14,7 @@ use App\Services\Admin\Reauthentications;
 use App\Support\Admin\PersonSections;
 use App\Support\Kit\NoPermission;
 use Tests\Support\Admin\PersonPageAnswers;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 use Tests\Support\ItemAnswers;
 
@@ -900,12 +901,12 @@ final class PersonPageTest extends AdminTestCase
      */
     private static function importRun(array $fields = []): array
     {
-        return [
+        return IncludedPages::fold([
             'id' => 'RunRunRu',
             'etag' => '"r5c90314c01bfe8ba9260541e39f08097"', 'pluginId' => 'SourceSo', 'dryRun' => false, 'personId' => self::OTHER, 'state' => 'waiting',
             'startedByPersonId' => self::ME, 'startedAt' => null, 'finishedAt' => null, 'comparison' => [], 'unplacedCount' => 0, 'possibleDuplicateCount' => 0,
             'failure' => null, 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0, 'settledCount' => 0, 'type' => 'full', 'changedSince' => null,
             ...$fields,
-        ];
+        ], ['comparison']);
     }
 }

@@ -16,6 +16,7 @@ use App\Support\Kit\NoPermission;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -804,14 +805,14 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
      */
     private static function broadcast(): array
     {
-        return [
+        return IncludedPages::fold([
             'id' => A::id('broadcast'), 'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Shop closed Saturday', 'state' => 'sending', 'channels' => ['email', 'chatChannel'],
             'longVersion' => ['subject' => 'Shop closed Saturday', 'body' => 'The shop is closed for a *clean-up*.'], 'shortVersion' => ['body' => "Shop closed Saturday\n\nThe shop is closed."],
-            'lists' => [['id' => A::id('everyone'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members in good standing']],
+            'mailingLists' => [['id' => A::id('everyone'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members in good standing']],
             'destinations' => [['pluginId' => A::id('chat'), 'destination' => 'C0001', 'name' => '#general', 'state' => 'sent'], ['pluginId' => A::id('chat'), 'destination' => 'C0002', 'name' => null, 'state' => 'waiting']],
             'sendAt' => A::MOMENT, 'sendOrderedBy' => A::personSummary('poster', 'Sample Poster'), 'startedAt' => A::MOMENT, 'finishedAt' => null, 'canceledAt' => null,
             'results' => [['channel' => 'email', 'recipients' => 412, 'waiting' => 109, 'sent' => 300, 'delivered' => 290, 'bounced' => 4, 'complained' => 1, 'failed' => 3, 'unsubscribed' => 2]],
             'createdAt' => A::MOMENT, 'recipientCounts' => null, 'announcementId' => null,
-        ];
+        ], ['mailingLists']);
     }
 }

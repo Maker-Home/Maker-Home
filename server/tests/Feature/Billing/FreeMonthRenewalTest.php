@@ -582,10 +582,11 @@ final class FreeMonthRenewalTest extends BillingTestCase
      */
     private function account(Person $payer, array $headers): array
     {
-        $account = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $headers)->assertStatus(200)->json();
+        $account = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account?include=things', headers: $headers)->assertStatus(200)->json();
         $this->assertIsArray($account);
 
-        return $account;
+        // What is billed comes as the account's include, its first page.
+        return [...$account, 'things' => $account['included']['things']['items']];
     }
 
     /**

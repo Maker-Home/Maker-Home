@@ -14,11 +14,13 @@ final readonly class ImportComparisonRow
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $measure  What is counted or totaled, such as the members on one plan with one standing.
      * @param  int  $source  The figure at the import source. Money is in minor units.
      * @param  int  $here  The figure in the member system.
      */
     public function __construct(
+        public string $etag,
         public string $measure,
         public int $source,
         public int $here,
@@ -34,6 +36,7 @@ final readonly class ImportComparisonRow
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             measure: Decode::asString(Decode::field($data, 'measure')),
             source: Decode::asInt(Decode::field($data, 'source')),
             here: Decode::asInt(Decode::field($data, 'here')),
@@ -48,6 +51,7 @@ final readonly class ImportComparisonRow
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['measure'] = $this->measure;
         $fields['source'] = $this->source;
         $fields['here'] = $this->here;

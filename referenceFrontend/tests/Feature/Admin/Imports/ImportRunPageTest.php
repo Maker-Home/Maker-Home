@@ -7,6 +7,7 @@ namespace Tests\Feature\Admin\Imports;
 use App\ApiClient\PermissionKey;
 use App\Support\Admin\Lists\ListUrl;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 use Tests\Support\PluginAnswers;
 
@@ -125,7 +126,7 @@ final class ImportRunPageTest extends IntegrationScreenTestCase
      */
     private static function importRun(): array
     {
-        return [
+        return IncludedPages::fold([
             'etag' => '"r9df474c6d3ceb28514baa133f5e6ad32"',
             'id' => self::RUN_ID,
             'pluginId' => self::SOURCE_ID,
@@ -146,6 +147,6 @@ final class ImportRunPageTest extends IntegrationScreenTestCase
             'settledCount' => 0,
             'type' => 'full',
             'changedSince' => null,
-        ];
+        ], ['comparison']);
     }
 }

@@ -24,6 +24,7 @@ use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
+use Tests\ApiTestCase;
 use Tests\Support\Api\GuardedWrites;
 use Tests\Support\IntegrationKeys\KeyActorChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -44,8 +45,9 @@ final class RefundOperationsTest extends PaymentReportsTestCase
 
         $ordered = $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 1070, 'currency' => self::CURRENCY], 'reason' => 'The class was cancelled.'], [...$as, ...$this->key()])
             ->assertStatus(201)->assertJsonPath('state', 'awaitingConfirmation')->assertJsonPath('payer.name', 'Refund Payer')
-            ->assertJsonPath('lines.0.amount.amount', 1070)->assertJsonPath('orderedByPersonId', $admin->public_id)->assertHeader('Cache-Control', 'no-store');
+            ->assertJsonPath('orderedByPersonId', $admin->public_id)->assertHeader('Cache-Control', 'no-store');
         $orderId = (string) $ordered->json('id');
+        $this->callOperation('GET', '/api/v1/refundOrders/'.$orderId.'?include=lines', headers: $as)->assertStatus(200)->assertJsonPath('included.lines.items.0.amount.amount', 1070);
         $this->assertSame([], $this->provider->givenBack, 'Nothing moves at the order.');
         $this->assertSame(0, $this->waiting());
 
@@ -91,7 +93,9 @@ final class RefundOperationsTest extends PaymentReportsTestCase
         $lines = $this->linesOf($paid['invoice']);
 
         $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 300, 'currency' => self::CURRENCY], 'reason' => 'A part.', 'lines' => [['lineId' => $lines[1]->public_id, 'amount' => 300]]], [...$as, ...$this->key()])
-            ->assertStatus(201)->assertJsonPath('lines', [['lineId' => $lines[1]->public_id, 'amount' => ['amount' => 300, 'currency' => self::CURRENCY]]]);
+            ->assertStatus(201);
+        $ordered = $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->orderByDesc('id')->firstOrFail();
+        $this->assertSame([['lineId' => $lines[1]->public_id, 'amount' => ['amount' => 300, 'currency' => self::CURRENCY]]], array_map(static fn (array $line): array => ApiTestCase::withoutTags($line), (array) $this->callOperation('GET', '/api/v1/refundOrders/'.$ordered->public_id.'/lines', headers: $as)->assertStatus(200)->json('items')));
         $other = $this->linesOf($this->ledgerRows->invoice($paid['payer'], [100]))[0];
         $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 100, 'currency' => self::CURRENCY], 'reason' => 'A part.', 'lines' => [['lineId' => $other->public_id, 'amount' => 100]]], [...$as, ...$this->key()])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
@@ -99,6 +103,28 @@ final class RefundOperationsTest extends PaymentReportsTestCase
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lines']]]);
         $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 300, 'currency' => 'EUR'], 'reason' => 'A part.'], [...$as, ...$this->key()])
             ->assertStatus(422)->assertJsonPath('error.code', 'currencyRefused');
+    }
+
+    public function test_an_orders_lines_are_listed_in_the_order_named_a_page_at_a_time_to_its_payer_and_refused_to_another_person(): void
+    {
+        $paid = $this->paid([1000, 800]);
+        [, $as] = $this->admin();
+        [, $payer] = $this->signedIn(person: $paid['payer']);
+        [, $stranger] = $this->signedIn();
+        $lines = $this->linesOf($paid['invoice']);
+        $this->callOperationFromRead('POST', $this->orderPath($paid['payment']), ['amount' => ['amount' => 500, 'currency' => self::CURRENCY], 'reason' => 'A part.',
+            'lines' => [['lineId' => $lines[1]->public_id, 'amount' => 300], ['lineId' => $lines[0]->public_id, 'amount' => 200]]], [...$as, ...$this->key()])->assertStatus(201);
+        $order = $this->stored(RefundOrder::class)->where('payment_id', $paid['payment']->id)->sole();
+        $path = '/api/v1/refundOrders/'.$order->public_id.'/lines';
+
+        $first = $this->callOperation('GET', $path.'?limit=1', headers: $payer)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->assertSame([[$lines[1]->public_id, 300]], array_map(static fn (array $line): array => [$line['lineId'], $line['amount']['amount']], (array) $first->json('items')));
+        $next = $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $payer)->assertStatus(200);
+        $this->assertSame([[$lines[0]->public_id, 200]], array_map(static fn (array $line): array => [$line['lineId'], $line['amount']['amount']], (array) $next->json('items')), 'In the order the lines were named.');
+        $this->assertNull($next->json('nextCursor'));
+        $this->assertSame([$lines[1]->public_id, $lines[0]->public_id], array_column((array) $this->callOperation('GET', '/api/v1/refundOrders/'.$order->public_id.'?include=lines', headers: $as)->assertStatus(200)->json('included.lines.items'), 'lineId'), 'The read gives the first page.');
+
+        $this->callOperation('GET', $path, headers: $stranger)->assertStatus(403);
     }
 
     public function test_part_of_a_payment_needs_the_plugins_ability_and_the_whole_does_not(): void

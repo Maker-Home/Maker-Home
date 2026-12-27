@@ -28,6 +28,7 @@ use App\Http\Controllers\Api\InstructorPay\CorrectPersonEarning;
 use App\Http\Controllers\Api\InstructorPay\CorrectTimeEntry;
 use App\Http\Controllers\Api\InstructorPay\ListAllPersonEarnings;
 use App\Http\Controllers\Api\InstructorPay\ListAllPersonPayments;
+use App\Http\Controllers\Api\InstructorPay\ListPersonPaymentEarnings;
 use App\Http\Controllers\Api\InstructorPay\ListPersonPaymentsDue;
 use App\Http\Controllers\Api\InstructorPay\ListPersonPersonEarnings;
 use App\Http\Controllers\Api\InstructorPay\ListPersonPersonPayments;
@@ -114,6 +115,12 @@ Route::post('/personPayments', [RecordPersonPayment::class, '__invoke'])->middle
 // A person reads their own payment; another's is answered as one that does not exist.
 Route::get('/personPayments/{personPaymentId}', [ReadPersonPayment::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::Own]),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/personPayments/{personPaymentId}/earnings', [ListPersonPaymentEarnings::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'personPayment', alsoFor: [Relationship::Own]),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

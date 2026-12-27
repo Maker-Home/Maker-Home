@@ -15,6 +15,7 @@ use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -118,7 +119,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', self::path(), 200, self::code());
-        $this->api->respond('PATCH', self::path(), 200, ['etag' => '"r518f4489350697cedba64fb393702f86"', ...B::discountCode('code', ['usesAllowed' => null, 'endsOn' => '2030-12-31']), 'claims' => []]);
+        $this->api->respond('PATCH', self::path(), 200, IncludedPages::fold(['etag' => '"r518f4489350697cedba64fb393702f86"', ...B::discountCode('code', ['usesAllowed' => null, 'endsOn' => '2030-12-31']), 'claims' => []], ['claims']));
 
         $this->patch(self::page(), self::typed(['usesAllowed' => '', 'endsOn' => '2030-12-31']))->assertRedirect(self::page());
 
@@ -135,7 +136,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->api->respond('GET', self::path(), 200, self::code());
         $this->api->respond('GET', self::path(), 200, self::code());
         $this->api->respond('GET', self::path(), 200, self::code());
-        $this->api->respond('PATCH', self::path(), 200, ['etag' => '"r17e65486b79ecf493871f4fa6b5c1913"', ...B::discountCode('code', ['words' => 'Spring discount', 'usesPerPerson' => null, 'startsOn' => '2001-02-03']), 'claims' => []]);
+        $this->api->respond('PATCH', self::path(), 200, IncludedPages::fold(['etag' => '"r17e65486b79ecf493871f4fa6b5c1913"', ...B::discountCode('code', ['words' => 'Spring discount', 'usesPerPerson' => null, 'startsOn' => '2001-02-03']), 'claims' => []], ['claims']));
 
         $this->patch(self::page(), self::typed([]))->assertRedirect(self::page());
         $this->assertSame('Nothing changed', session('admin.done'));
@@ -235,7 +236,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->respond('GET', self::path(), 200, self::code());
         $this->api->respond('GET', self::path(), 200, self::code(['endedAt' => A::MOMENT]));
-        $this->api->respond('DELETE', self::path(), 200, ['etag' => '"rf98c5bace61d5d20f05a419f9fb50e24"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
+        $this->api->respond('DELETE', self::path(), 200, IncludedPages::fold(['etag' => '"rf98c5bace61d5d20f05a419f9fb50e24"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []], ['claims']));
 
         $live = self::dom((string) $this->get(self::page())->getContent());
         $end = $live->querySelector('#codeHead form[data-testid="endCode"], #codeHead [data-testid="endCode"] form');
@@ -398,7 +399,7 @@ final class DiscountCodePageTest extends AdminScreenTestCase
      */
     private static function code(array $fields = []): array
     {
-        return ['etag' => '"r4dd4589c9b9799325e50c08b811878dd"', ...B::discountCode('code', $fields), 'claims' => []];
+        return IncludedPages::fold(['etag' => '"r4dd4589c9b9799325e50c08b811878dd"', ...B::discountCode('code', $fields), 'claims' => []], ['claims']);
     }
 
     /**

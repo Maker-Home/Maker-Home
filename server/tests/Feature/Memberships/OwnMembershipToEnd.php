@@ -146,8 +146,8 @@ trait OwnMembershipToEnd
         $family = $this->fixture->inGoodStanding($this->fixture->plan(4), $this->people->withSignIn());
         $payer = $this->stored(Person::class)->whereKey($family->person_id)->sole();
         [, $as] = $this->signedIn(person: $payer);
-        $added = $this->callOperationFromRead('POST', '/api/v1/memberships/'.$family->public_id.'/addPerson', ['legalName' => 'Robin Example', 'ageBand' => 18, 'email' => $email], $as)->assertStatus(200);
-        $id = (string) $added->json('invitations.0.id');
+        $this->callOperationFromRead('POST', '/api/v1/memberships/'.$family->public_id.'/addPerson', ['legalName' => 'Robin Example', 'ageBand' => 18, 'email' => $email], $as)->assertStatus(200);
+        $id = (string) $this->callOperation('GET', '/api/v1/memberships/'.$family->public_id.'/invitations', headers: $as)->assertStatus(200)->json('items.0.id');
 
         return ['id' => $id, 'link' => $this->linkOf($id), 'payer' => $payer, 'as' => $as, 'family' => $family, 'person' => $person];
     }

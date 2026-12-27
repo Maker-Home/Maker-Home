@@ -46,7 +46,7 @@ final class RecoveryLinksJoinTest extends RecoveryTestCase
         }
         sort($taking);
 
-        $this->assertSame(['endLinkSession', 'readInvoice', 'readRecoveryCase', 'startCheckout'], $taking, 'Beside ending its own session, the link reads its case and an invoice, and pays.');
+        $this->assertSame(['endLinkSession', 'listRecoveryCaseCharges', 'listRecoveryCaseLines', 'readInvoice', 'readRecoveryCase', 'startCheckout'], $taking, 'Beside ending its own session, the link reads its case, its lines and charges, and an invoice, and pays.');
         $this->assertStringContainsString('pays what is overdue on one case', $words);
         $this->assertStringContainsString('reads that case and its invoices', $words, 'Reading an invoice of its case, and the case itself.');
         $this->assertStringContainsString('no other invoice of its payer', $words);

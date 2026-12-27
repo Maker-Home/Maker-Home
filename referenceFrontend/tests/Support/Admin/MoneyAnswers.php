@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Admin;
 
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 
 /**
  * The answers of the ledger, the payments and the payment reports as the contract describes them, for
@@ -36,7 +37,7 @@ final class MoneyAnswers
      */
     public static function payment(string $word, array $fields = []): array
     {
-        return ['etag' => '"r12e29e6413d02199a6be39789d12ee38"', ...[
+        return IncludedPages::fold(['etag' => '"r12e29e6413d02199a6be39789d12ee38"', ...[
             'id' => A::id($word),
             'reference' => 'P-'.strtoupper(substr($word, 0, 6)),
             'payer' => A::personSummary('payer', 'Sample Payer'),
@@ -53,7 +54,7 @@ final class MoneyAnswers
             'recordedByPersonId' => null,
             'purchase' => null,
             'chargeId' => null,
-        ], ...$fields];
+        ], ...$fields], ['paidLines', 'refunds', 'openRefundOrders']);
     }
 
     /**
@@ -67,6 +68,7 @@ final class MoneyAnswers
     public static function paidLine(string $invoiceWord, string $lineWord, int $cents): array
     {
         return [
+            'etag' => '"r325dee39c32f2c3c2fe49327bec034a5"',
             'invoiceId' => A::id($invoiceWord),
             'invoiceReference' => 'I-'.strtoupper(substr($invoiceWord, 0, 6)),
             'lineId' => A::id($lineWord),
@@ -132,13 +134,13 @@ final class MoneyAnswers
      */
     public static function refundOrder(string $word, array $fields = []): array
     {
-        return ['etag' => '"rf8fad77fb6aa89f2452e0fe2feca1a81"', ...[
+        return IncludedPages::fold(['etag' => '"rf8fad77fb6aa89f2452e0fe2feca1a81"', ...[
             'id' => A::id($word),
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'paymentId' => A::id('payment'),
             'amount' => self::money(5000),
             'creditAmount' => self::money(0),
-            'lines' => [['lineId' => A::id('line'), 'amount' => self::money(5000)]],
+            'lines' => [['etag' => '"r5c1f0e2d3b4a59687766554433221100"', 'lineId' => A::id('line'), 'amount' => self::money(5000)]],
             'reason' => 'The class was canceled.',
             'state' => 'awaitingConfirmation',
             'stuck' => false,
@@ -152,7 +154,7 @@ final class MoneyAnswers
             'orderedByPersonId' => null,
             'confirmedByPersonId' => null,
             'reportedOutcome' => null,
-        ], ...$fields];
+        ], ...$fields], ['lines']);
     }
 
     /**
@@ -164,14 +166,14 @@ final class MoneyAnswers
      */
     public static function charge(string $word, array $fields = []): array
     {
-        return ['etag' => '"r3309f909cafd5e208f46893f329624c4"', ...[
+        return IncludedPages::fold(['etag' => '"r3309f909cafd5e208f46893f329624c4"', ...[
             'id' => A::id($word),
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'state' => 'succeeded',
             'stuck' => false,
             'amount' => self::money(1800),
             'description' => 'Sample charge',
-            'lines' => [['invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'amount' => self::money(1800)]],
+            'lines' => [['etag' => '"r6d2e1f3c4b5a69788877665544332211"', 'invoiceId' => A::id('invoice'), 'lineId' => A::id('line'), 'amount' => self::money(1800)]],
             'paymentMethodId' => null,
             'orderedAt' => A::MOMENT,
             'settledAt' => A::MOMENT,
@@ -180,7 +182,7 @@ final class MoneyAnswers
             'orderedByPersonId' => null,
             'reportedOutcome' => null,
             'purchaseId' => null,
-        ], ...$fields];
+        ], ...$fields], ['lines']);
     }
 
     /**
@@ -254,7 +256,7 @@ final class MoneyAnswers
      */
     public static function dispute(string $word, array $fields = []): array
     {
-        return ['etag' => '"rbc7458af17dce55814d62537dad070df"', ...[
+        return IncludedPages::fold(['etag' => '"rbc7458af17dce55814d62537dad070df"', ...[
             'id' => A::id($word),
             'payer' => A::personSummary('payer', 'Sample Payer'),
             'chargeId' => A::id('charge'),
@@ -263,7 +265,19 @@ final class MoneyAnswers
             'recordedAt' => A::MOMENT,
             'events' => [['state' => 'opened', 'at' => A::MOMENT, 'amount' => self::money(5000)]],
             'notes' => [],
-        ], ...$fields];
+        ], ...$fields], ['notes']);
+    }
+
+    /**
+     * A note an admin wrote of a dispute, as noting one answers it.
+     *
+     * @param  string  $word  Its id's word.
+     * @param  array<string, mixed>  $fields  Fields over these.
+     * @return array<string, mixed>
+     */
+    public static function disputeNote(string $word, array $fields = []): array
+    {
+        return ['id' => A::id($word), 'etag' => '"r3e4a9f289f17c39de1e86b816dd51643"', 'words' => 'Called the payer.', 'writtenAt' => A::MOMENT, 'writtenByPersonId' => null, 'writtenByIntegrationKey' => null, ...$fields];
     }
 
     /**
@@ -306,8 +320,6 @@ final class MoneyAnswers
             'overdue' => self::money(0),
             'inCredit' => self::money($creditCents),
             'savedMethod' => null,
-            'things' => [],
-            'legacySubscriptions' => [],
         ];
     }
 }

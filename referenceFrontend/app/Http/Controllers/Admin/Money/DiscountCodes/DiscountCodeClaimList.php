@@ -62,6 +62,6 @@ final readonly class DiscountCodeClaimList
      */
     public function ask(string $discountCodeId, ListQuery $query): PendingCall
     {
-        return $this->pool->listDiscountCodeClaims($discountCodeId, $query->get('orderReference'), $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
+        return $this->pool->listDiscountCodeClaims($discountCodeId, $query->get('orderReference'), cursor: $query->get(ListDeclaration::CURSOR), returnTotalSize: true);
     }
 }

@@ -61,6 +61,7 @@ final class InputIdNames
         'parentId' => 'areaId',
         'personId' => 'personId',
         'personIds' => 'personId',
+        'paymentId' => 'paymentId',
         'planId' => 'planId',
         'pluginId' => 'pluginId',
         'affiliationTypeId' => 'affiliationTypeId',

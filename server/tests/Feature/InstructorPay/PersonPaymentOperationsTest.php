@@ -33,12 +33,16 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $made = $this->record($teacher, [$first, $second], $as)->assertStatus(201)
             ->assertJsonPath('person.id', $teacher->public_id)->assertJsonPath('method', 'check')->assertJsonPath('reference', '1042')
             ->assertJsonPath('paidOn', $this->today())->assertJsonPath('note', 'Handed over at the shop.')
-            ->assertJsonPath('amount.amount', 8000)->assertJsonPath('recordedBy.id', $treasurer->public_id)->assertJsonPath('void', null)
-            ->assertJsonPath('earnings.0.id', $first->public_id)->assertJsonPath('earnings.0.state', 'paid')->assertJsonPath('earnings.1.state', 'paid');
+            ->assertJsonPath('amount.amount', 8000)->assertJsonPath('recordedBy.id', $treasurer->public_id)->assertJsonPath('void', null);
         $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'));
         $paymentId = (string) $made->json('id');
-        $this->assertSame($paymentId, $made->json('earnings.0.payment.id'));
-        $this->assertSame($this->today(), $made->json('earnings.1.payment.paidOn'));
+        $lines = $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId.'/earnings?limit=1', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->assertSame([[$first->public_id, 'paid', $paymentId]], array_map(static fn (array $line): array => [$line['id'], $line['state'], $line['payment']['id'] ?? null], (array) $lines->json('items')));
+        $later = $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId.'/earnings?limit=1&cursor='.urlencode((string) $lines->json('nextCursor')), headers: $as)->assertStatus(200);
+        $this->assertSame([[$second->public_id, 'paid']], array_map(static fn (array $line): array => [$line['id'], $line['state']], (array) $later->json('items')), 'The oldest first, a page at a time.');
+        $this->assertSame([$first->public_id, $second->public_id], array_column((array) $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId.'?include=earnings', headers: $as)->assertStatus(200)->json('included.earnings.items'), 'id'), 'The read gives the first page.');
+        $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId.'/earnings', headers: $this->signedIn()[1])->assertStatus(403);
+        $this->assertSame($this->today(), $later->json('items.0.payment.paidOn'));
 
         $payment = $this->stored(PersonPayment::class)->where('public_id', $paymentId)->sole();
         $this->assertSame([$treasurer->id, null], [$payment->recorded_by_person_id, $payment->recorded_by_integration_key_id]);
@@ -51,7 +55,7 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $listed = (array) $this->callOperation('GET', '/api/v1/personPayments?personId='.$teacher->public_id, headers: $as)->assertStatus(200)->json('items');
         $this->assertSame([$paymentId], array_column($listed, 'id'));
         $this->callOperation('GET', '/api/v1/personEarnings?personId='.$teacher->public_id.'&state=paid', headers: $as)->assertStatus(200)->assertJsonCount(2, 'items');
-        $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId, headers: $as)->assertStatus(200)->assertJsonPath('amount.amount', 8000)->assertJsonCount(2, 'earnings');
+        $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId.'?include=earnings', headers: $as)->assertStatus(200)->assertJsonPath('amount.amount', 8000)->assertJsonCount(2, 'included.earnings.items');
         $this->callOperation('GET', '/api/v1/personPayments?from='.$this->today().'&until='.$this->today().'&personId='.$teacher->public_id, headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->callOperation('GET', '/api/v1/personPayments?until=2000-01-01&personId='.$teacher->public_id, headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
     }

@@ -177,7 +177,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $agree($second, false, 'after a release');
     }
 
-    public function test_a_change_and_an_end_answer_the_code_without_its_claims_to_a_caller_who_may_not_view_them(): void
+    public function test_a_change_and_an_end_answer_the_code_alone_whatever_the_caller_may_view(): void
     {
         $code = $this->pricing->shareCode(usesAllowed: 3);
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): object => $this->app->make(DiscountRedemptions::class)->claim($code->code, $this->people->person(), $this->order(), $this->fixture->day(0))));
@@ -189,12 +189,12 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $seen = $this->callOperationFromRead('PATCH', $path, ['usesAllowed' => 3], $viewer)->assertStatus(200);
         $ended = $this->callOperationFromRead('DELETE', $path, null, $as)->assertStatus(200);
 
-        $this->assertArrayNotHasKey('claims', (array) $changed->json(), 'A change answers no claims to a caller who may not view them.');
+        $this->assertArrayNotHasKey('claims', (array) $changed->json(), 'A change answers no claims.');
         $this->assertArrayNotHasKey('claims', (array) $ended->json(), 'Nor does an end.');
-        $this->assertCount(1, (array) $seen->json('claims'), 'A caller who may view the code is given them.');
+        $this->assertArrayNotHasKey('claims', (array) $seen->json(), 'Nor to a caller who may view the code: they are an include of its read.');
     }
 
-    public function test_a_code_is_read_with_its_claims_that_stand_and_whether_each_counts(): void
+    public function test_a_code_is_read_with_its_claims_that_stand_as_an_include_and_whether_each_counts(): void
     {
         $code = $this->pricing->shareCode(usesAllowed: 3);
         $payer = $this->people->person();
@@ -207,10 +207,10 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->app->make(ClaimingOrders::class)->register(ClaimingOrderType::SessionRegistration, static fn (array $references): array => array_values(array_diff($references, [$dead->reference])));
         [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
 
-        $read = $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $as)->assertStatus(200);
+        $read = $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id.'?include=claims', headers: $as)->assertStatus(200);
 
         $read->assertJsonPath('uses', 1);
-        $claims = (array) $read->json('claims');
+        $claims = (array) $read->json('included.claims.items');
         $this->assertSame([$dead->reference, $live->reference], array_column($claims, 'orderReference'), 'The newest first.');
         $this->assertSame([false, true], array_column($claims, 'counts'));
         $this->assertSame(['id', 'etag', 'discountCodeId', 'payerId', 'orderType', 'orderReference', 'counts', 'claimedAt', 'releasedAt'], array_keys($claims[0]));
@@ -253,7 +253,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->assertSame($one, $this->statementCount($page), 'Four claims, each of a payer and an order of its own, cost what one does.');
     }
 
-    public function test_every_claim_of_a_code_is_listed_by_cursor_past_one_page_and_one_orders_claim_is_found_by_its_reference(): void
+    public function test_every_claim_of_a_code_is_listed_by_cursor_past_one_page_one_orders_claim_is_found_by_its_reference_and_the_released_apart(): void
     {
         $code = $this->pricing->shareCode();
         $other = $this->pricing->shareCode();
@@ -281,6 +281,8 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->assertSame([false, true, false], array_map(static fn (array $claim): bool => $claim['releasedAt'] !== null, $claims));
         $this->callOperation('GET', "{$path}?orderReference=".urlencode($orders[0]->reference), headers: $as)->assertStatus(200)
             ->assertJsonCount(1, 'items')->assertJsonPath('items.0.orderReference', $orders[0]->reference)->assertJsonPath('items.0.counts', false);
+        $this->assertSame([$orders[1]->reference], array_column((array) $this->callOperation('GET', "{$path}?released=true", headers: $as)->assertStatus(200)->json('items'), 'orderReference'), 'Kept to those released, the released claim alone.');
+        $this->assertSame([$orders[2]->reference, $orders[0]->reference], array_column((array) $this->callOperation('GET', "{$path}?released=false", headers: $as)->assertStatus(200)->json('items'), 'orderReference'), 'Kept to those not released, the others.');
     }
 
     public function test_an_admin_releases_a_claim_with_a_recent_reauthentication_and_its_use_is_free_again(): void
@@ -308,7 +310,7 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->assertIsString($released->json('releasedAt'));
         $entry = DB::table('audit_entries')->where('record_type', 'discountRedemption')->where('record_public_id', $claim->public_id)->where('action', 'updated')->sole();
         $this->assertSame([$admin->public_id, 'endDiscountCodeClaim'], [$entry->actor_person_id, $entry->operation_id]);
-        $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id, headers: $as)->assertJsonPath('uses', 0)->assertJsonPath('claims', []);
+        $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id.'?include=claims', headers: $as)->assertJsonPath('uses', 0)->assertJsonPath('included.claims.items', []);
         $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('releasedAt', $released->json('releasedAt'));
         $this->assertNotInstanceOf(Refusal::class, DB::transaction(fn (): object => $redemptions->claim($code->code, $this->people->person(), $this->order(), $this->fixture->day(0))));
     }

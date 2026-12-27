@@ -43,9 +43,10 @@ final class PaymentOperationsTest extends LedgerTestCase
         $this->callOperationFromRead('POST', '/api/v1/invoices/'.$invoice->public_id.'/payments', $body, $headers)->assertStatus(201)->assertJsonPath('id', $response->json('id'));
 
         $response->assertJsonPath('method', 'check')->assertJsonPath('amount.amount', 1600)->assertJsonPath('receivedOn', $this->ledgerRows->day(-1))
-            ->assertJsonPath('paidLines.0.amount.amount', 1000)->assertJsonPath('paidLines.1.amount.amount', 500)
-            ->assertJsonPath('paidLines.0.invoiceReference', substr($invoice->public_id, 0, 8))->assertJsonPath('leftAsCredit.amount', 100)
-            ->assertJsonPath('awaitingDecision', false)->assertJsonPath('note', 'Check 1042.');
+            ->assertJsonPath('leftAsCredit.amount', 100)->assertJsonPath('awaitingDecision', false)->assertJsonPath('note', 'Check 1042.');
+        $this->callOperation('GET', '/api/v1/payments/'.$response->json('id').'?include=paidLines', headers: $as)->assertStatus(200)
+            ->assertJsonPath('included.paidLines.items.0.amount.amount', 1000)->assertJsonPath('included.paidLines.items.1.amount.amount', 500)
+            ->assertJsonPath('included.paidLines.items.0.invoiceReference', substr($invoice->public_id, 0, 8));
         $payment = $this->stored(Payment::class)->where('public_id', $response->json('id'))->sole();
         $this->assertSame($admin->id, $payment->recorded_by_person_id);
         $this->assertSame(1, $this->stored(Payment::class)->where('payer_person_id', $invoice->payer_person_id)->count(), 'A repeat records no second payment.');
@@ -71,14 +72,41 @@ final class PaymentOperationsTest extends LedgerTestCase
         [, $own] = $this->signedInWithPersonalToken(person: $payer);
         [, $other] = $this->signedIn();
 
-        $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $own)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id.'?include=refunds,paidLines', headers: $own)->assertStatus(200)
             ->assertJsonPath('reference', substr($payment->public_id, 0, 8))->assertJsonPath('refunded.amount', 750)
-            ->assertJsonPath('refunds.0.reason', 'A class canceled.')->assertJsonPath('paidLines.0.words', 'Sample line 1');
+            ->assertJsonPath('included.refunds.items.0.reason', 'A class canceled.')->assertJsonPath('included.paidLines.items.0.words', 'Sample line 1');
         $this->callOperation('GET', '/api/v1/payments/'.$payment->public_id, headers: $other)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $own)->assertStatus(200)->assertJsonPath('items.0.id', $payment->public_id);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/payments', headers: $other)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $own)->assertStatus(200)->assertJsonPath('balance.owed.amount', 0)->assertJsonPath('balance.inCredit.amount', 0);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id, headers: $other)->assertStatus(403);
+    }
+
+    public function test_the_lines_a_payment_paid_and_its_refunds_are_listed_in_order_a_page_at_a_time_and_refused_to_another_person(): void
+    {
+        $payer = $this->people->person();
+        $invoice = $this->ledgerRows->invoice($payer, [2000, 500]);
+        $payment = $this->ledgerRows->pay($invoice);
+        [$first, $second] = $this->app->make(LedgerReader::class)->linesOf($invoice);
+        foreach ([[$first, 750, 'A class canceled.'], [$second, 100, 'A fee waived.']] as [$line, $amount, $reason]) {
+            $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, $reason, [new RefundPart($line, $amount)]));
+        }
+        [, $own] = $this->signedInWithPersonalToken(person: $payer);
+        [, $other] = $this->signedIn();
+        $path = '/api/v1/payments/'.$payment->public_id;
+
+        $page = $this->callOperation('GET', $path.'/paidLines?limit=1', headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->assertSame([$first->public_id], array_column((array) $page->json('items'), 'lineId'));
+        $after = $this->callOperation('GET', $path.'/paidLines?limit=1&cursor='.urlencode((string) $page->json('nextCursor')), headers: $own)->assertStatus(200);
+        $this->assertSame([$second->public_id], array_column((array) $after->json('items'), 'lineId'), 'In the order it paid them.');
+        $this->assertNull($after->json('nextCursor'));
+        $refunds = $this->callOperation('GET', $path.'/refunds?limit=1', headers: $own)->assertStatus(200);
+        $this->assertSame(['A class canceled.'], array_column((array) $refunds->json('items'), 'reason'));
+        $later = $this->callOperation('GET', $path.'/refunds?limit=1&cursor='.urlencode((string) $refunds->json('nextCursor')), headers: $own)->assertStatus(200);
+        $this->assertSame(['A fee waived.'], array_column((array) $later->json('items'), 'reason'), 'The oldest first.');
+
+        $this->callOperation('GET', $path.'/paidLines', headers: $other)->assertStatus(403);
+        $this->callOperation('GET', $path.'/refunds', headers: $other)->assertStatus(403);
     }
 
     public function test_an_adult_on_the_account_reads_the_payers_payment_with_a_personal_token_too_and_a_person_under_18_and_a_guardian_outside_it_read_none(): void

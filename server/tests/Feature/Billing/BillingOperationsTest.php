@@ -30,14 +30,14 @@ final class BillingOperationsTest extends BillingTestCase
         $membership = $this->paidMembership($payer, $this->planOf(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, 30));
         [, $other] = $this->signedIn();
 
-        $response = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $response = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account?include=things', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('personId', $payer->public_id)
             ->assertJsonPath('billingDay', MembershipTermDays::monthBefore($today))
-            ->assertJsonPath('things.0.forId', $membership->public_id)
-            ->assertJsonPath('things.0.paidThrough', MembershipTermDays::after($today, 30))
-            ->assertJsonPath('things.0.nextDueOn', MembershipTermDays::after($today, 31))
-            ->assertJsonPath('things.0.renewsByInvoice', false)
-            ->assertJsonPath('things.0.renewalHoldReasons', [])
+            ->assertJsonPath('included.things.items.0.forId', $membership->public_id)
+            ->assertJsonPath('included.things.items.0.paidThrough', MembershipTermDays::after($today, 30))
+            ->assertJsonPath('included.things.items.0.nextDueOn', MembershipTermDays::after($today, 31))
+            ->assertJsonPath('included.things.items.0.renewsByInvoice', false)
+            ->assertJsonPath('included.things.items.0.renewalHoldReasons', [])
             ->assertJsonPath('nextCharge.dueOn', MembershipTermDays::after($today, 31))
             ->assertJsonPath('savedMethod.lastFour', '4242')
             ->assertJsonPath('inCredit.amount', 0);
@@ -45,6 +45,9 @@ final class BillingOperationsTest extends BillingTestCase
 
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $other)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people/'.$this->unknownId()->value.'/account', headers: $other)->assertStatus(403);
+        $things = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/billedThings?limit=1', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->assertSame([[$membership->public_id], null], [array_column((array) $things->json('items'), 'forId'), $things->json('nextCursor')], 'What is billed is its own list, which the account\'s include begins.');
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/billedThings', headers: $other)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account?full=1', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
@@ -210,13 +213,13 @@ final class BillingOperationsTest extends BillingTestCase
         $this->callOperationFromRead('PUT', $path, headers: $as)->assertStatus(200)->assertJsonPath('id', $membership->public_id);
         $this->assertSame(1, $this->stored(InvoiceRenewal::class)->where('membership_id', $membership->id)->count(), 'Setting it again changes nothing.');
         [, $reader] = $this->signedIn(person: $payer);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $reader)->assertStatus(200)->assertJsonPath('things.0.renewsByInvoice', true);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account?include=things', headers: $reader)->assertStatus(200)->assertJsonPath('included.things.items.0.renewsByInvoice', true);
 
         $this->callOperationFromRead('PUT', $path, headers: $member)->assertStatus(403);
         $this->callOperationFromRead('PUT', $path, ['renewsByInvoice' => false], $as)->assertStatus(400);
         $this->callOperationFromRead('PUT', '/api/v1/memberships/'.$this->unknownId()->value.'/renewalByInvoice', headers: $as)->assertStatus(404);
         $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('id', $membership->public_id);
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $reader)->assertStatus(200)->assertJsonPath('things.0.renewsByInvoice', false);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account?include=things', headers: $reader)->assertStatus(200)->assertJsonPath('included.things.items.0.renewsByInvoice', false);
         $this->assertSame([true, false], array_map(static fn (InvoiceRenewal $row): bool => $row->renews_by_invoice, $this->stored(InvoiceRenewal::class)->where('membership_id', $membership->id)->orderBy('id')->get()->all()));
         $this->assertSame(0, DB::table('jobs')->where('payload', 'like', '%'.$membership->public_id.'%')->count());
     }

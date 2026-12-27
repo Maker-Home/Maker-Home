@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Ledger;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Enums\Ledger\PaymentInclude;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Reference;
 use App\Support\Api\Visibility;
@@ -16,9 +18,11 @@ use App\Support\Contract\AlwaysPresent;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownWith;
+use App\Support\Includes\Included;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\PaymentView;
 use App\Support\PublicId;
@@ -26,8 +30,8 @@ use App\Support\Purchases\PaidPurchase;
 
 /**
  * A payment, as the API gives it (PAY-5, PAY-10, PAY-12, PAY-13): who paid, how, how much,
- * when it was received, and the receipt's facts, each line it paid with its taxes; then each refund of it,
- * what is left of it as credit, and whether it waits for the treasurer's decision. Every field is the
+ * when it was received, and the receipt's facts; then what its refunds gave back, what is left of it as credit, and
+ * whether it waits for the treasurer's decision. Each line it paid and each refund of it are includes of its read. Every field is the
  * payer's money (PRM-15), and the admin who recorded it by hand is the admin class (SEC-10). A payment of a
  * purchase names it, with where it stands and why it was not given, so a payment that could not be applied
  * says what it was for. A payment a plugin took names its charge, the dispute of that charge to a caller who
@@ -46,8 +50,6 @@ final readonly class LedgerPayment implements PersonRecordResource
      * @param  Money  $amount  How much.
      * @param  string  $receivedOn  The day it was received, in the organization's time zone.
      * @param  ?string  $note  The note an admin wrote; null for none.
-     * @param  list<LedgerPaidLine>  $paidLines  Each line it paid, in the order it paid them, less what a void of the line gave back of it as credit: the receipt.
-     * @param  list<LedgerRefund>  $refunds  Each refund of it, the oldest first.
      * @param  Money  $refunded  What its refunds gave back.
      * @param  Money  $leftAsCredit  What of it is kept as credit to the payer: what it paid beyond what was owed, and what voids of the lines it paid gave back of it.
      * @param  bool  $awaitingDecision  Whether what is left as credit waits for the treasurer's decision: a payment that could not be applied as it was ordered, until it is refunded or released.
@@ -57,9 +59,11 @@ final readonly class LedgerPayment implements PersonRecordResource
      * @param  ?string  $providerReference  The payment company's own id for the charge that took it: the charge's own for a payment taken here, the one an admin gave for a payment the import brought; null where none is known. Given by the read alone.
      * @param  ?PublicId  $chargeId  The charge through which a plugin here took it; null for a payment recorded by hand or brought by the import.
      * @param  ?LedgerPaymentDispute  $dispute  The newest dispute of its charge; null for none. Given only to a caller who may read disputes (`money.dispute.view`).
-     * @param  ?list<LedgerPaymentRefundOrder>  $openRefundOrders  Each order to refund it that is not settled yet, the oldest first: waiting for its confirmation, or confirmed and neither given back nor failed yet. Given by the read alone.
      * @param  ?Money  $refundable  What may be refunded of it now, tax included: what is left of each line it paid, which a later line that gave back part of a line, as a change of plan's credit, takes off, and of the credit it left awaiting a decision, never more than the payment less what its refunds gave back and its refunds under way hold. The most a refund of it takes. Given by the read alone.
      * @param  ?Reference  $recordedByIntegrationKey  The integration key that recorded it by hand, where a key did; null where a person or the system did.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<PaymentInclude>  $includable  Every include this caller may be given for this payment, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  ?list<PaymentInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $id,
@@ -70,8 +74,6 @@ final readonly class LedgerPayment implements PersonRecordResource
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $amount,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $receivedOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $note,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $paidLines,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public array $refunds,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $refunded,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $leftAsCredit,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $awaitingDecision,
@@ -82,12 +84,41 @@ final readonly class LedgerPayment implements PersonRecordResource
         #[Visibility(VisibilityClass::Admin)] #[ReadAlone] public ?string $providerReference,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?PublicId $chargeId,
         #[Visibility(VisibilityClass::Money)] #[ShownWith(Permission::MoneyDisputeView)] #[Derived] public ?LedgerPaymentDispute $dispute,
-        /** @var list<LedgerPaymentRefundOrder> Each order to refund it that is not settled yet, the oldest first. Given by the read alone. */
-        #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?array $openRefundOrders,
         /** @var Money|null What may be refunded of it now; given by the read alone. */
         #[Visibility(VisibilityClass::Admin)] #[ReadAlone] #[Derived] public ?Money $refundable,
         #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $recordedByIntegrationKey,
+        /** @var array<string, object> */
+        #[Visibility(VisibilityClass::Money)] #[IncludeDependent(PaymentInclude::class)] public ?array $included = null,
+        /** @var list<PaymentInclude> */
+        #[Visibility(VisibilityClass::Money)] #[IncludeDependent(PaymentInclude::class)] public ?array $includable = null,
+        /** @var list<PaymentInclude> */
+        #[Visibility(VisibilityClass::Money)] #[IncludeDependent(PaymentInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The payment with what its read gives beside it for the includes named.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => self::recordIncludes($included->includable),
+            'includeWaiting' => self::recordIncludes($included->waiting),
+        ]);
+    }
+
+    /**
+     * The includes of a payment among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<PaymentInclude>
+     */
+    private static function recordIncludes(array $names): array
+    {
+        return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof PaymentInclude));
+    }
 
     /**
      * The answer for a payment as read.
@@ -98,11 +129,10 @@ final readonly class LedgerPayment implements PersonRecordResource
      * @param  ?string  $providerReference  The payment company's own id for its charge; null for none, and in a row of a list.
      * @param  ?PublicId  $chargeId  The charge through which a plugin here took it; null for none.
      * @param  ?LedgerPaymentDispute  $dispute  The newest dispute of its charge; null for none.
-     * @param  ?list<LedgerPaymentRefundOrder>  $openRefundOrders  Each order to refund it not settled yet; null in a row of a list.
      * @param  ?int  $refundable  What may be refunded of it now, in minor units; null in a row of a list.
      * @param  ?Reference  $recordedByIntegrationKey  The integration key that recorded it by hand, where a key did.
      */
-    public static function of(PaymentView $view, ?PublicId $recordedBy, ?PaidPurchase $purchase, ?string $providerReference, ?PublicId $chargeId, ?LedgerPaymentDispute $dispute, ?array $openRefundOrders, ?int $refundable = null, ?Reference $recordedByIntegrationKey = null): self
+    public static function of(PaymentView $view, ?PublicId $recordedBy, ?PaidPurchase $purchase, ?string $providerReference, ?PublicId $chargeId, ?LedgerPaymentDispute $dispute, ?int $refundable = null, ?Reference $recordedByIntegrationKey = null): self
     {
         $payment = $view->payment;
         $currency = $payment->currency;
@@ -116,8 +146,6 @@ final readonly class LedgerPayment implements PersonRecordResource
             new Money($payment->amount, $currency),
             $payment->received_on,
             $payment->note,
-            array_map(LedgerPaidLine::of(...), $view->paid),
-            array_map(static fn (array $refund): LedgerRefund => LedgerRefund::of($refund['refund'], $refund['amount'], $currency, $refund['disputeId'], $view->payer->publicId()), $view->refunds),
             new Money($view->refunded(), $currency),
             new Money($view->leftAsCredit(), $currency),
             $view->awaiting > 0,
@@ -127,7 +155,6 @@ final readonly class LedgerPayment implements PersonRecordResource
             $providerReference,
             $chargeId,
             $dispute,
-            $openRefundOrders,
             $refundable === null ? null : new Money($refundable, $currency),
             $recordedByIntegrationKey,
         );

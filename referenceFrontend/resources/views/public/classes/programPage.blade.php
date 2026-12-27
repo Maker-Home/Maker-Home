@@ -12,7 +12,7 @@
     description ($text), drawn as a document's text is (<x-feature::documents.version-body>), at reading
     width; under the description the two cards (.mh-program-page__actions, side by side where the width
     allows, else one above the other); for a person the summary of the program's reviews is given to, the
-    card Reviews ($reviews, portal.classes.reviews); and last the card Pictures from classes, the kit's
+    card Reviews ($reviews and the page of its classes, $reviewClasses, portal.classes.reviews); and last the card Pictures from classes, the kit's
     gallery of the approved pictures of its classes' reviews ($gallery, App\Support\Programs\ProgramGallery),
     each opening its own page in the modal; left out where it has none.
 
@@ -175,7 +175,7 @@
             </div>
         </div>
         @if ($signedIn && $reviews !== null)
-            <div class="mt-3">@include('portal.classes.reviews', ['summary' => $reviews])</div>
+            <div class="mt-3">@include('portal.classes.reviews', ['summary' => $reviews, 'classes' => $reviewClasses ?? null])</div>
         @endif
         @if ($gallery !== [])
             <x-card :title="ProgramGallery::TITLE" id="publicProgramPicturesTitle" testid="publicProgramPictures" class="mt-3">

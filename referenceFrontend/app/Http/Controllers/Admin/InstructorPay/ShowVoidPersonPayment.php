@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\PersonPaymentInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Support\Admin\FormInput;
@@ -68,13 +69,18 @@ final readonly class ShowVoidPersonPayment
         if ($unopened !== null) {
             return $unopened;
         }
-        $payment = $this->pool->readPersonPayment($personPaymentId)->answer();
+        $payment = $this->pool->readPersonPayment($personPaymentId, PersonPaymentInclude::Earnings->value)->answer();
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPersonPayment', InstructorPayTabs::TITLE);
+        }
+        $earnings = ShowPersonPayment::earnings($this->pool, $payment);
+        if ($earnings instanceof Refusal) {
+            return $this->pages->refusedPage($earnings, 'listPersonPaymentEarnings', InstructorPayTabs::TITLE);
         }
 
         return new Response($this->views->make('admin.instructorPay.void', [
             'payment' => $payment,
+            'earnings' => $earnings,
             'kept' => self::keptOf($request),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render());

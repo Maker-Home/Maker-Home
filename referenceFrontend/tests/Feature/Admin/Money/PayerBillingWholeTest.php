@@ -16,6 +16,7 @@ use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\Admin\PersonPageAnswers;
+use Tests\Support\IncludedPages;
 use Tests\Support\ItemAnswers as I;
 
 /**
@@ -246,7 +247,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
             $this->assertCount(str_ends_with($path, '/recoveryCases') ? 1 : 0, $this->api->callsTo('GET', $path), $path.' comes with the account or the person, but for the cases.');
         }
         $this->assertSame([['returnTotalSize' => 'true']], array_column($this->api->callsTo('GET', $payer.'/recoveryCases'), 'query'), 'The first page of every case, whatever its status, read once.');
-        $this->assertSame([['include' => 'paymentMethods,invoices,payments']], array_column($this->api->callsTo('GET', $payer.'/account'), 'query'));
+        $this->assertSame([['include' => 'paymentMethods,invoices,payments,things,legacySubscriptions']], array_column($this->api->callsTo('GET', $payer.'/account'), 'query'));
         $this->assertStringContainsString('recurringItems', $this->api->callsTo('GET', $payer)[0]['query']['include']);
     }
 
@@ -343,7 +344,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
     {
         $person = '/api/v1/people/'.A::id('payer');
         $this->api->fallback('GET', $person, 200, A::person('payer', 'Sample Payer'));
-        $this->api->fallback('GET', $person.'/account', 200, ['etag' => '"r4a814ebb12548d0b152eac4981502492"', ...M::account(), 'things' => [B::billedThing()], ...$account]);
+        $this->api->fallback('GET', $person.'/account', 200, IncludedPages::fold(['etag' => '"r4a814ebb12548d0b152eac4981502492"', ...M::account(), 'things' => [B::billedThing()], ...$account], ['things']));
         $this->api->fallback('GET', '/api/v1/memberships/'.A::id('membership'), 200, B::membership());
         foreach (array_keys(self::WITHHELD) as $list) {
             [$status, $body] = $refused[$list] ?? [200, A::list($lists[$list] ?? [], $cursors[$list] ?? null)];

@@ -10,8 +10,8 @@
     (portal.membership.addPerson), and is drawn only while the plan has a place free. A plan that covers one person, with nobody else on it, draws no card.
 
     $planPeople holds: `own` (the payer reads it, or an admin), `routes` (the prefix of the presses' route names),
-    `covers` (how many people the plan covers), `bands` (the age each group starts at) and `keys` (the idempotency
-    key of each form on the card, by its name).
+    `covers` (how many people the plan covers), `bands` (the age each group starts at), `invitations` (every
+    invitation of the plan) and `keys` (the idempotency key of each form on the card, by its name).
 
     Every press acts in place (public/assets/parts.js), on either page: Send again, Remove, behind its "are
     you sure", and Add a person's save redraw the card, the part PlanPeoplePages::PART, with the refusal of a
@@ -23,7 +23,7 @@
 @use('App\Support\Portal\PlanPeopleWords')
 @use('App\ApiClient\MembershipPersonState')
 @php
-    $others = $membership->people === null ? 0 : count($membership->people) + count($membership->invitations ?? []);
+    $others = $membership->people === null ? 0 : count($membership->people) + count($planPeople['invitations']);
 @endphp
 @if ($membership->people !== null && ($planPeople['covers'] > 1 || $others > 0))
     @php
@@ -31,7 +31,7 @@
         $bands = $planPeople['bands'];
         $refusal = PlanPeoplePages::refusalOf($faults);
     @endphp
-    <x-card :title="PlanPeopleWords::heading($membership, $planPeople['covers'])" id="planPeopleTitle" part="planPeople" testid="planPeople">
+    <x-card :title="PlanPeopleWords::heading($membership, $planPeople['invitations'], $planPeople['covers'])" id="planPeopleTitle" part="planPeople" testid="planPeople">
         @if (1 + $others < $planPeople['covers'])
             <x-slot:actions>
                 <x-button small :href="route($routes.'.people.new', ['membershipId' => $membership->id])" modal :target="\App\Support\Portal\PlanPeoplePages::PART" testid="addPerson">Add a person</x-button>
@@ -40,7 +40,7 @@
         @if ($refusal !== null)
             <x-refusal :refusal="$refusal" />
         @endif
-        @if ($membership->people === [] && ($membership->invitations ?? []) === [])
+        @if ($membership->people === [] && $planPeople['invitations'] === [])
             <x-empty icon="users" testid="planPeopleNone">Nobody else is on this plan yet.</x-empty>
         @else
             <ul class="list-unstyled mb-4" data-testid="planPeopleRows">
@@ -73,7 +73,7 @@
                         </div>
                     </li>
                 @endforeach
-                @foreach ($membership->invitations ?? [] as $invitation)
+                @foreach ($planPeople['invitations'] as $invitation)
                     <li class="py-2 border-bottom" data-testid="planInvitation">
                         <div class="d-flex flex-wrap align-items-center gap-2">
                             <strong>{{ $invitation->legalName }}</strong>

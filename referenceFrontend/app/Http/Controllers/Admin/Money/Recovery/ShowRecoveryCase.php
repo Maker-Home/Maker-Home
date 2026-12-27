@@ -53,7 +53,7 @@ use Illuminate\Http\Response;
 final readonly class ShowRecoveryCase
 {
     /** Each include's cursor in the address. */
-    public const array CURSORS = ['messages' => 'messagesCursor', 'notes' => 'notesCursor'];
+    public const array CURSORS = ['messages' => 'messagesCursor', 'notes' => 'notesCursor', 'lines' => 'linesCursor', 'charges' => 'chargesCursor'];
 
     /** The form that adds a note on the page, as its refusal names it. */
     public const string NOTE_FORM = 'addNote';
@@ -107,7 +107,7 @@ final readonly class ShowRecoveryCase
             return $opened;
         }
         $this->access->token();
-        $case = $this->pool->readRecoveryCase($recoveryCaseId, RecoveryCaseInclude::Messages->value.','.RecoveryCaseInclude::Notes->value)->answer();
+        $case = $this->pool->readRecoveryCase($recoveryCaseId, implode(',', [RecoveryCaseInclude::Messages->value, RecoveryCaseInclude::Notes->value, RecoveryCaseInclude::Lines->value, RecoveryCaseInclude::Charges->value]))->answer();
         if ($case instanceof Refusal) {
             return $this->pages->refusedPage($case, 'readRecoveryCase', 'Recovery case');
         }
@@ -124,6 +124,16 @@ final readonly class ShowRecoveryCase
         if ($notes !== null && $cursors['notes'] !== null) {
             $page = $this->pool->listRecoveryCaseNotes($recoveryCaseId, $cursors['notes'], returnTotalSize: true)->answer();
             $notes = $page instanceof Refusal ? ShownRefusal::of($page) : $page;
+        }
+        $lines = $case->included?->lines;
+        if ($lines !== null && $cursors['lines'] !== null) {
+            $page = $this->pool->listRecoveryCaseLines($recoveryCaseId, $cursors['lines'], returnTotalSize: true)->answer();
+            $lines = $page instanceof Refusal ? ShownRefusal::of($page) : $page;
+        }
+        $charges = $case->included?->charges;
+        if ($charges !== null && $cursors['charges'] !== null) {
+            $page = $this->pool->listRecoveryCaseCharges($recoveryCaseId, $cursors['charges'], returnTotalSize: true)->answer();
+            $charges = $page instanceof Refusal ? ShownRefusal::of($page) : $page;
         }
         $open = BillingWords::caseIsOpen($case->state);
         // The membership is read for its version tag, which Remove extension carries, only where that press is
@@ -145,6 +155,8 @@ final readonly class ShowRecoveryCase
             ],
             'messages' => $messages,
             'notes' => $notes,
+            'lines' => $lines,
+            'charges' => $charges,
             'cursors' => $cursors,
             'today' => $this->days->today(),
             'mayExtendGrace' => $this->access->mayCall('setGraceExtension'),

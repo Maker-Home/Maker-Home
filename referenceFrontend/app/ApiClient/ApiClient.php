@@ -1720,12 +1720,17 @@ final readonly class ApiClient
      * `GET /api/v1/memberships/{membershipId}`, permission members.membership.view.
      *
      * @param  string  $membershipId  The membership's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `invitations`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readMembership(string $membershipId): Membership|Refusal
+    public function readMembership(string $membershipId, ?string $include = null): Membership|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/memberships/{membershipId}', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/memberships/{membershipId}', ['{membershipId}' => rawurlencode((string) $membershipId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -1831,6 +1836,38 @@ final readonly class ApiClient
         }
 
         return FreeMonthGrant::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the invitations to take a place on a membership's plan, the oldest first.
+     *
+     * `GET /api/v1/memberships/{membershipId}/invitations`, permission members.membership.addPerson.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listMembershipInvitations(string $membershipId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): MembershipInvitationList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/memberships/{membershipId}/invitations', ['{membershipId}' => rawurlencode((string) $membershipId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return MembershipInvitationList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -4883,12 +4920,17 @@ final readonly class ApiClient
      * `GET /api/v1/payments/{paymentId}`, permission money.payment.view.
      *
      * @param  string  $paymentId  The payment's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `paidLines,refunds`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPayment(string $paymentId): LedgerPayment|Refusal
+    public function readPayment(string $paymentId, ?string $include = null): LedgerPayment|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/payments/{paymentId}', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/payments/{paymentId}', ['{paymentId}' => rawurlencode((string) $paymentId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -4921,6 +4963,38 @@ final readonly class ApiClient
     }
 
     /**
+     * List the lines a payment paid, in the order it paid them.
+     *
+     * `GET /api/v1/payments/{paymentId}/paidLines`, permission money.payment.view.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPaymentPaidLines(string $paymentId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LedgerPaidLineList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/payments/{paymentId}/paidLines', ['{paymentId}' => rawurlencode((string) $paymentId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerPaidLineList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Give the payment company's own id for the charge of a payment the import brought.
      *
      * `PUT /api/v1/payments/{paymentId}/providerReference`, permission money.payment.edit.
@@ -4941,6 +5015,61 @@ final readonly class ApiClient
         }
 
         return LedgerPayment::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the refunds of a payment, the oldest first.
+     *
+     * `GET /api/v1/payments/{paymentId}/refunds`, permission money.payment.view.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPaymentRefunds(string $paymentId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): LedgerRefundList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/payments/{paymentId}/refunds', ['{paymentId}' => rawurlencode((string) $paymentId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerRefundList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Record by hand money of a payment that went back outside the system and that no report brought.
+     *
+     * `POST /api/v1/payments/{paymentId}/refunds`, permission money.refund.create.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @param  RecordExternalRefundRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function recordExternalRefund(string $paymentId, RecordExternalRefundRequest $body, string $idempotencyKey): LedgerRefund|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/payments/{paymentId}/refunds', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return LedgerRefund::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5181,17 +5310,22 @@ final readonly class ApiClient
      * `GET /api/v1/discountCodes/{discountCodeId}`, permission money.discountCode.view.
      *
      * @param  string  $discountCodeId  The discount code's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `claims`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readDiscountCode(string $discountCodeId): DiscountCodeWithClaims|Refusal
+    public function readDiscountCode(string $discountCodeId, ?string $include = null): DiscountCode|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/discountCodes/{discountCodeId}', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/discountCodes/{discountCodeId}', ['{discountCodeId}' => rawurlencode((string) $discountCodeId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return DiscountCodeWithClaims::fromArray(Decode::asObject($response->object()));
+        return DiscountCode::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5205,7 +5339,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeDiscountCode(string $discountCodeId, ChangeDiscountCodeRequest $body, string $ifMatch): DiscountCodeWithClaims|Refusal
+    public function changeDiscountCode(string $discountCodeId, ChangeDiscountCodeRequest $body, string $ifMatch): DiscountCode|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -5214,7 +5348,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return DiscountCodeWithClaims::fromArray(Decode::asObject($response->object()));
+        return DiscountCode::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5227,7 +5361,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function endDiscountCode(string $discountCodeId, string $ifMatch): DiscountCodeWithClaims|Refusal
+    public function endDiscountCode(string $discountCodeId, string $ifMatch): DiscountCode|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -5236,7 +5370,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return DiscountCodeWithClaims::fromArray(Decode::asObject($response->object()));
+        return DiscountCode::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -5469,17 +5603,21 @@ final readonly class ApiClient
      *
      * @param  string  $discountCodeId  The discount code's id.
      * @param  string|null  $orderReference  Only the claims of the order with this reference, of any type, as each claim gives it in orderReference; left out, every claim of the code.
+     * @param  bool|null  $released  Only the claims released, with `true`, or only those that stand, with `false`. Left out for both.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listDiscountCodeClaims(string $discountCodeId, ?string $orderReference = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): DiscountCodeClaimList|Refusal
+    public function listDiscountCodeClaims(string $discountCodeId, ?string $orderReference = null, ?bool $released = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): DiscountCodeClaimList|Refusal
     {
         $query = [];
         if ($orderReference !== null) {
             $query['orderReference'] = $orderReference;
+        }
+        if ($released !== null) {
+            $query['released'] = $released ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -5543,17 +5681,54 @@ final readonly class ApiClient
      * `GET /api/v1/charges/{chargeId}`, permission money.charge.view.
      *
      * @param  string  $chargeId  The charge's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `lines`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readCharge(string $chargeId): PaymentsCharge|Refusal
+    public function readCharge(string $chargeId, ?string $include = null): PaymentsCharge|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/charges/{chargeId}', ['{chargeId}' => rawurlencode((string) $chargeId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/charges/{chargeId}', ['{chargeId}' => rawurlencode((string) $chargeId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
         return PaymentsCharge::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List what a charge pays, in order.
+     *
+     * `GET /api/v1/charges/{chargeId}/lines`, permission money.charge.view.
+     *
+     * @param  string  $chargeId  The charge's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listChargeLines(string $chargeId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PaymentsChargeLineList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/charges/{chargeId}/lines', ['{chargeId}' => rawurlencode((string) $chargeId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PaymentsChargeLineList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -6205,6 +6380,38 @@ final readonly class ApiClient
     }
 
     /**
+     * List the things billed to a payer, by what each is.
+     *
+     * `GET /api/v1/people/{personId}/billedThings`, permission money.account.view.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonBilledThings(string $personId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): BillingThingList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/billedThings', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return BillingThingList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the renewals expected between two days.
      *
      * `GET /api/v1/upcomingRenewals`, permission money.billingRun.view.
@@ -6433,6 +6640,38 @@ final readonly class ApiClient
     }
 
     /**
+     * List the charges of a case of a failed payment, the oldest first.
+     *
+     * `GET /api/v1/recoveryCases/{recoveryCaseId}/charges`, permission money.recoveryCase.view.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listRecoveryCaseCharges(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RecoveryCaseChargeList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}/charges', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecoveryCaseChargeList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Close an open case of a failed payment, with a reason.
      *
      * `POST /api/v1/recoveryCases/{recoveryCaseId}/close`, permission money.recoveryCase.close.
@@ -6476,6 +6715,38 @@ final readonly class ApiClient
         }
 
         return RecoveryCaseDetail::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the invoice lines a case of a failed payment is open for, in the order they were added.
+     *
+     * `GET /api/v1/recoveryCases/{recoveryCaseId}/lines`, permission money.recoveryCase.view.
+     *
+     * @param  string  $recoveryCaseId  The recovery case's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listRecoveryCaseLines(string $recoveryCaseId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): RecoveryCaseLineList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/recoveryCases/{recoveryCaseId}/lines', ['{recoveryCaseId}' => rawurlencode((string) $recoveryCaseId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RecoveryCaseLineList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -6728,42 +6999,20 @@ final readonly class ApiClient
     }
 
     /**
-     * Record by hand money of a payment that went back outside the system and that no report brought.
-     *
-     * `POST /api/v1/payments/{paymentId}/refunds`, permission money.refund.create.
-     *
-     * @param  string  $paymentId  The payment's id.
-     * @param  RecordExternalRefundRequest  $body  What the operation takes.
-     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function recordExternalRefund(string $paymentId, RecordExternalRefundRequest $body, string $idempotencyKey): LedgerRefund|Refusal
-    {
-        $headers = [];
-        $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', strtr('/api/v1/payments/{paymentId}/refunds', ['{paymentId}' => rawurlencode((string) $paymentId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return LedgerRefund::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * List the orders to give money back.
      *
      * `GET /api/v1/refundOrders`, permission money.refundOrder.view.
      *
      * @param  string|null  $state  Only orders that stand in one of these states now, by their values with a comma between, as `awaitingConfirmation,lapsed`. Left out for every state.
      * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
+     * @param  string|null  $paymentId  Only the orders to give back of this payment, by its id. An id that names no payment lists none.
      * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
      * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRefundOrders(?string $state = null, ?bool $stuck = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PaymentReportsRefundOrderList|Refusal
+    public function listRefundOrders(?string $state = null, ?bool $stuck = null, ?string $paymentId = null, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PaymentReportsRefundOrderList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -6771,6 +7020,9 @@ final readonly class ApiClient
         }
         if ($stuck !== null) {
             $query['stuck'] = $stuck ? 'true' : 'false';
+        }
+        if ($paymentId !== null) {
+            $query['paymentId'] = $paymentId;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -6795,12 +7047,17 @@ final readonly class ApiClient
      * `GET /api/v1/refundOrders/{refundOrderId}`, permission money.refundOrder.view.
      *
      * @param  string  $refundOrderId  The refund order's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `lines`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readRefundOrder(string $refundOrderId): PaymentReportsRefundOrder|Refusal
+    public function readRefundOrder(string $refundOrderId, ?string $include = null): PaymentReportsRefundOrder|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/refundOrders/{refundOrderId}', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/refundOrders/{refundOrderId}', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6833,6 +7090,38 @@ final readonly class ApiClient
     }
 
     /**
+     * List what an order to give money back gives back of each line the payment paid, in the order the lines were named.
+     *
+     * `GET /api/v1/refundOrders/{refundOrderId}/lines`, permission money.refundOrder.view.
+     *
+     * @param  string  $refundOrderId  The refund order's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listRefundOrderLines(string $refundOrderId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PaymentReportsRefundLineList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/refundOrders/{refundOrderId}/lines', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PaymentReportsRefundLineList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read where an order to give money back stands in the list of orders.
      *
      * `GET /api/v1/refundOrders/{refundOrderId}/neighbors`, permission money.refundOrder.view.
@@ -6840,10 +7129,11 @@ final readonly class ApiClient
      * @param  string  $refundOrderId  The refund order's id.
      * @param  string|null  $state  Only orders that stand in one of these states now, by their values with a comma between, as `awaitingConfirmation,lapsed`. Left out for every state.
      * @param  bool|null  $stuck  Only refunds stuck at their payment company, sent or pending past the setting's age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.
+     * @param  string|null  $paymentId  Only the orders to give back of this payment, by its id. An id that names no payment lists none.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readRefundOrderNeighbors(string $refundOrderId, ?string $state = null, ?bool $stuck = null): ListNeighbors|Refusal
+    public function readRefundOrderNeighbors(string $refundOrderId, ?string $state = null, ?bool $stuck = null, ?string $paymentId = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -6851,6 +7141,9 @@ final readonly class ApiClient
         }
         if ($stuck !== null) {
             $query['stuck'] = $stuck ? 'true' : 'false';
+        }
+        if ($paymentId !== null) {
+            $query['paymentId'] = $paymentId;
         }
         $response = $this->transport->send('GET', strtr('/api/v1/refundOrders/{refundOrderId}/neighbors', ['{refundOrderId}' => rawurlencode((string) $refundOrderId)]), $query, null, []);
         if (! $response->successful()) {
@@ -6926,12 +7219,17 @@ final readonly class ApiClient
      * `GET /api/v1/disputes/{disputeId}`, permission money.dispute.view.
      *
      * @param  string  $disputeId  The dispute's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `notes`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readDispute(string $disputeId): PaymentReportsDispute|Refusal
+    public function readDispute(string $disputeId, ?string $include = null): PaymentReportsDispute|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/disputes/{disputeId}', ['{disputeId}' => rawurlencode((string) $disputeId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/disputes/{disputeId}', ['{disputeId}' => rawurlencode((string) $disputeId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -6964,6 +7262,38 @@ final readonly class ApiClient
     }
 
     /**
+     * List the notes admins wrote on a payer's dispute of a charge, the oldest first.
+     *
+     * `GET /api/v1/disputes/{disputeId}/notes`, permission money.dispute.view.
+     *
+     * @param  string  $disputeId  The dispute's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listDisputeNotes(string $disputeId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PaymentReportsDisputeNoteList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/disputes/{disputeId}/notes', ['{disputeId}' => rawurlencode((string) $disputeId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PaymentReportsDisputeNoteList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Note a dispute.
      *
      * `POST /api/v1/disputes/{disputeId}/notes`, permission money.dispute.edit.
@@ -6974,7 +7304,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function addDisputeNote(string $disputeId, AddDisputeNoteRequest $body, string $idempotencyKey): PaymentReportsDispute|Refusal
+    public function addDisputeNote(string $disputeId, AddDisputeNoteRequest $body, string $idempotencyKey): PaymentReportsDisputeNote|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
@@ -6983,7 +7313,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return PaymentReportsDispute::fromArray(Decode::asObject($response->object()));
+        return PaymentReportsDisputeNote::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -7692,17 +8022,54 @@ final readonly class ApiClient
      * `GET /api/v1/personPayments/{personPaymentId}`, permission money.personPayment.view.
      *
      * @param  string  $personPaymentId  The person payment's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `earnings`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPersonPayment(string $personPaymentId): PersonPayment|Refusal
+    public function readPersonPayment(string $personPaymentId, ?string $include = null): PersonPayment|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/personPayments/{personPaymentId}', ['{personPaymentId}' => rawurlencode((string) $personPaymentId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/personPayments/{personPaymentId}', ['{personPaymentId}' => rawurlencode((string) $personPaymentId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
         return PersonPayment::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the approved lines of earnings a person payment covers in full, the oldest first.
+     *
+     * `GET /api/v1/personPayments/{personPaymentId}/earnings`, permission money.personPayment.view.
+     *
+     * @param  string  $personPaymentId  The person payment's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonPaymentEarnings(string $personPaymentId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): PersonEarningList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/personPayments/{personPaymentId}/earnings', ['{personPaymentId}' => rawurlencode((string) $personPaymentId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonEarningList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -9572,6 +9939,38 @@ final readonly class ApiClient
         }
 
         return SessionList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List what a session asks to be signed, in order, each document once at its current version.
+     *
+     * `GET /api/v1/sessions/{sessionId}/agreements`, public.
+     *
+     * @param  string  $sessionId  The session's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listSessionAgreements(string $sessionId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SessionToSignList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/sessions/{sessionId}/agreements', ['{sessionId}' => rawurlencode((string) $sessionId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SessionToSignList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -11916,6 +12315,38 @@ final readonly class ApiClient
     }
 
     /**
+     * List the sessions of a program with a review asked, newest first, naming nobody.
+     *
+     * `GET /api/v1/programs/{programId}/reviewedSessions`, permission events.sessionReviewSummary.view.
+     *
+     * @param  string  $programId  The program's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listProgramReviewedSessions(string $programId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): SessionReviewSummarySessionList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/programs/{programId}/reviewedSessions', ['{programId}' => rawurlencode((string) $programId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SessionReviewSummarySessionList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read an approved picture of a review of a session of a program, as the file.
      *
      * `GET /api/v1/programs/{programId}/sessionReviewPictures/{sessionReviewPictureId}`, public.
@@ -11941,12 +12372,17 @@ final readonly class ApiClient
      * `GET /api/v1/programs/{programId}/sessionReviewSummary`, permission events.sessionReviewSummary.view.
      *
      * @param  string  $programId  The program's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `sessions`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readProgramReviewSummary(string $programId): SessionReviewSummary|Refusal
+    public function readProgramReviewSummary(string $programId, ?string $include = null): SessionReviewSummary|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/programs/{programId}/sessionReviewSummary', ['{programId}' => rawurlencode((string) $programId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/programs/{programId}/sessionReviewSummary', ['{programId}' => rawurlencode((string) $programId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -15785,12 +16221,17 @@ final readonly class ApiClient
      * `GET /api/v1/broadcasts/{broadcastId}`, permission messages.broadcast.view.
      *
      * @param  string  $broadcastId  The broadcast's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `mailingLists`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readBroadcast(string $broadcastId): Broadcast|Refusal
+    public function readBroadcast(string $broadcastId, ?string $include = null): Broadcast|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/broadcasts/{broadcastId}', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/broadcasts/{broadcastId}', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -15863,6 +16304,38 @@ final readonly class ApiClient
         }
 
         return Broadcast::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the mailing lists a broadcast goes to, in the order they were chosen, each a reference.
+     *
+     * `GET /api/v1/broadcasts/{broadcastId}/mailingLists`, permission messages.broadcast.view.
+     *
+     * @param  string  $broadcastId  The broadcast's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listBroadcastMailingLists(string $broadcastId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ReferenceList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/broadcasts/{broadcastId}/mailingLists', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReferenceList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -19122,22 +19595,59 @@ final readonly class ApiClient
     }
 
     /**
-     * Read one import run and its comparison.
+     * Read one import run.
      *
      * `GET /api/v1/importRuns/{importRunId}`, permission system.importRun.view.
      *
      * @param  string  $importRunId  The import run's id.
+     * @param  string|null  $include  The includes to give beside the record, by name with a comma between and each once, as `comparison`. Left out, the record alone is answered. An include this caller may not be given is left out of the answer, and the call is not refused for it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readImportRun(string $importRunId): ImportRun|Refusal
+    public function readImportRun(string $importRunId, ?string $include = null): ImportRun|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/importRuns/{importRunId}', ['{importRunId}' => rawurlencode((string) $importRunId)]), [], null, []);
+        $query = [];
+        if ($include !== null) {
+            $query['include'] = $include;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/importRuns/{importRunId}', ['{importRunId}' => rawurlencode((string) $importRunId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
         return ImportRun::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List a run's comparison with its source, in its order.
+     *
+     * `GET /api/v1/importRuns/{importRunId}/comparisonRows`, permission system.importRun.view.
+     *
+     * @param  string  $importRunId  The import run's id.
+     * @param  string|null  $cursor  The nextCursor or the previousCursor of a page of this list. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page, and a larger limit is brought down to it (SEC-48).
+     * @param  bool|null  $returnTotalSize  True for the list's total beside the page, as totalSize and totalSizeIsMore. Left out, nothing is counted and both are left out (API-5).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listImportRunComparisonRows(string $importRunId, ?string $cursor = null, ?int $limit = null, ?bool $returnTotalSize = null): ImportComparisonRowList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        if ($returnTotalSize !== null) {
+            $query['returnTotalSize'] = $returnTotalSize ? 'true' : 'false';
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/importRuns/{importRunId}/comparisonRows', ['{importRunId}' => rawurlencode((string) $importRunId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ImportComparisonRowList::fromArray(Decode::asObject($response->object()));
     }
 
     /**

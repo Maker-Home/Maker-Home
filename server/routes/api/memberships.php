@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\Memberships\CreatePlan;
 use App\Http\Controllers\Api\Memberships\EndMembership;
 use App\Http\Controllers\Api\Memberships\GiveFreeMonths;
 use App\Http\Controllers\Api\Memberships\ListFreeMonthGrants;
+use App\Http\Controllers\Api\Memberships\ListMembershipInvitations;
 use App\Http\Controllers\Api\Memberships\ListMemberships;
 use App\Http\Controllers\Api\Memberships\ListPersonMemberships;
 use App\Http\Controllers\Api\Memberships\ListPlans;
@@ -129,6 +130,14 @@ Route::post('/memberships', [AssignMembership::class, '__invoke'])->middleware([
 ]);
 Route::get('/memberships/{membershipId}', [ReadMembership::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// A plan's invitations, read by whoever may add people to it: its payer, or an admin acting for them, shown the holder's
+// account class, which the operation asks of the holder the membership names (MEM-2).
+Route::get('/memberships/{membershipId}/invitations', [ListMembershipInvitations::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'membership', action: 'addPerson', alsoFor: [Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

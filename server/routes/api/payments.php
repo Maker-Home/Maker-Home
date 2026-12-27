@@ -15,6 +15,8 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
+use App\Http\Controllers\Api\Payments\ListPaymentPaidLines;
+use App\Http\Controllers\Api\Payments\ListPaymentRefunds;
 use App\Http\Controllers\Api\Payments\ListPayments;
 use App\Http\Controllers\Api\Payments\ListPersonPayments;
 use App\Http\Controllers\Api\Payments\ReadPayment;
@@ -41,6 +43,19 @@ Route::get('/payments', [ListPayments::class, '__invoke'])->middleware([
 ]);
 Route::get('/payments/{paymentId}', [ReadPayment::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// The lines a payment paid and its refunds, read by whoever reads the payment.
+Route::get('/payments/{paymentId}/paidLines', [ListPaymentPaidLines::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'payment', alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/payments/{paymentId}/refunds', [ListPaymentRefunds::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'payment', alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

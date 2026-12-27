@@ -94,7 +94,7 @@ final class DocumentsByAreaTest extends PortalTestCase
         $this->answerMenu([]);
         $this->answerHoldings([]);
         $this->answerRegistrations([self::registration('laser', 'Laser class', [], [self::summary('laserRules', 'Laser rules'), self::summary('laserHandout', 'Laser handout')], [
-            'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 3, 'title' => 'Laser rules']],
+            'toSign' => [['etag' => '"rb1b378665720706df0a32afe49f3af6a"', 'documentId' => A::id('laserRules'), 'versionNumber' => 3, 'title' => 'Laser rules']],
         ])]);
 
         $html = (string) $this->get('/portal/documents')->assertOk()->getContent();

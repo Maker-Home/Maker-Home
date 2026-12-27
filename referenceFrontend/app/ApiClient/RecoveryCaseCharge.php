@@ -14,6 +14,7 @@ final readonly class RecoveryCaseCharge
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $chargeId  The charge.
      * @param  PaymentsChargeState|string  $state  Where it stands: ordered, sending and pending are unsettled.
      * @param  Money  $amount  How much.
@@ -21,6 +22,7 @@ final readonly class RecoveryCaseCharge
      * @param  PaymentFailureReason|string|null  $failureReason  Why it failed; null unless it failed.
      */
     public function __construct(
+        public string $etag,
         public string $chargeId,
         public PaymentsChargeState|string $state,
         public Money $amount,
@@ -38,6 +40,7 @@ final readonly class RecoveryCaseCharge
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             chargeId: Decode::asString(Decode::field($data, 'chargeId')),
             state: Decode::caseOrValue(PaymentsChargeState::class, Decode::asString(Decode::field($data, 'state'))),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
@@ -54,6 +57,7 @@ final readonly class RecoveryCaseCharge
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['chargeId'] = $this->chargeId;
         $fields['state'] = ($this->state instanceof PaymentsChargeState ? $this->state->value : $this->state);
         $fields['amount'] = $this->amount->toArray();

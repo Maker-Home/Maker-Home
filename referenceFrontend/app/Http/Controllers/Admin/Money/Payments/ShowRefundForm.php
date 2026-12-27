@@ -7,12 +7,15 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
 use App\ApiClient\InvoiceLineType;
+use App\ApiClient\LedgerPaidLine;
 use App\ApiClient\LedgerPayment;
 use App\ApiClient\Money;
+use App\ApiClient\PaymentInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\PaymentIncludes;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -66,20 +69,26 @@ final readonly class ShowRefundForm
     public function __invoke(Request $request, string $paymentId): Response
     {
         $this->access->token();
-        $payment = $this->pool->readPayment($paymentId)->answer();
+        $payment = $this->pool->readPayment($paymentId, PaymentInclude::PaidLines->value)->answer();
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Refund');
         }
+        // The form offers every line the payment paid.
+        $paidLines = PaymentIncludes::paidLines($this->pool, $payment);
+        if ($paidLines instanceof Refusal) {
+            return $this->pages->refusedPage($paidLines, 'listPaymentPaidLines', 'Refund');
+        }
 
         $named = ! $payment->awaitingDecision && RefundOfItem::named($request);
-        $fromItem = $named ? RefundOfItem::of($request, $payment, RefundOfItem::owedOf($this->api, $paymentId)) : null;
+        $fromItem = $named ? RefundOfItem::of($request, $paidLines, RefundOfItem::owedOf($this->api, $paymentId)) : null;
 
         return new Response($this->views->make('admin.money.payments.refund', [
             'payment' => $payment,
+            'paidLines' => $paidLines,
             'upTo' => self::upTo($payment),
             'fromItem' => $fromItem,
             'itemGone' => $named && $fromItem === null,
-            'dues' => $payment->awaitingDecision || $fromItem !== null ? [] : self::duesLines($payment),
+            'dues' => $payment->awaitingDecision || $fromItem !== null ? [] : self::duesLines($paidLines),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render());
     }
@@ -98,13 +107,13 @@ final readonly class ShowRefundForm
     /**
      * The lines the payment paid that are a membership's dues.
      *
-     * @param  LedgerPayment  $payment  The payment.
+     * @param  list<LedgerPaidLine>  $paidLines  Every line the payment paid.
      * @return list<string> The ids of those lines, once each.
      */
-    private static function duesLines(LedgerPayment $payment): array
+    private static function duesLines(array $paidLines): array
     {
         $dues = [];
-        foreach ($payment->paidLines as $paid) {
+        foreach ($paidLines as $paid) {
             if ($paid->type === InvoiceLineType::MembershipTerm) {
                 $dues[] = $paid->lineId;
             }

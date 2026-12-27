@@ -7,10 +7,12 @@ namespace App\Http\Controllers\Portal\Membership;
 use App\ApiClient\AddMembershipPersonRequest;
 use App\ApiClient\ApiClient;
 use App\ApiClient\MembershipInvitation;
+use App\ApiClient\MembershipInvitationList;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\WholeList;
 use App\Support\Portal\PlanPeoplePages;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -64,11 +66,26 @@ final readonly class AddMembershipPerson
         if ($added instanceof Refusal) {
             return $this->outcome->refused($request, $added, 'addMembershipPerson', $form, $refusedTo, ['membershipId' => $membershipId]);
         }
-        $invited = $email !== '' && in_array(strtolower($email), array_map(static fn (MembershipInvitation $invitation): string => strtolower($invitation->email), $added->invitations ?? []), true);
+        $invited = $email !== '' && $this->invited($membershipId, $email);
 
         // An invitation sent, or sent again, goes elsewhere and is said; a person added is in view on the card.
         return $request->boolean(self::AGAIN_FIELD) || $invited
             ? $this->outcome->done($request, $backTo, 'Invitation sent')
             : $this->outcome->shown($request, $backTo, PlanPeoplePages::PART);
+    }
+
+    /**
+     * Whether the plan holds an invitation to an address, as its list of invitations, read whole, gives them: an adult
+     * added with an address is invited, while a child is added at once.
+     *
+     * @param  string  $membershipId  The membership.
+     * @param  string  $email  The address typed.
+     */
+    private function invited(string $membershipId, string $email): bool
+    {
+        $first = $this->api->listMembershipInvitations($membershipId);
+        $every = WholeList::after($first, fn (string $cursor): MembershipInvitationList|Refusal => $this->api->listMembershipInvitations($membershipId, $cursor), static fn (MembershipInvitationList $page): array => [$page->items, $page->nextCursor]);
+
+        return ! $every instanceof Refusal && in_array(strtolower($email), array_map(static fn (MembershipInvitation $invitation): string => strtolower($invitation->email), $every), true);
     }
 }

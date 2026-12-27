@@ -43,7 +43,7 @@ final readonly class RecoveryCaseResources
     ) {}
 
     /**
-     * The rows of a list of cases, which leave out what a case's read alone gives.
+     * The rows of a list of cases.
      *
      * @param  list<RecoveryCase>  $cases
      * @return list<RecoveryCaseDetail> In the order given.
@@ -55,7 +55,7 @@ final readonly class RecoveryCaseResources
         $mentionGiven = $this->mentions->givenTo($caller);
         $grace = $this->graceOf($views);
 
-        return array_map(static fn (RecoveryCaseView $view): RecoveryCaseDetail => RecoveryCaseDetail::of($view, $followUps[$view->case->id], $mentionGiven, false, null, ($grace[$view->case->id] ?? null)['graceEndsOn'] ?? null, ($grace[$view->case->id] ?? null)['graceExtension'] ?? null), $views);
+        return array_map(static fn (RecoveryCaseView $view): RecoveryCaseDetail => RecoveryCaseDetail::of($view, $followUps[$view->case->id], $mentionGiven, null, ($grace[$view->case->id] ?? null)['graceEndsOn'] ?? null, ($grace[$view->case->id] ?? null)['graceExtension'] ?? null), $views);
     }
 
     /**
@@ -70,7 +70,7 @@ final readonly class RecoveryCaseResources
 
         $grace = $this->graceOf([$view])[$case->id] ?? null;
 
-        return RecoveryCaseDetail::of($view, $followUps[$case->id], $this->mentions->givenTo($caller), true, $included, $grace['graceEndsOn'] ?? null, $grace['graceExtension'] ?? null);
+        return RecoveryCaseDetail::of($view, $followUps[$case->id], $this->mentions->givenTo($caller), $included, $grace['graceEndsOn'] ?? null, $grace['graceExtension'] ?? null);
     }
 
     /**

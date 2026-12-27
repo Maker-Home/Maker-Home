@@ -14,11 +14,13 @@ final readonly class PaymentsChargeLine
     /**
      * The fields, as the contract names them.
      *
+     * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $invoiceId  The invoice the line is on.
      * @param  string  $lineId  The line.
      * @param  Money  $amount  What the charge pays of it.
      */
     public function __construct(
+        public string $etag,
         public string $invoiceId,
         public string $lineId,
         public Money $amount,
@@ -34,6 +36,7 @@ final readonly class PaymentsChargeLine
     public static function fromArray(array $data): self
     {
         return new self(
+            etag: Decode::asString(Decode::field($data, 'etag')),
             invoiceId: Decode::asString(Decode::field($data, 'invoiceId')),
             lineId: Decode::asString(Decode::field($data, 'lineId')),
             amount: Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
@@ -48,6 +51,7 @@ final readonly class PaymentsChargeLine
     public function toArray(): array
     {
         $fields = [];
+        $fields['etag'] = $this->etag;
         $fields['invoiceId'] = $this->invoiceId;
         $fields['lineId'] = $this->lineId;
         $fields['amount'] = $this->amount->toArray();

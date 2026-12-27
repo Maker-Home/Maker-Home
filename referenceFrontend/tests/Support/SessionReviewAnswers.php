@@ -112,16 +112,16 @@ final class SessionReviewAnswers
             ['key' => 'recommend', 'etag' => '"r6f708192a3b4c5d6e7f8091021324354"', 'text' => 'Would you recommend this class to a friend?', 'type' => 'yesNo', 'answered' => 4, 'mean' => null, 'yesPercent' => 75],
         ];
 
-        return [
+        return IncludedPages::fold([
             'etag' => '"r708192a3b4c5d6e7f809102132435465"',
             'program' => ['id' => A::id('laserProgram'), 'etag' => '"r3c4d5e6f708192a3b4c5d6e7f8091021"', 'name' => 'Laser basics'],
             'minimum' => 3, 'answered' => 6, 'figures' => $figures,
             'sessions' => [
-                ['session' => ['id' => A::id('olderClass'), 'etag' => '"r8192a3b4c5d6e7f80910213243546576"', 'title' => 'Laser basics', 'startsAt' => '2029-11-10T23:00:00Z'], 'asked' => 6, 'answered' => 4, 'shown' => true,
+                ['etag' => '"r88fce2f43944a3a5cdae1448657c32c1"', 'session' => ['id' => A::id('olderClass'), 'etag' => '"r8192a3b4c5d6e7f80910213243546576"', 'title' => 'Laser basics', 'startsAt' => '2029-11-10T23:00:00Z'], 'asked' => 6, 'answered' => 4, 'shown' => true,
                     'figures' => $figures, 'comments' => [['key' => 'comments', 'etag' => '"r92a3b4c5d6e7f8091021324354657687"', 'text' => 'What would you change, or what stood out?', 'words' => ['More time on the cutter.', 'Great class.']]], 'pictures' => []],
-                ['session' => ['id' => A::id('newerClass'), 'etag' => '"ra3b4c5d6e7f809102132435465768798"', 'title' => 'Laser basics', 'startsAt' => '2030-01-10T23:00:00Z'], 'asked' => 5, 'answered' => 2, 'shown' => false,
+                ['etag' => '"ra3ce06fd01b4f4d432d1e93c46507623"', 'session' => ['id' => A::id('newerClass'), 'etag' => '"ra3b4c5d6e7f809102132435465768798"', 'title' => 'Laser basics', 'startsAt' => '2030-01-10T23:00:00Z'], 'asked' => 5, 'answered' => 2, 'shown' => false,
                     'figures' => [], 'comments' => [], 'pictures' => [self::picture('waitingPicture'), self::picture('shownPicture', '2030-01-20T12:00:00Z')]],
             ],
-        ];
+        ], ['sessions']);
     }
 }

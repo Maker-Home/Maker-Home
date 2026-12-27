@@ -215,10 +215,10 @@ final class SessionReviewPicturesTest extends SessionReviewsTestCase
         $added = $this->add($review, $this->asPersonOf($registration), self::png(7, 5))->assertStatus(201);
         $teacher = $this->signedIn(person: $instructor)[1];
 
-        $summary = $this->callOperation('GET', '/api/v1/programs/'.$this->programOf($session)->public_id.'/sessionReviewSummary', headers: $teacher)->assertStatus(200);
+        $summary = $this->callOperation('GET', '/api/v1/programs/'.$this->programOf($session)->public_id.'/sessionReviewSummary?include=sessions', headers: $teacher)->assertStatus(200);
 
-        $this->assertSame([[$added->json('id'), $added->json('url'), null]], array_map(static fn (array $one): array => [$one['id'], $one['url'], $one['approvedAt']], (array) $summary->json('sessions.0.pictures')), 'The picture is given under its class whatever the count of answers.');
-        $this->assertSame([], $summary->json('sessions.0.comments'), 'The class under the fewest gives no words.');
+        $this->assertSame([[$added->json('id'), $added->json('url'), null]], array_map(static fn (array $one): array => [$one['id'], $one['url'], $one['approvedAt']], (array) $summary->json('included.sessions.items.0.pictures')), 'The picture is given under its class whatever the count of answers.');
+        $this->assertSame([], $summary->json('included.sessions.items.0.comments'), 'The class under the fewest gives no words.');
         $this->assertStringNotContainsString($review->public_id, (string) $summary->getContent(), 'A picture tells nothing of which review it came with.');
         $this->callOperation('GET', (string) $added->json('url'), headers: $teacher)->assertStatus(200);
         $this->read($review, $teacher)->assertStatus(403);

@@ -1,9 +1,11 @@
 {{--
     The card Reviews on a program's page in the portal (App\Http\Controllers\Public\Classes\ShowProgram,
-    EVT-47), drawn only for a person the summary of the program's reviews is given to: $summary. First the
+    EVT-47), drawn only for a person the summary of the program's reviews is given to: $summary, and the page of
+    its classes drawn, $classes: the include's first page, a later page of its list, or that page's refusal. First the
     program's figures, counting only the classes at the minimum: each scale question's mean out of 5 and each
     Yes or No question's share of Yes, with how many answered (App\Support\Portal\SessionReviewSummaryWords).
-    Then each class, newest first, with how many were asked and answered: a class under the minimum says so
+    Then each class of the page, newest first, with how many were asked and answered, and under them the pager,
+    which redraws the card in place: a class under the minimum says so
     in place of its answers, and one at it lists its figures and the words written to each question of
     words. Under each class's counts and before its answers stand its pictures, approved or not, whatever its
     count of answers, each marked Waiting for approval or On the website, apart from the words. It names nobody.
@@ -11,8 +13,14 @@
 @use('App\Support\Portal\SessionReviewForm')
 @use('App\Support\Portal\SessionReviewSummaryWords')
 @inject('reviewsTime', 'App\Services\Admin\OrganizationTime')
-<x-card title="Reviews" id="programReviewsTitle" testid="programReviews" class="mb-3">
-    @if (SessionReviewSummaryWords::shown($summary->figures) === [] && $summary->sessions === [])
+@php
+    $refusedClasses = $classes instanceof \App\Support\Api\ShownRefusal ? $classes : null;
+    $page = $refusedClasses === null ? $classes : null;
+@endphp
+<x-card title="Reviews" id="programReviewsTitle" part="programReviews" testid="programReviews" class="mb-3">
+    @if ($refusedClasses !== null)
+        <x-refusal :refusal="$refusedClasses" />
+    @elseif (SessionReviewSummaryWords::shown($summary->figures) === [] && SessionReviewSummaryWords::classes($page) === [])
         <x-empty testid="noProgramReviews">No reviews yet.</x-empty>
     @else
         @if (SessionReviewSummaryWords::shown($summary->figures) !== [])
@@ -23,7 +31,7 @@
                 @endforeach
             </dl>
         @endif
-        @foreach (SessionReviewSummaryWords::classes($summary) as $reviewedClass)
+        @foreach (SessionReviewSummaryWords::classes($page) as $reviewedClass)
             <section @class(['border-top', 'pt-3', 'mb-3' => ! $loop->last]) data-testid="programReviewClass">
                 <h3 class="h4 mb-1">{{ $reviewedClass->session->title }}, {{ SessionReviewForm::day($reviewedClass->session->startsAt, $reviewsTime->zone()) }}</h3>
                 <p class="text-secondary mb-2" data-testid="programReviewCounts">{{ SessionReviewSummaryWords::counts($reviewedClass) }}</p>
@@ -60,5 +68,8 @@
                 @endif
             </section>
         @endforeach
+        @if ($page !== null)
+            <x-pager :list="$page" :cursor="$page->nextCursor" :name="\App\Http\Controllers\Public\Classes\ShowProgram::REVIEWS_CURSOR" target="programReviews" label="Pages of the classes" />
+        @endif
     @endif
 </x-card>

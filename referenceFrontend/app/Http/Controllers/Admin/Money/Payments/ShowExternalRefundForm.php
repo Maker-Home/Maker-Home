@@ -6,10 +6,12 @@ namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ApiPool;
+use App\ApiClient\PaymentInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\PaymentIncludes;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -60,20 +62,25 @@ final readonly class ShowExternalRefundForm
     public function __invoke(Request $request, string $paymentId): Response
     {
         $this->access->token();
-        $payment = $this->pool->readPayment($paymentId)->answer();
+        $payment = $this->pool->readPayment($paymentId, PaymentInclude::PaidLines->value.','.PaymentInclude::Refunds->value)->answer();
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPayment', 'Record a refund made outside');
         }
+        $paidLines = PaymentIncludes::paidLines($this->pool, $payment);
+        $refunds = PaymentIncludes::refunds($this->pool, $payment);
+        if ($paidLines instanceof Refusal || $refunds instanceof Refusal) {
+            return $this->pages->refusedPage($paidLines instanceof Refusal ? $paidLines : $refunds, $paidLines instanceof Refusal ? 'listPaymentPaidLines' : 'listPaymentRefunds', 'Record a refund made outside');
+        }
 
         $named = RefundOfItem::named($request);
-        $fromItem = $named ? RefundOfItem::of($request, $payment, RefundOfItem::owedOf($this->api, $paymentId)) : null;
+        $fromItem = $named ? RefundOfItem::of($request, $paidLines, RefundOfItem::owedOf($this->api, $paymentId)) : null;
 
         return new Response($this->views->make('admin.money.payments.externalRefund', [
             'payment' => $payment,
             'upTo' => ShowPayment::leftToGiveBack($payment),
             'fromItem' => $fromItem,
             'itemGone' => $named && $fromItem === null,
-            'disputes' => ShowPayment::disputesStoppingRefunds($payment),
+            'disputes' => ShowPayment::disputesStoppingRefunds($payment, $refunds),
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render());
     }

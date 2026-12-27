@@ -38,7 +38,7 @@ final class SettleUnseenChargeTest extends PaymentsTestCase
         $as = $made['headers'];
         $this->reauthentications->given = true;
 
-        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, [], $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/charges/'.$charge->public_id, headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('POST', '/api/v1/charges/'.$charge->public_id.'/settle', ['outcome' => 'notTaken'], [...$as, 'Idempotency-Key' => 'hand-'.self::idempotencyKey(), 'If-Match' => '"r1-unseen"'])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 

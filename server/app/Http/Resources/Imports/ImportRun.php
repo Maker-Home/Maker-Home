@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Imports;
 
+use App\Contracts\Includes\RecordIncludeName;
+use App\Enums\Imports\ImportRunInclude;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Imports\ImportRunType;
 use App\Http\Resources\Reference;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\References;
 use App\Support\Imports\ImportRunView;
+use App\Support\Includes\Included;
 use App\Support\PublicId;
 
 /**
- * One run of an import and its comparison with its source, as the API gives it (MIG-3, MIG-6).
+ * One run of an import, as the API gives it (MIG-3, MIG-6). Its comparison with its source is an include of the
+ * read of the run.
  *
  * The people it names, the one it brought up to date and the one who started it, are given as every
  * mention of a person is (SEC-10): to a person signed in and an integration key, and null for a caller not
@@ -32,7 +37,6 @@ final readonly class ImportRun
      * @param  ?PublicId  $startedByPersonId  Who started it. Null for a run on a schedule, and where the caller is not signed in.
      * @param  ?\DateTimeInterface  $startedAt  When it started running; null while it waits.
      * @param  ?\DateTimeInterface  $finishedAt  When it ended; null until it does.
-     * @param  list<ImportComparisonRow>  $comparison  Counts and totals on both sides. Empty until the run finishes.
      * @param  int  $unplacedCount  How many records the run could not place. Derived.
      * @param  int  $possibleDuplicateCount  How many people it brought in look like someone already on record (MEM-14). Derived.
      * @param  ?string  $failure  Why the run failed, for an admin; it names no person. Null unless it failed.
@@ -44,6 +48,9 @@ final readonly class ImportRun
      * @param  ?Reference  $startedByIntegrationKey  The integration key that started it, where a key did; null where a person did, and for a run on a schedule.
      * @param  ImportRunType  $type  Whether the run read the whole source, `full`, or what changed since a moment, `incremental`. A run for one person is a full run of that person.
      * @param  ?\DateTimeInterface  $changedSince  The moment an incremental run read changes since. Null for a full run.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<ImportRunInclude>  $includable  Every include this caller may be given for this run, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  ?list<ImportRunInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         public PublicId $id,
@@ -54,7 +61,6 @@ final readonly class ImportRun
         public ?PublicId $startedByPersonId,
         public ?\DateTimeInterface $startedAt,
         public ?\DateTimeInterface $finishedAt,
-        public array $comparison,
         #[Derived] public int $unplacedCount,
         #[Derived] public int $possibleDuplicateCount,
         public ?string $failure,
@@ -66,7 +72,38 @@ final readonly class ImportRun
         #[References('integrationKey')] public ?Reference $startedByIntegrationKey,
         public ImportRunType $type,
         public ?\DateTimeInterface $changedSince,
+        /** @var array<string, object> */
+        #[IncludeDependent(ImportRunInclude::class)] public ?array $included = null,
+        /** @var list<ImportRunInclude> */
+        #[IncludeDependent(ImportRunInclude::class)] public ?array $includable = null,
+        /** @var list<ImportRunInclude> */
+        #[IncludeDependent(ImportRunInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The run with what its read gives beside it for the includes named.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => self::recordIncludes($included->includable),
+            'includeWaiting' => self::recordIncludes($included->waiting),
+        ]);
+    }
+
+    /**
+     * The includes of a run among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<ImportRunInclude>
+     */
+    private static function recordIncludes(array $names): array
+    {
+        return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof ImportRunInclude));
+    }
 
     /**
      * The answer for a run as read.
@@ -89,7 +126,6 @@ final readonly class ImportRun
             $named($view->startedByPersonId),
             $run->startedAt,
             $run->finishedAt,
-            array_map(ImportComparisonRow::of(...), $view->comparison),
             $run->unplacedCount,
             $run->possibleDuplicateCount,
             $run->failure,

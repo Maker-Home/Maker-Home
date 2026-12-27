@@ -16,9 +16,11 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Billing\ChargeAccountNow;
 use App\Http\Controllers\Api\Billing\ListBillingRuns;
+use App\Http\Controllers\Api\Billing\ListPersonBilledThings;
 use App\Http\Controllers\Api\Billing\ListUpcomingRenewals;
 use App\Http\Controllers\Api\Billing\ReadAccount;
 use App\Http\Middleware\AlsoAsks;
@@ -35,6 +37,13 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/people/{personId}/account', [ReadAccount::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+// The things billed to a payer, read by whoever reads their account (PRM-15).
+Route::get('/people/{personId}/billedThings', [ListPersonBilledThings::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'account', alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer], addressesPerson: [VisibilityClass::Money]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

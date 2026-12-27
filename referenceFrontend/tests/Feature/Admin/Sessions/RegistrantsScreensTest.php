@@ -50,7 +50,7 @@ final class RegistrantsScreensTest extends SessionsScreenTestCase
             $this->scriptPage();
             $this->api->fallback('GET', '/api/v1/programs/'.self::PROGRAM.'/instructors', 200, A::list([['etag' => '"rb350c5b64119194441de0ba49c0900ca"', 'person' => A::personSummary('blake', 'Blake Example'), 'active' => true]]));
         });
-        $this->assertSame('registrations,purchases,waitlistEntries,checkInTablets,accessRecords', $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT)[0]['query']['include'] ?? null, 'The first page of each list the page draws comes with the session.');
+        $this->assertSame('registrations,purchases,waitlistEntries,checkInTablets,agreements,accessRecords', $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT)[0]['query']['include'] ?? null, 'The first page of each list the page draws comes with the session.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/sessions/'.self::EVENT.'/registrations'), 'No list is read for the first page.');
     }
 

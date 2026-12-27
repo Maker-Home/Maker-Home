@@ -18,6 +18,7 @@ use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
+use App\Http\Controllers\Api\Charges\ListChargeLines;
 use App\Http\Controllers\Api\Charges\ListCharges;
 use App\Http\Controllers\Api\Charges\ListPersonPaymentMethods;
 use App\Http\Controllers\Api\Charges\PayInvoiceWithSavedMethod;
@@ -72,6 +73,12 @@ Route::get('/charges', [ListCharges::class, '__invoke'])->middleware([
 ]);
 Route::get('/charges/{chargeId}', [ReadCharge::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/charges/{chargeId}/lines', [ListChargeLines::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'charge', alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

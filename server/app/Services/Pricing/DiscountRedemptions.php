@@ -61,9 +61,6 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class DiscountRedemptions implements PersonReferenceHolder
 {
-    /** The most standing claims a code is answered with, the newest first. */
-    public const int CLAIMS_SHOWN = 200;
-
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a claim must be made in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  When a claim is released.
@@ -280,36 +277,25 @@ final readonly class DiscountRedemptions implements PersonReferenceHolder
     }
 
     /**
-     * A code's claims not released, the newest first, at most {@see self::CLAIMS_SHOWN}, each with whether
-     * it counts as a use: one whose order is dead does not. Every claim, past the newest, is
-     * paged by {@see self::claimsPage()}.
-     *
-     * @return list<array{claim: DiscountRedemption, counts: bool}>
-     */
-    public function standingClaims(DiscountCode $code): array
-    {
-        $claims = array_values(DiscountRedemption::query()->where('discount_code_id', $code->id)->whereNull('released_at')
-            ->orderByDesc('id')->limit(self::CLAIMS_SHOWN)->get()->all());
-        $counting = array_map(static fn (DiscountRedemption $claim): int => $claim->id, $this->live($claims));
-
-        return array_map(static fn (DiscountRedemption $claim): array => ['claim' => $claim, 'counts' => in_array($claim->id, $counting, true)], $claims);
-    }
-
-    /**
      * One page of a code's claims, released ones included, the newest first, each with whether it counts as
-     * a use now; or only one order's. A cursor this list did not give is refused with code `invalidArgument`.
+     * a use now; or only one order's, or only those released or not. A cursor this list did not give is refused
+     * with code `invalidArgument`.
      *
      * @param  ?string  $orderReference  The reference of the one order whose claims are wanted, of any
      *                                   type; null for every claim.
      * @param  PageRequest  $page  The page asked for.
+     * @param  ?bool  $released  Only the claims released, or only those not; null for both.
      * @return Page<array{claim: DiscountRedemption, counts: bool}>|Refusal
      */
-    public function claimsPage(DiscountCode $code, ?string $orderReference, PageRequest $page): Page|Refusal
+    public function claimsPage(DiscountCode $code, ?string $orderReference, PageRequest $page, ?bool $released = null): Page|Refusal
     {
         /** @var Builder<Model> $query The pager takes any model's query. */
         $query = DiscountRedemption::query()->where('discount_code_id', $code->id)->orderByDesc('id');
         if ($orderReference !== null) {
             $query->where('order_reference', $orderReference);
+        }
+        if ($released !== null) {
+            $released ? $query->whereNotNull('released_at') : $query->whereNull('released_at');
         }
         $read = $this->pager->page($query, $page);
         if ($read instanceof Refusal) {

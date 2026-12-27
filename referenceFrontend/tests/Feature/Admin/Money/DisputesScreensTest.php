@@ -81,8 +81,8 @@ final class DisputesScreensTest extends AdminScreenTestCase
     public function test_a_won_dispute_says_the_money_stays_offers_nothing_to_record_and_draws_the_note_disabled(): void
     {
         $this->signInHolding(['money.dispute.view']);
-        $won = M::dispute('dispute', ['state' => 'won']);
-        unset($won['notes']);
+        // Given no notes, as the read gives them to a caller not shown the payer's admin class.
+        $won = M::dispute('dispute', ['state' => 'won', 'notes' => null]);
         $this->api->respond('GET', '/api/v1/disputes/'.A::id('dispute'), 200, $won);
 
         $page = $this->get('/admin/disputes/'.A::id('dispute'));
@@ -99,7 +99,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/disputes/'.A::id('dispute').'/notes';
-        $this->api->respond('POST', $path, 201, M::dispute('dispute'));
+        $this->api->respond('POST', $path, 201, M::disputeNote('note'));
         $this->api->respond('POST', $path, 403, A::refusal('permissionMissing', 'You may not work disputes. Ask for a role that holds the permission.', permission: 'money.dispute.edit'));
         $this->api->fallback('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute'));
 

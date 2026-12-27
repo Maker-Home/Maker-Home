@@ -56,8 +56,8 @@ abstract class PortalTestCase extends AdminScreenTestCase
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $person = '/api/v1/people/'.$this->personId;
-        $this->api->fallback('GET', $person.'/account', 200, ['personId' => $this->personId, 'etag' => '"r00aec2b22318e0f181af59192a0f8655"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
-            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+        $this->api->fallback('GET', $person.'/account', 200, ['personId' => $this->personId, 'etag' => '"r00aec2b22318e0f181af59192a0f8655"', 'billingDay' => null, 'nextCharge' => null,
+            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null]);
         $this->api->fallback('GET', $person.'/invoices', 200, A::list([]));
         $this->api->fallback('GET', $person.'/payments', 200, A::list([]));
         $this->api->fallback('GET', $person.'/paymentMethods', 200, A::list([]));

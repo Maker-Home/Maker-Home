@@ -17,6 +17,7 @@ use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
+use Tests\ApiTestCase;
 use Tests\Support\Database\CountsStatements;
 
 /** The five operations of the imports tag, each through the whole API layer (MIG-2, MIG-3, MIG-29). */
@@ -25,7 +26,7 @@ final class ImportOperationsTest extends ImportsTestCase
     use CountsStatements;
 
     /** The fields of a run, in order. */
-    private const array RUN_FIELDS = ['id', 'etag', 'pluginId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'comparison', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount', 'settledCount', 'startedByIntegrationKey', 'type', 'changedSince'];
+    private const array RUN_FIELDS = ['id', 'etag', 'pluginId', 'dryRun', 'personId', 'state', 'startedByPersonId', 'startedAt', 'finishedAt', 'unplacedCount', 'possibleDuplicateCount', 'failure', 'madeCount', 'changedCount', 'unchangedCount', 'refusedCount', 'settledCount', 'startedByIntegrationKey', 'type', 'changedSince'];
 
     public function test_a_run_whose_starter_is_merged_afterwards_names_the_person_kept(): void
     {
@@ -57,7 +58,7 @@ final class ImportOperationsTest extends ImportsTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(self::RUN_FIELDS, array_keys((array) $response->json()));
         $response->assertJsonPath('pluginId', $source->id->value)->assertJsonPath('dryRun', true)->assertJsonPath('state', 'waiting')
-            ->assertJsonPath('startedByPersonId', $adminId->value)->assertJsonPath('personId', null)->assertJsonPath('startedAt', null)->assertJsonPath('comparison', [])
+            ->assertJsonPath('startedByPersonId', $adminId->value)->assertJsonPath('personId', null)->assertJsonPath('startedAt', null)
             ->assertJsonPath('type', 'full')->assertJsonPath('changedSince', null);
         $this->assertSame($jobs + 1, $this->rows('jobs'), 'The run is pushed to the job queue with it.');
         $runId = (string) $response->json('id');
@@ -69,9 +70,13 @@ final class ImportOperationsTest extends ImportsTestCase
         $read = $this->callOperation('GET', '/api/v1/importRuns/'.$runId, headers: $as);
 
         $read->assertStatus(200)->assertJsonPath('state', 'finished')->assertJsonPath('unplacedCount', 1)->assertJsonPath('possibleDuplicateCount', 0)
-            ->assertJsonPath('comparison.0', ['measure' => 'people', 'source' => 2, 'here' => 1])
             ->assertJsonPath('failure', null)->assertJsonPath('madeCount', 1)->assertJsonPath('changedCount', 0)->assertJsonPath('unchangedCount', 0)->assertJsonPath('refusedCount', 0);
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
+        $rows = $this->callOperation('GET', '/api/v1/importRuns/'.$runId.'/comparisonRows?limit=1', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->assertSame([['measure' => 'people', 'source' => 2, 'here' => 1]], array_map(static fn (array $row): array => ApiTestCase::withoutTags($row), (array) $rows->json('items')), 'The comparison is its own list, in its order.');
+        $this->assertNotNull($rows->json('nextCursor'));
+        $this->assertSame($rows->json('items.0.measure'), $this->callOperation('GET', '/api/v1/importRuns/'.$runId.'?include=comparison', headers: $as)->assertStatus(200)->json('included.comparison.items.0.measure'), 'The read gives the first page.');
+        $this->callOperation('GET', '/api/v1/importRuns/'.$runId.'/comparisonRows', headers: $this->signedIn()[1])->assertStatus(403);
         $this->assertSame(0, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->count(), 'A dry run writes nothing.');
 
         $real = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value, 'dryRun' => false], $as);

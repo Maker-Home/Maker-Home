@@ -103,7 +103,6 @@ final readonly class Session
      * @param  ?bool  $savesMethod  Whether that purchase saves the card entered, so only a plugin that saves one is offered: false, since a seat is paid once. Given where checkoutUse is.
      * @param  ?list<SessionAsk>  $asks  What it asks of a person who comes, in the server's words.
      * @param  ?bool  $agreementsAsked  Whether it asks the agreements required for classes and events, then those the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. Its program's, always true for a session of a class; a session's program's documents are asked either way.
-     * @param  ?list<SessionToSign>  $agreements  What it asks to be signed, in order, each document once at its current version: where agreementsAsked is true and it is not held online, the agreements required for classes and events, then those its place requires; then a session's program's documents that must be signed. Empty where it asks nothing.
      * @param  ?bool  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone.
      * @param  ?bool  $over  Whether it has ended.
      * @param  ?bool  $started  Whether it has started, read at the moment of the answer: true from its start on.
@@ -177,7 +176,6 @@ final readonly class Session
         #[MayBeLeftOut] #[Derived] public ?bool $savesMethod = null,
         #[MayBeLeftOut] #[AtMost(SessionAskType::class)] public ?array $asks = null,
         #[MayBeLeftOut] public ?bool $agreementsAsked = null,
-        #[MayBeLeftOut] #[Derived] public ?array $agreements = null,
         #[MayBeLeftOut] public ?bool $dateOfBirthAsked = null,
         #[MayBeLeftOut] #[Derived] public ?bool $over = null,
         #[MayBeLeftOut] #[Derived] public ?bool $started = null,

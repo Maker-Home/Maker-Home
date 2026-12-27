@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Memberships;
 use App\ApiClient\ApiPool;
 use App\ApiClient\FreeMonthGrantList;
 use App\ApiClient\Membership;
+use App\ApiClient\MembershipInclude;
 use App\ApiClient\MembershipPerson;
 use App\ApiClient\MembershipStatus;
 use App\ApiClient\PlanChangeState;
@@ -95,7 +96,7 @@ final readonly class ShowMembership
             return $opened;
         }
         $this->access->token();
-        $membership = $this->pool->readMembership($membershipId)->answer();
+        $membership = $this->pool->readMembership($membershipId, MembershipInclude::Invitations->value)->answer();
         if ($membership instanceof Refusal) {
             return $this->pages->refusedPage($membership, 'readMembership', 'Membership');
         }

@@ -4,20 +4,24 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Pricing\DiscountCodeInclude;
 use App\Http\Controllers\Api\Pricing\ReadDiscountCode;
-use App\Http\Resources\Pricing\DiscountCodeWithClaims;
+use App\Http\Resources\Pricing\DiscountCode as DiscountCodeResource;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\DiscountRedemption;
 use App\Models\Pricing\LineTypeTaxClass;
 use App\Models\Pricing\Tax;
 use App\Models\Pricing\TaxClass;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Pricing\DiscountCodeClaimPathResolver;
+use App\Services\Pricing\DiscountCodeClaimsInclude;
 use App\Services\Pricing\DiscountCodePathResolver;
 use App\Services\Pricing\DiscountCodeResources;
 use App\Services\Pricing\DiscountCodeRule;
@@ -66,6 +70,7 @@ final class PricingServiceProvider extends ServiceProvider
     {
         $this->app->singleton(TaxTable::class);
         $this->app->singleton(DiscountCodes::class);
+        $this->app->singleton(DiscountCodeClaimsInclude::class);
         $this->app->singleton(DiscountRedemptions::class);
         $this->app->singleton(QuotableThings::class);
         $this->app->singleton(ClaimingOrders::class);
@@ -96,6 +101,8 @@ final class PricingServiceProvider extends ServiceProvider
     {
         $recordNames = $this->app->make(AuditRecordNames::class);
         $recordNames->addThroughParent(DiscountRedemption::class, LineTypeTaxClass::class);
+        // A code's claims that stand, an include of its read (API-25).
+        $this->app->make(RecordIncludes::class)->add(DiscountCodeInclude::Claims, fn (): RecordInclude => $this->app->make(DiscountCodeClaimsInclude::class));
         $this->app->make(AuditRecordNames::class)->add(DiscountCode::class, Tax::class, TaxClass::class);
         $this->app->make(QuotableThings::class)->add(InvoiceLineType::MembershipTerm, fn (QuoteAsk $ask): ?DueItem => $this->app->make(PlanQuotes::class)->dueItem($ask));
 
@@ -104,7 +111,7 @@ final class PricingServiceProvider extends ServiceProvider
         $paths->register('discountCodeClaimId', fn (): PathRecordResolver => $this->app->make(DiscountCodeClaimPathResolver::class));
         $paths->register('taxClassKey', fn (): PathRecordResolver => $this->app->make(TaxClassPathResolver::class));
         $paths->register('lineType', fn (): PathRecordResolver => $this->app->make(LineTypePathResolver::class));
-        $paths->registerResource('discountCodeId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'discountCodeId', DiscountCode::class, ReadDiscountCode::class, fn (DiscountCode $code): DiscountCodeWithClaims => $this->app->make(DiscountCodeResources::class)->one($code)));
+        $paths->registerResource('discountCodeId', fn (): PathRecordResource => new LockedRowResource($this->app->make(ReadPermission::class), 'discountCodeId', DiscountCode::class, ReadDiscountCode::class, fn (DiscountCode $code): DiscountCodeResource => $this->app->make(DiscountCodeResources::class)->one($code)));
         $paths->registerResource(TaxClassResource::PARAMETER, fn (): PathRecordResource => $this->app->make(TaxClassResource::class));
         $paths->registerResource(TaxTableRecordResource::NAME, fn (): PathRecordResource => $this->app->make(TaxTableRecordResource::class));
         $schemas = $this->app->make(PathParameterSchemas::class);

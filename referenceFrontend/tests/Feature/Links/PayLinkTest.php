@@ -13,6 +13,7 @@ use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
 use Tests\Support\CheckoutWayBack;
+use Tests\Support\IncludedPages;
 
 /**
  * The pages a pay link opens, with the client faked: the landing exchanges the secret and sends the browser on to an
@@ -57,13 +58,13 @@ final class PayLinkTest extends CheckoutTestCase
      */
     private function recoveryCase(int $owed = 2500): array
     {
-        $line = static fn (string $invoice, string $line, int $amount): array => ['invoiceId' => A::id($invoice), 'lineId' => A::id($line), 'words' => 'Monthly membership', 'owed' => ['amount' => $amount, 'currency' => 'USD']];
+        $line = static fn (string $invoice, string $line, int $amount): array => ['etag' => '"r9a5c3218986017a169bec4b16f8cc80f"', 'invoiceId' => A::id($invoice), 'lineId' => A::id($line), 'words' => 'Monthly membership', 'owed' => ['amount' => $amount, 'currency' => 'USD']];
 
-        return ['id' => $this->caseId, 'etag' => '"rf152edb238471e88fd7decdb8363481d"', 'payer' => A::personSummary('payer', 'Name Never Shown'), 'type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership',
+        return IncludedPages::fold(['id' => $this->caseId, 'etag' => '"rf152edb238471e88fd7decdb8363481d"', 'payer' => A::personSummary('payer', 'Name Never Shown'), 'type' => 'membershipTerm', 'forId' => A::id('membership'), 'words' => 'Monthly membership',
             'cause' => 'tryAgainLater', 'state' => $owed > 0 ? 'waitingOnMember' : 'recovered', 'openedAt' => A::MOMENT, 'dueOn' => M::DAY,
             'owed' => ['amount' => $owed, 'currency' => 'USD'],
             'lines' => [$line('invoiceOne', 'lineOne', 1500), $line('invoiceOne', 'lineTwo', 500), $line('invoiceTwo', 'lineThree', 500)],
-            'charges' => [], 'nextRetryOn' => null, 'held' => false, 'closedAt' => null];
+            'charges' => [], 'nextRetryOn' => null, 'held' => false, 'closedAt' => null], ['lines', 'charges']);
     }
 
     /**

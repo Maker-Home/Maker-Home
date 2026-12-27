@@ -58,7 +58,7 @@ final readonly class ReadRefundOrderNeighbors
         if ($refused !== null) {
             return $refused;
         }
-        $neighbors = $this->list->neighbors($request->states(), $request->stuck(), $refundOrderId);
+        $neighbors = $this->list->neighbors($request->states(), $request->stuck(), $refundOrderId, $request->paymentId());
 
         return ListNeighbors::of($neighbors->map(fn (RefundOrder $order): ListNeighbor => new ListNeighbor($order->publicId(), $this->name($order))));
     }

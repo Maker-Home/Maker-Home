@@ -21,6 +21,7 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -290,8 +291,8 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/discount-codes/'.A::id('code');
         $path = '/api/v1/discountCodes/'.A::id('code');
-        $this->api->respond('DELETE', $path, 200, ['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
-        $this->api->respond('GET', $path, 200, ['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
+        $this->api->respond('DELETE', $path, 200, IncludedPages::fold(['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []], ['claims']));
+        $this->api->respond('GET', $path, 200, IncludedPages::fold(['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []], ['claims']));
         $this->api->fallback('GET', $path.'/claims', 200, A::list([]));
 
         $html = $this->pressed('POST', $page.'/end', ['etag' => '"rTestTag"'], ShowDiscountCode::DETAILS, $page);
@@ -303,8 +304,8 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid=\"done\"', $html);
 
         // The save reads the code as the end left it, then the page reads it as the save left it.
-        $this->api->respond('PATCH', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []]);
-        $this->api->respond('GET', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []]);
+        $this->api->respond('PATCH', $path, 200, IncludedPages::fold(['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []], ['claims']));
+        $this->api->respond('GET', $path, 200, IncludedPages::fold(['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []], ['claims']));
         $html = $this->pressed('PATCH', $page, ['etag' => '"r34fe921003864d9c64197d3beda3c039"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => ''], ShowDiscountCode::DETAILS, $page);
 
         $this->assertStringContainsString('Used 3 times of no limit.', InPlace::part($html, 'codeDetails'));
@@ -325,7 +326,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/discount-codes/'.A::id('code');
         $this->api->respond('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
-        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"re74e277e225129d21d8a436c7ea8ce36"', ...B::discountCode('code', ['uses' => 2]), 'claims' => [B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]]);
+        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, IncludedPages::fold(['etag' => '"re74e277e225129d21d8a436c7ea8ce36"', ...B::discountCode('code', ['uses' => 2]), 'claims' => [B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]], ['claims']));
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]));
 
         $html = $this->pressed('POST', $page.'/claims/'.A::id('claim').'/release', ['etag' => '"rTestTag"'], ShowDiscountCode::CLAIMS, $page);
@@ -344,7 +345,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $claims = self::HERE.'/admin/discount-codes/'.A::id('code');
         $action = self::HERE.'/admin/discount-codes/'.A::id('code').'/claims/'.A::id('claim').'/release';
         $this->api->fallback('DELETE', '/api/v1/discountCodeClaims/'.A::id('claim'), 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
-        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"r77f07b2b1be54a01401afd32a2269368"', ...B::discountCode('code'), 'claims' => []]);
+        $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code'), 200, IncludedPages::fold(['etag' => '"r77f07b2b1be54a01401afd32a2269368"', ...B::discountCode('code'), 'claims' => []], ['claims']));
         $this->api->respond('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]));
 
         $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, $claims.'?orderReference=ORDER-1'))
@@ -364,7 +365,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/disputes/'.A::id('dispute');
         $noted = M::dispute('dispute', ['notes' => [['id' => A::id('note'), 'etag' => '"r3e4a9f289f17c39de1e86b816dd51643"', 'words' => 'Called the payer.', 'writtenAt' => A::MOMENT, 'writtenByPersonId' => null]]]);
-        $this->api->respond('POST', '/api/v1/disputes/'.A::id('dispute').'/notes', 201, $noted);
+        $this->api->respond('POST', '/api/v1/disputes/'.A::id('dispute').'/notes', 201, M::disputeNote('note'));
         $this->api->respond('GET', '/api/v1/disputes/'.A::id('dispute'), 200, $noted);
         $this->api->respond('POST', '/api/v1/payments/'.A::id('payment').'/refunds', 201, M::refund('refund', 5000, 'dispute'));
 
@@ -585,7 +586,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     private function scriptPayer(array $things): void
     {
         $this->api->fallback('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
-        $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/account', 200, ['etag' => '"rc797237c9e3bdc3c7ac6504d006e3be5"', ...M::account(), 'things' => $things]);
+        $this->api->fallback('GET', '/api/v1/people/'.A::id('payer').'/account', 200, IncludedPages::fold(['etag' => '"rc797237c9e3bdc3c7ac6504d006e3be5"', ...M::account(), 'things' => $things], ['things']));
         $this->api->fallback('GET', '/api/v1/memberships/'.A::id('membership'), 200, B::membership(['termRefunded']));
         foreach (B::payerLists() as $list) {
             $this->api->fallback('GET', $list, 200, A::list([]));

@@ -29,6 +29,7 @@ use App\Support\Api\PageRequest;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
 use App\Support\PaymentReports\DisputeView;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -147,8 +148,7 @@ final readonly class Disputes
     }
 
     /**
-     * A dispute as it is read: with its payer, its charge and payment, where it stands, its reports and its
-     * notes.
+     * A dispute as it is read: with its payer, its charge and payment, where it stands and its reports.
      *
      * @param  Dispute  $dispute  The dispute.
      */
@@ -170,30 +170,60 @@ final readonly class Disputes
             return [];
         }
         $keys = array_values(array_unique(array_map(static fn (Dispute $dispute): int => $dispute->id, $disputes)));
-        $sessions = [];
-        foreach (DisputeEvent::query()->whereIn('dispute_id', $keys)->orderBy('happened_at')->orderBy('id')->get() as $session) {
-            $sessions[$session->dispute_id][] = new PaymentReportsDisputeEvent($session->state, $session->happened_at, $session->amount === null ? null : new MoneyResource($session->amount, (string) $session->currency));
-        }
-        $written = array_values(DisputeNote::query()->whereIn('dispute_id', $keys)->orderBy('id')->get()->all());
-        $integrationKeys = $this->integrationKeys->referencesOf(array_map(static fn (DisputeNote $note): ?int => $note->written_by_integration_key_id, $written));
-        $writers = Person::query()->whereKey(array_values(array_unique(array_filter(array_map(static fn (DisputeNote $note): ?int => $note->written_by_person_id, $written)))))->get()->keyBy('id');
-        $notes = [];
-        foreach ($written as $note) {
-            $by = $note->written_by_person_id === null ? null : $writers->get($note->written_by_person_id)?->publicId();
-            $key = $note->written_by_integration_key_id === null ? null : ($integrationKeys[$note->written_by_integration_key_id] ?? null);
-            $notes[$note->dispute_id][] = new PaymentReportsDisputeNote($note->publicId(), $note->words, $note->created_at, $by, $key);
+        $events = [];
+        foreach (DisputeEvent::query()->whereIn('dispute_id', $keys)->orderBy('happened_at')->orderBy('id')->get() as $event) {
+            $events[$event->dispute_id][] = new PaymentReportsDisputeEvent($event->state, $event->happened_at, $event->amount === null ? null : new MoneyResource($event->amount, (string) $event->currency));
         }
         $payers = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Dispute $dispute): int => $dispute->personKey(), $disputes))))->get()->keyBy('id');
         $charges = Charge::query()->whereKey(array_values(array_unique(array_map(static fn (Dispute $dispute): int => $dispute->charge_id, $disputes))))->get()->keyBy('id');
         $payments = $this->ledgerReader->paymentsByReference(array_values(array_map(static fn (Charge $charge): string => $charge->public_id, $charges->all())));
         $statuses = $this->statusesOf($disputes);
 
-        return array_map(static function (Dispute $dispute) use ($sessions, $notes, $payers, $charges, $payments, $statuses): DisputeView {
+        return array_map(static function (Dispute $dispute) use ($events, $payers, $charges, $payments, $statuses): DisputeView {
             $payer = $payers->get($dispute->personKey()) ?? throw new \LogicException('A dispute names a payer on file.');
             $charge = $charges->get($dispute->charge_id) ?? throw new \LogicException('A dispute names a charge on file.');
 
-            return new DisputeView($dispute, $payer, $charge->publicId(), ($payments[$charge->public_id] ?? null)?->publicId(), $statuses[$dispute->id], $sessions[$dispute->id] ?? [], $notes[$dispute->id] ?? []);
+            return new DisputeView($dispute, $payer, $charge->publicId(), ($payments[$charge->public_id] ?? null)?->publicId(), $statuses[$dispute->id], $events[$dispute->id] ?? []);
         }, $disputes);
+    }
+
+    /**
+     * One page of a dispute's notes, the oldest first, each naming the admin or the integration key that wrote it, and
+     * the payer it is about.
+     *
+     * @return Page<PaymentReportsDisputeNote>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     */
+    public function notesPage(Dispute $dispute, PageRequest $page): Page|Refusal
+    {
+        /** @var Builder<Model> $query The pager takes any model's query. */
+        $query = DisputeNote::query()->where('dispute_id', $dispute->id)->orderBy('id');
+        $found = $this->pager->page($query, $page);
+        if ($found instanceof Refusal) {
+            return $found;
+        }
+        /** @var list<DisputeNote> $written */
+        $written = array_values(array_filter($found->items, static fn (mixed $note): bool => $note instanceof DisputeNote));
+        $integrationKeys = $this->integrationKeys->referencesOf(array_map(static fn (DisputeNote $note): ?int => $note->written_by_integration_key_id, $written));
+        $writerKeys = array_values(array_unique(array_filter(array_map(static fn (DisputeNote $note): ?int => $note->written_by_person_id, $written))));
+        $people = Person::query()->whereKey([...$writerKeys, $dispute->personKey()])->get()->keyBy('id')->all();
+        $payer = ($people[$dispute->personKey()] ?? throw new \LogicException('A dispute names a payer on file.'))->publicId();
+
+        return $found->withItems(array_map(static function (DisputeNote $note) use ($people, $payer, $integrationKeys): PaymentReportsDisputeNote {
+            $by = $note->written_by_person_id === null ? null : ($people[$note->written_by_person_id] ?? null)?->publicId();
+            $key = $note->written_by_integration_key_id === null ? null : ($integrationKeys[$note->written_by_integration_key_id] ?? null);
+
+            return new PaymentReportsDisputeNote($payer, $note->publicId(), $note->words, $note->created_at, $by, $key);
+        }, $written));
+    }
+
+    /**
+     * The public id of a dispute's payer.
+     *
+     * @throws \LogicException When the payer is not on file, which a merge, the only way a person goes, never leaves.
+     */
+    public function payerIdOf(Dispute $dispute): PublicId
+    {
+        return (Person::query()->whereKey($dispute->personKey())->first() ?? throw new \LogicException('A dispute names a payer on file.'))->publicId();
     }
 
     /**

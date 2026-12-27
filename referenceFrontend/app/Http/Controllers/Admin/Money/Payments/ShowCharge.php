@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Money\Payments;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\ChargeInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\Lists\OpenedFrom;
 use App\Support\Admin\Lists\Stepping;
+use App\Support\Admin\PaymentIncludes;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\RedirectResponse;
@@ -64,14 +66,19 @@ final readonly class ShowCharge
             return $opened;
         }
         $this->access->token();
-        $charge = $this->pool->readCharge($chargeId)->answer();
+        $charge = $this->pool->readCharge($chargeId, ChargeInclude::Lines->value)->answer();
         if ($charge instanceof Refusal) {
             return $this->pages->refusedPage($charge, 'readCharge', 'Charge');
+        }
+        $lines = PaymentIncludes::chargeLines($this->pool, $charge);
+        if ($lines instanceof Refusal) {
+            return $this->pages->refusedPage($lines, 'listChargeLines', 'Charge');
         }
         $steps = $this->stepping->steps($request, StuckChargeList::ROUTE, StuckChargeList::OPERATION, $chargeId, 'admin.charges.show', 'chargeId');
 
         return new Response($this->views->make('admin.money.payments.charge', [
             'charge' => $charge,
+            'lines' => $lines,
             'needsSettling' => $charge->stuck || $charge->reportedOutcome !== null,
             'steps' => $steps ?? OpenedFrom::backAlone($request, $this->urls->route(PaymentList::ROUTE), ShowPayment::BACK_TO),
             'kept' => OpenedFrom::kept($request),

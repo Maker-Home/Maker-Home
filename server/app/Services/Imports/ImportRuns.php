@@ -17,6 +17,7 @@ use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\WorkingTable;
+use App\Http\Resources\Imports\ImportComparisonRow;
 use App\Jobs\Imports\RunImport;
 use App\Models\Imports\ImportLink;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -764,9 +765,28 @@ final readonly class ImportRuns
     }
 
     /**
+     * One page of a run's comparison with its source, in its order: what is counted, on both sides. Empty until the
+     * run finishes.
+     *
+     * @return Page<ImportComparisonRow>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
+     */
+    public function comparisonPage(ImportRunRecord $run, PageRequest $page): Page|Refusal
+    {
+        $query = $this->store->table(WorkingTable::ImportComparisonRows)->where('import_run_id', $run->id)->orderBy('position');
+        $found = $this->pager->page($query, $page);
+        if ($found instanceof Refusal) {
+            return $found;
+        }
+
+        return $found->withItems(array_map(static function (mixed $row): ImportComparisonRow {
+            /** @var object{measure: string, source_figure: int|string, here_figure: int|string} $row */
+            return ImportComparisonRow::of(new ImportComparisonLine($row->measure, (int) $row->source_figure, (int) $row->here_figure));
+        }, $found->items));
+    }
+
+    /**
      * Everything an answer about some runs names: each with its source's id, its person's and its
-     * starter's, each the person kept where that record was merged since, its comparison, in their
-     * order, and how many of the people's records it could not place an admin has since linked by hand.
+     * starter's, each the person kept where that record was merged since, in their order, and how many of the people's records it could not place an admin has since linked by hand.
      *
      * @param  list<ImportRunRecord>  $runs  The runs.
      * @return list<ImportRunView>
@@ -792,13 +812,6 @@ final readonly class ImportRuns
             /** @var object{run_id: int|string, settled: int|string} $count */
             $settled[(int) $count->run_id] = (int) $count->settled;
         }
-        $lines = [];
-        $rows = $this->store->table(WorkingTable::ImportComparisonRows)->whereIn('import_run_id', array_map(static fn (ImportRunRecord $run): int => $run->id, $runs))->orderBy('position')->get();
-        foreach ($rows as $row) {
-            /** @var object{import_run_id: int|string, measure: string, source_figure: int|string, here_figure: int|string} $row */
-            $lines[(int) $row->import_run_id][] = new ImportComparisonLine($row->measure, (int) $row->source_figure, (int) $row->here_figure);
-        }
-
         $starters = array_values(array_filter(array_map(static fn (ImportRunRecord $run): ?string => $run->startedByPerson, $runs), static fn (?string $id): bool => $id !== null));
         $starterKeys = $this->keys->referencesOf(array_map(static fn (ImportRunRecord $run): ?int => $run->startedByIntegrationKey, $runs));
         $keptFor = $this->people->resolveMergedIds(array_values(array_unique([...array_values(array_map(static fn (Person $person): string => $person->public_id, $people->all())), ...$starters])));
@@ -814,7 +827,7 @@ final readonly class ImportRuns
             if ($starter instanceof Refusal) {
                 throw new \LogicException('A run names who started it by their public id.');
             }
-            $views[] = new ImportRunView($run, $plugin->publicId(), $startedBy instanceof PublicId ? $startedBy : null, $lines[$run->id] ?? [], $settled[$run->id] ?? 0, $starter, $starterKeys[$run->startedByIntegrationKey ?? 0] ?? null);
+            $views[] = new ImportRunView($run, $plugin->publicId(), $startedBy instanceof PublicId ? $startedBy : null, $settled[$run->id] ?? 0, $starter, $starterKeys[$run->startedByIntegrationKey ?? 0] ?? null);
         }
 
         return $views;

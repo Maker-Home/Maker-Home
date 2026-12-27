@@ -10,6 +10,7 @@ use Dom\HTMLDocument;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 
 /**
  * The Approved and Paid tabs of the treasurer's page of instructor pay, with the client faked: the cards of what each
@@ -87,7 +88,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
      */
     private static function payment(string $word, array $fields = []): array
     {
-        return [
+        return IncludedPages::fold([
             'id' => A::id($word),
             'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"',
             'person' => ['id' => A::id('instructor'), 'etag' => '"r629a19f285e160960c2251905c46908e"', 'name' => 'Sample Instructor'],
@@ -102,7 +103,7 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'recordedByIntegrationKey' => null,
             'void' => null,
             ...$fields,
-        ];
+        ], ['earnings']);
     }
 
     /**

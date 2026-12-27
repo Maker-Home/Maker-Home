@@ -164,7 +164,7 @@ final readonly class ShowSession
         $this->person->token();
         // The session with the parts its cards draw, each as an include of its read; a later page of the access
         // record, where the address asks for one, is read of its own list.
-        $includes = [SessionInclude::Registrations, SessionInclude::Purchases, SessionInclude::WaitlistEntries, SessionInclude::CheckInTablets, ...(FormInput::query($request, SessionAccessLog::CURSOR) === null ? [SessionInclude::AccessRecords] : [])];
+        $includes = [SessionInclude::Registrations, SessionInclude::Purchases, SessionInclude::WaitlistEntries, SessionInclude::CheckInTablets, SessionInclude::Agreements, ...(FormInput::query($request, SessionAccessLog::CURSOR) === null ? [SessionInclude::AccessRecords] : [])];
         $session = $this->pool->readSession($sessionId, implode(',', array_map(static fn (SessionInclude $include): string => $include->value, $includes)))->answer();
         if ($session instanceof Refusal) {
             return $this->responses->refusedPage($session, 'readSession', 'Session');

@@ -509,8 +509,8 @@ final class PaymentsScreensTest extends AdminScreenTestCase
             'chargeId' => A::id('charge'),
             'dispute' => ['id' => A::id('dispute'), 'etag' => '"r9e40d60514dc440c7a533579f2bf105c"', 'state' => 'won'],
             'openRefundOrders' => [
-                ['id' => A::id('waiting'), 'etag' => '"ra807bf3b9e09b716b23fc2f7b5c6c84d"', 'state' => 'awaitingConfirmation', 'amount' => M::money(1500), 'orderedAt' => A::MOMENT],
-                ['id' => A::id('sent'), 'etag' => '"rf57d1f15f664c4aad95f99be23e54080"', 'state' => 'pending', 'amount' => M::money(500), 'orderedAt' => A::MOMENT],
+                M::refundOrder('waiting', ['state' => 'awaitingConfirmation', 'amount' => M::money(1500), 'orderedAt' => A::MOMENT]),
+                M::refundOrder('sent', ['state' => 'pending', 'amount' => M::money(500), 'orderedAt' => A::MOMENT]),
             ],
         ]));
 

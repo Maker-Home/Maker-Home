@@ -92,7 +92,8 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->assertContains([PlanPeopleNotices::ACCEPTED, $id], $this->noticesQueued());
         $this->assertContains($person->public_id, array_column($this->announced(HookName::MembershipStarted, $membership->public_id), 'personId'));
         $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('people.0.person.id', $person->public_id)->assertJsonPath('people.0.state', 'linkSent')->assertJsonPath('invitations', []);
+            ->assertJsonPath('people.0.person.id', $person->public_id)->assertJsonPath('people.0.state', 'linkSent');
+        $this->assertSame([], $this->invitationsOf($membership->public_id, $as), 'An invitation accepted is listed no more.');
 
         $this->decline($id, $link)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
     }
@@ -145,7 +146,7 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
         $this->decline($id, $link)->assertStatus(200)->assertJsonPath('state', 'declined');
 
         $this->assertContains([PlanPeopleNotices::DECLINED, $id], $this->noticesQueued());
-        $this->callOperation('GET', '/api/v1/memberships/'.$membership->public_id, headers: $as)->assertStatus(200)->assertJsonPath('invitations.0.state', 'declined');
+        $this->assertSame('declined', $this->invitationsOf($membership->public_id, $as)[0]['state'] ?? null);
         $this->callOperation('GET', $this->invitationPath($id), headers: $link)->assertStatus(401);
         $this->add($membership, $this->person(0), $as)->assertStatus(200);
     }
@@ -216,13 +217,13 @@ final class MembershipInvitationTest extends PlanPeopleTestCase
      */
     private function invite(Membership $membership, array $as, string $email): string
     {
-        $response = $this->add($membership, $this->person(18, $email), $as)->assertStatus(200);
-        foreach ((array) $response->json('invitations') as $invitation) {
-            if (is_array($invitation) && $invitation['email'] === $email) {
+        $this->add($membership, $this->person(18, $email), $as)->assertStatus(200);
+        foreach ($this->invitationsOf($membership->public_id, $as) as $invitation) {
+            if ($invitation['email'] === $email) {
                 return (string) $invitation['id'];
             }
         }
-        $this->fail('The invitation is not in the answer.');
+        $this->fail('The invitation is not in the plan\'s list of invitations.');
     }
 
     /**

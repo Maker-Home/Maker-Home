@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\Access\AccessPlans;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Authorizer;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\Memberships\FreeMonths;
 use App\Contracts\Memberships\GraceExtensions;
@@ -25,6 +26,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Memberships\MembershipInclude;
 use App\Enums\Payments\PaymentsChargeOrigin;
 use App\Enums\SettingGroup;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
@@ -49,6 +51,7 @@ use App\Models\Memberships\PlanHoursPeriod;
 use App\Models\Payments\Charge;
 use App\Services\Activity\ActivitySources;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Joining\MembershipJoins;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\BillerReasonColumn;
@@ -77,6 +80,7 @@ use App\Services\Memberships\MembershipInvitationLinks;
 use App\Services\Memberships\MembershipInvitationPathResolver;
 use App\Services\Memberships\MembershipInvitationRecordResource;
 use App\Services\Memberships\MembershipInvitations;
+use App\Services\Memberships\MembershipInvitationsInclude;
 use App\Services\Memberships\MembershipListVisibility;
 use App\Services\Memberships\MembershipMetrics;
 use App\Services\Memberships\MembershipNotices;
@@ -165,6 +169,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->singletonIf(MembershipImportFreshness::class, NoMembershipImportFreshness::class);
         $this->app->singleton(BillerReasonColumn::class);
         $this->app->singleton(MembershipService::class);
+        $this->app->singleton(MembershipInvitationsInclude::class);
         $this->app->singleton(MembershipRepository::class, MembershipService::class);
         $this->app->singleton(MembershipPlans::class);
         $this->app->singleton(TermPlans::class, MembershipPlans::class);
@@ -224,6 +229,8 @@ final class MembershipsServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // A plan's invitations, an include of the read of its membership (API-25).
+        $this->app->make(RecordIncludes::class)->add(MembershipInclude::Invitations, fn (): RecordInclude => $this->app->make(MembershipInvitationsInclude::class));
         $recordNames = $this->app->make(AuditRecordNames::class);
         $recordNames->addNamedBy(MembershipPeriodCorrection::class, $recordNames->byWayOf(MembershipPeriodCorrection::class, 'membership_period_id', 'membership_id'));
         $recordNames->addThroughParent(FreeMonthGrant::class, GraceExtension::class, MembershipInvitation::class, MembershipPlanChange::class, PlanArea::class, PlanGracePeriod::class, PlanHoursPeriod::class);

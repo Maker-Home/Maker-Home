@@ -6,10 +6,15 @@ namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\AccountingRecordType;
 use App\ApiClient\ApiPool;
+use App\ApiClient\PersonEarning;
+use App\ApiClient\PersonEarningList;
+use App\ApiClient\PersonPayment;
+use App\ApiClient\PersonPaymentInclude;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AccountingPlugin;
 use App\Services\Admin\AdminResponses;
 use App\Services\Admin\RecordPostings;
+use App\Support\Api\WholeList;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -47,9 +52,13 @@ final readonly class ShowPersonPayment
         if ($unopened !== null) {
             return $unopened;
         }
-        $payment = $this->pool->readPersonPayment($personPaymentId)->answer();
+        $payment = $this->pool->readPersonPayment($personPaymentId, PersonPaymentInclude::Earnings->value)->answer();
         if ($payment instanceof Refusal) {
             return $this->pages->refusedPage($payment, 'readPersonPayment', InstructorPayTabs::TITLE);
+        }
+        $earnings = self::earnings($this->pool, $payment);
+        if ($earnings instanceof Refusal) {
+            return $this->pages->refusedPage($earnings, 'listPersonPaymentEarnings', InstructorPayTabs::TITLE);
         }
 
         $asked = $this->postings->ask(AccountingRecordType::PersonPayment, $payment->id);
@@ -59,8 +68,24 @@ final readonly class ShowPersonPayment
 
         return new Response($this->views->make('admin.instructorPay.payment', [
             'payment' => $payment,
+            'earnings' => $earnings,
             'posting' => RecordPostings::getResult($asked),
             'booksName' => $asked === null ? AccountingPlugin::BOOKS : $this->books->name(),
         ])->render());
+    }
+
+    /**
+     * Every line a person payment covers, the oldest first: the first page its read includes and each page after it,
+     * since its page and its void name each one; none where the read gave no such include.
+     *
+     * @param  ApiPool  $pool  Reads a later page.
+     * @param  PersonPayment  $payment  The payment, read with `earnings`.
+     * @return list<PersonEarning>|Refusal
+     */
+    public static function earnings(ApiPool $pool, PersonPayment $payment): array|Refusal
+    {
+        $first = $payment->included?->earnings;
+
+        return $first === null ? [] : WholeList::after($first, static fn (string $cursor): PersonEarningList|Refusal => $pool->listPersonPaymentEarnings($payment->id, $cursor)->answer(), static fn (PersonEarningList $page): array => [$page->items, $page->nextCursor]);
     }
 }

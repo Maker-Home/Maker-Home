@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\Capabilities\PaymentReports;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Ledger\RefundsUnderWay;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
@@ -12,6 +13,9 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\Integrations\Capability;
+use App\Enums\Ledger\PaymentInclude;
+use App\Enums\PaymentReports\DisputeInclude;
+use App\Enums\PaymentReports\RefundOrderInclude;
 use App\Enums\SettingGroup;
 use App\Enums\SettingType;
 use App\Jobs\PaymentReports\MatchKeptPaymentReports;
@@ -22,8 +26,10 @@ use App\Models\PaymentReports\DisputeNote;
 use App\Models\PaymentReports\RefundOrder;
 use App\Models\PaymentReports\RefundOrderLine;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Includes\RecordIncludes;
 use App\Services\Integrations\PluginDependents;
 use App\Services\PaymentReports\AutomaticRefunds;
+use App\Services\PaymentReports\DisputeNotesInclude;
 use App\Services\PaymentReports\DisputeNotices;
 use App\Services\PaymentReports\DisputePathResolver;
 use App\Services\PaymentReports\Disputes;
@@ -32,6 +38,7 @@ use App\Services\PaymentReports\ImportedPaymentsPlugins;
 use App\Services\PaymentReports\KeptPaymentReports;
 use App\Services\PaymentReports\OwnCancelGiveBacks;
 use App\Services\PaymentReports\PayerOfDisputeHook;
+use App\Services\PaymentReports\PaymentOpenRefundOrdersInclude;
 use App\Services\PaymentReports\PaymentReportsReferenceHolder;
 use App\Services\PaymentReports\PaymentReportTaker;
 use App\Services\PaymentReports\PaymentResources;
@@ -39,6 +46,7 @@ use App\Services\PaymentReports\ProviderReferences;
 use App\Services\PaymentReports\RefundedTerms;
 use App\Services\PaymentReports\RefundHolds;
 use App\Services\PaymentReports\RefundOrderedByColumn;
+use App\Services\PaymentReports\RefundOrderLinesInclude;
 use App\Services\PaymentReports\RefundOrderList;
 use App\Services\PaymentReports\RefundOrderPathResolver;
 use App\Services\PaymentReports\RefundOrderRecordResource;
@@ -89,6 +97,7 @@ final class PaymentReportsServiceProvider extends ServiceProvider
         $this->app->singleton(RefundWorker::class);
         $this->app->singleton(RefundSettling::class);
         $this->app->singleton(Disputes::class);
+        $this->app->singleton(DisputeNotesInclude::class);
         $this->app->singleton(PaymentReportTaker::class);
         $this->app->singleton(PaymentReports::class, PaymentReportTaker::class);
         $this->app->singleton(RefundedTerms::class);
@@ -100,9 +109,11 @@ final class PaymentReportsServiceProvider extends ServiceProvider
         $this->app->singleton(ImportedPaymentsPlugins::class);
         $this->app->singleton(OwnCancelGiveBacks::class);
         $this->app->singleton(PayerOfDisputeHook::class);
+        $this->app->singleton(PaymentOpenRefundOrdersInclude::class);
         $this->app->singleton(PaymentResources::class);
         $this->app->singleton(PaymentReportsReferenceHolder::class);
         $this->app->singleton(RefundHolds::class);
+        $this->app->singleton(RefundOrderLinesInclude::class);
         $this->app->singleton(RefundOrderList::class);
         $this->app->singleton(RefundOrderPathResolver::class);
         $this->app->singleton(RefundReauthenticationWords::class);
@@ -163,6 +174,12 @@ final class PaymentReportsServiceProvider extends ServiceProvider
         });
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(PaymentReportsReferenceHolder::class));
+
+        // The includes of a dispute's read and of an order's (API-25).
+        $includes = $this->app->make(RecordIncludes::class);
+        $includes->add(DisputeInclude::Notes, fn (): RecordInclude => $this->app->make(DisputeNotesInclude::class));
+        $includes->add(PaymentInclude::OpenRefundOrders, fn (): RecordInclude => $this->app->make(PaymentOpenRefundOrdersInclude::class));
+        $includes->add(RefundOrderInclude::Lines, fn (): RecordInclude => $this->app->make(RefundOrderLinesInclude::class));
 
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(SettlePendingRefunds::class)->everyTenMinutes();

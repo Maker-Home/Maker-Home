@@ -24,6 +24,12 @@ enum AccountInclude: string implements RecordIncludeName
     /** The payments the payer made, newest first, fifty to a page, as listPersonPayments lists them. */
     case Payments = 'payments';
 
+    /** Each thing billed to the payer, with its term and its last day paid for, by what it is, fifty to a page, as listPersonBilledThings lists them. */
+    case Things = 'things';
+
+    /** Each subscription a payment company runs itself that pays for the payer, by the name of the person it pays for, ten to a page: the first page of listLegacySubscriptions kept to the payer. */
+    case LegacySubscriptions = 'legacySubscriptions';
+
     /**
      * The read of a payer's account.
      */

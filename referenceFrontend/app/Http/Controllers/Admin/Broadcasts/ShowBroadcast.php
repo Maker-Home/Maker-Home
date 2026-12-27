@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Broadcasts;
 
 use App\ApiClient\ApiPool;
+use App\ApiClient\BroadcastInclude;
 use App\ApiClient\BroadcastState;
 use App\ApiClient\Refusal;
 use App\ApiClient\WordingVersion;
@@ -106,9 +107,13 @@ final readonly class ShowBroadcast
             return $opened;
         }
         $this->person->token();
-        $broadcast = $this->pool->readBroadcast($broadcastId)->answer();
+        $broadcast = $this->pool->readBroadcast($broadcastId, BroadcastInclude::MailingLists->value)->answer();
         if ($broadcast instanceof Refusal) {
             return $this->pages->refusedPage($broadcast, 'readBroadcast', self::TITLE);
+        }
+        $lists = BroadcastInput::lists($this->pool, $broadcast);
+        if ($lists instanceof Refusal) {
+            return $this->pages->refusedPage($lists, 'listBroadcastMailingLists', self::TITLE);
         }
         $status = $broadcast->state instanceof BroadcastState ? $broadcast->state : BroadcastState::tryFrom($broadcast->state);
         $editable = $status === BroadcastState::Draft && $broadcast->announcementId === null;
@@ -123,11 +128,12 @@ final readonly class ShowBroadcast
         return new Response($this->views->make('admin.broadcasts.show', [
             ...$choices,
             'broadcast' => $broadcast,
+            'broadcastLists' => $lists,
             'status' => $status,
             'editable' => $editable,
             'fieldsOpen' => $fieldsOpen,
             'saveWhyOff' => $editable && ! $mayChange ? NoPermission::WORDS : null,
-            'drawn' => BroadcastInput::drawn($broadcast, $choices['lists'] !== null),
+            'drawn' => BroadcastInput::drawn($broadcast, $lists, $choices['lists'] !== null),
             'etag' => RecordTags::forForm($request, ChangeBroadcast::FORM, $broadcast->etag),
             'testKeys' => $testKeys,
             'preview' => PreviewBroadcast::shown($this->feedback->kept(self::PREVIEW_KEPT)),

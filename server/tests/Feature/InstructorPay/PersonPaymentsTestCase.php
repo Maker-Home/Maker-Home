@@ -80,6 +80,20 @@ abstract class PersonPaymentsTestCase extends EarningsTestCase
     }
 
     /**
+     * The states of the lines a person payment covers, as the treasurer reads them in its list of lines, the oldest
+     * first; the payment itself carries none.
+     *
+     * @param  string  $paymentId  The payment's id.
+     * @return list<string>
+     */
+    protected function earningStates(string $paymentId): array
+    {
+        [, $as] = $this->treasurer();
+
+        return array_column((array) $this->callOperation('GET', '/api/v1/personPayments/'.$paymentId.'/earnings', headers: $as)->assertStatus(200)->json('items'), 'state');
+    }
+
+    /**
      * Record a person payment through the operation.
      *
      * @param  Person  $instructor  Whom it was paid to.

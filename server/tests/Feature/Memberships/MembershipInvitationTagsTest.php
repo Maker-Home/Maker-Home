@@ -28,11 +28,11 @@ final class MembershipInvitationTagsTest extends PlanPeopleTestCase
         [$membership, , $as] = $this->familyOfOne();
         $email = $this->address();
         $id = $this->invite($membership, $as, $email);
-        $read = '/api/v1/memberships/'.$membership->public_id;
+        $read = '/api/v1/memberships/'.$membership->public_id.'/invitations';
 
         $this->assertRefusal([428, 'ifMatchNeeded'], $this->callOperation('DELETE', $this->invitationPath($id), null, $as));
         $stale = $this->withTagFoundIn($read, $id, $as);
-        $this->assertArrayHasKey(RequireIfMatch::HEADER, $stale, 'The payer is given the invitation among the membership\'s.');
+        $this->assertArrayHasKey(RequireIfMatch::HEADER, $stale, 'The payer is given the invitation among the plan\'s.');
         $this->sendAgain($membership, $as, $email);
         $stored = $this->storedRow($id);
         $entries = $this->auditEntries();
@@ -51,7 +51,12 @@ final class MembershipInvitationTagsTest extends PlanPeopleTestCase
         $id = $this->invite($membership, $as, $email);
         $link = $this->linkToken($id);
         $path = $this->invitationPath($id).'/decline';
-        $this->assertSame($this->withTagOf($this->invitationPath($id), $link)[RequireIfMatch::HEADER] ?? null, $this->withTagFoundIn('/api/v1/memberships/'.$membership->public_id, $id, $as)[RequireIfMatch::HEADER] ?? null, 'Both reads give the invitation one tag.');
+        // The link reads the invitation alone and the payer as a row of the plan's list, so the two tags are marked as a
+        // read's and a row's (RecordTag::READ, RecordTag::ROW), and name one version.
+        $own = (string) ($this->withTagOf($this->invitationPath($id), $link)[RequireIfMatch::HEADER] ?? '');
+        $listed = (string) ($this->withTagFoundIn('/api/v1/memberships/'.$membership->public_id.'/invitations', $id, $as)[RequireIfMatch::HEADER] ?? '');
+        $this->assertSame([1, 1], [preg_match('/^"r[0-9a-f]{32}"$/', $own), preg_match('/^"l[0-9a-f]{32}"$/', $listed)]);
+        $this->assertSame(substr($own, 2), substr($listed, 2), 'Both reads give the invitation one version.');
 
         $this->assertRefusal([428, 'ifMatchNeeded'], $this->callOperation('POST', $path, null, $link));
         $stale = $this->withTagOf($this->invitationPath($id), $link);
@@ -77,13 +82,13 @@ final class MembershipInvitationTagsTest extends PlanPeopleTestCase
      */
     private function invite(Membership $membership, array $as, string $email): string
     {
-        $response = $this->add($membership, $this->person(18, $email), $as)->assertStatus(200);
-        foreach ((array) $response->json('invitations') as $invitation) {
-            if (is_array($invitation) && $invitation['email'] === $email) {
+        $this->add($membership, $this->person(18, $email), $as)->assertStatus(200);
+        foreach ($this->invitationsOf($membership->public_id, $as) as $invitation) {
+            if ($invitation['email'] === $email) {
                 return (string) $invitation['id'];
             }
         }
-        $this->fail('The invitation is not in the answer.');
+        $this->fail('The invitation is not in the plan\'s list of invitations.');
     }
 
     /**

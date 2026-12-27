@@ -38,7 +38,7 @@ final class ReadAccountIncludesTest extends PeopleOperationsTestCase
         $plain = $this->read($payer, $as)->assertStatus(200);
         $response = $this->read($payer, $as, self::ALL)->assertStatus(200);
 
-        $this->assertSame(['paymentMethods', 'invoices', 'payments'], $response->json('includable'));
+        $this->assertSame(['paymentMethods', 'invoices', 'payments', 'things'], $response->json('includable'), 'What is billed is offered beside the three asked; the legacy subscriptions are an admin\'s.');
         $this->assertSame([], $response->json('includeWaiting'));
         foreach (['paymentMethods' => 10, 'invoices' => 50, 'payments' => 50] as $list => $size) {
             $page = $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/'.$list.'?limit='.$size, headers: $as)->assertStatus(200);
@@ -60,7 +60,7 @@ final class ReadAccountIncludesTest extends PeopleOperationsTestCase
         $accountOnly = $this->read($payer, $this->signedIn($this->staff([Permission::MembersPersonView, Permission::MoneyAccountView])), self::ALL)->assertStatus(200);
         $admin = $this->read($payer, $this->signedIn($this->admin()), self::ALL)->assertStatus(200);
 
-        $this->assertSame([[], [], []], [$accountOnly->json('includable'), (array) $accountOnly->json('included'), $accountOnly->json('includeWaiting')]);
+        $this->assertSame([['things'], [], []], [$accountOnly->json('includable'), (array) $accountOnly->json('included'), $accountOnly->json('includeWaiting')], 'What is billed is the account\'s own list.');
         $this->assertSame(['paymentMethods', 'invoices', 'payments'], array_keys((array) $admin->json('included')));
     }
 

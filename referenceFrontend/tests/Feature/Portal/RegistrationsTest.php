@@ -145,7 +145,7 @@ final class RegistrationsTest extends PortalTestCase
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $documents = [['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'description' => '', 'version' => 1, 'bodyFormat' => 'link', 'mustBeSigned' => false, 'linkUrl' => null], ['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'description' => '', 'version' => 1, 'bodyFormat' => 'link', 'mustBeSigned' => true, 'linkUrl' => null]];
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([C::session('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'agreementsAsked' => true, 'started' => false,
-            'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('release'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]])]));
+            'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [['etag' => '"r1da87f7a97cbc2b2840b9c2db8a1838d"', 'documentId' => A::id('release'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['etag' => '"rb52ba54e1151d3f47786805d1fe2f88a"', 'documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]])]));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([
             self::registration('coming', 'Coming class', 'confirmed'),
             ['documents' => [$documents[0]]] + self::registration('old', 'An old class', 'confirmed'),
@@ -172,7 +172,7 @@ final class RegistrationsTest extends PortalTestCase
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
         $documents = [['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'description' => '', 'version' => 1, 'bodyFormat' => 'link', 'mustBeSigned' => true, 'linkUrl' => null]];
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([C::session('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'started' => true,
-            'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]])]));
+            'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [['etag' => '"r62d846ca2db04839a66d39098137b998"', 'documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false, 'maySubmitAttendance' => false]])]));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([]));
 
         $coming = InPlace::part((string) $this->get('/portal/registrations')->assertOk()->getContent(), 'comingList');
@@ -186,7 +186,7 @@ final class RegistrationsTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->respond('GET', '/api/v1/sessions', 200, A::list([]));
         $this->api->respond('GET', '/api/v1/people/'.$this->personId.'/registrations', 200, A::list([
-            ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::registration('underWay', 'A class under way', 'confirmed'),
+            ['toSign' => [['etag' => '"r768fd7ae2692b9c1ee8c30dd15f9ec07"', 'documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::registration('underWay', 'A class under way', 'confirmed'),
             ['toSign' => []] + self::registration('old', 'An old class', 'confirmed'),
             self::registration('dropped', 'A dropped class', 'canceled'),
         ]));

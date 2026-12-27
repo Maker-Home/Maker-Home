@@ -26,13 +26,13 @@ use App\Support\PublicId;
  * where the caller is signed in or is an integration key, and, before its send starts, how many each
  * channel would reach now, counted as its preview counts them, and where its post to each destination
  * stands, and the announcement that holds it, where one does. A row of the list is answered without its
- * lists, its destinations and those counts, and a page's results, orderers and announcements are read in a
+ * destinations and those counts, and a page's results, orderers and announcements are read in a
  * fixed number of statements.
  */
 final readonly class BroadcastResources
 {
     /**
-     * @param  BroadcastRepository  $broadcasts  The lists and destinations of a broadcast.
+     * @param  BroadcastRepository  $broadcasts  The destinations of a broadcast.
      * @param  BroadcastResults  $results  What came of each send.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  BroadcastAudience  $audience  How many each channel would reach now.
@@ -74,7 +74,7 @@ final readonly class BroadcastResources
      *
      * @param  list<Broadcast>  $broadcasts  The broadcasts.
      * @param  Caller  $caller  Who is asking.
-     * @param  bool  $asRows  Whether they are a list's rows, which carry no lists, no destinations and no counts.
+     * @param  bool  $asRows  Whether they are a list's rows, which carry no destinations and no counts.
      * @return list<BroadcastResource>
      */
     private function of(array $broadcasts, Caller $caller, bool $asRows): array
@@ -95,7 +95,6 @@ final readonly class BroadcastResources
                 $broadcast->channels(),
                 $broadcast->subject === null || $broadcast->body === null ? null : new BroadcastLongVersion($broadcast->subject, $broadcast->body),
                 $broadcast->short_body === null ? null : new BroadcastShortVersion($broadcast->short_body),
-                $asRows ? null : array_map(Reference::of(...), $this->broadcasts->listsOf($broadcast)),
                 $asRows ? null : $this->placesOf($broadcast),
                 $broadcast->send_at,
                 $orderer instanceof Person && $shown($orderer) ? Reference::of($orderer) : null,

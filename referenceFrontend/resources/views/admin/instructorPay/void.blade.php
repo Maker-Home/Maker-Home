@@ -43,7 +43,7 @@
                 <dd class="col-7" data-testid="voidAmount">{{ PersonPaymentWords::amount($payment) }}</dd>
             </dl>
             <ul class="list-unstyled mb-3" data-testid="voidLines">
-                @foreach ($payment->earnings as $line)
+                @foreach ($earnings as $line)
                     <li data-testid="voidLine">{{ EarningWords::about($line) }}: {{ EarningWords::amount($line) }}</li>
                 @endforeach
             </ul>

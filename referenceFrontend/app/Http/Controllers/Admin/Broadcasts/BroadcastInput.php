@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Broadcasts;
 
+use App\ApiClient\ApiPool;
 use App\ApiClient\Broadcast;
 use App\ApiClient\BroadcastChannel;
 use App\ApiClient\BroadcastLongVersionInput;
@@ -12,8 +13,11 @@ use App\ApiClient\ChangeBroadcastRequest;
 use App\ApiClient\CreateBroadcastRequest;
 use App\ApiClient\Omitted;
 use App\ApiClient\Reference;
+use App\ApiClient\ReferenceList;
+use App\ApiClient\Refusal;
 use App\ApiClient\TransportDestinationInput;
 use App\Support\Admin\FormInput;
+use App\Support\Api\WholeList;
 use Illuminate\Http\Request;
 
 /**
@@ -133,9 +137,10 @@ final readonly class BroadcastInput
      * sends.
      *
      * @param  Broadcast  $broadcast  The broadcast as read.
+     * @param  list<Reference>  $lists  Every mailing list it goes to.
      * @param  bool  $listsShown  Whether the page drew the boxes of the mailing lists, so the form sends them.
      */
-    public static function drawn(Broadcast $broadcast, bool $listsShown): string
+    public static function drawn(Broadcast $broadcast, array $lists, bool $listsShown): string
     {
         $channels = array_map(static fn (BroadcastChannel|string $channel): string => $channel instanceof BroadcastChannel ? $channel->value : $channel, $broadcast->channels);
         $destinations = [];
@@ -144,7 +149,7 @@ final readonly class BroadcastInput
         }
 
         return self::write($broadcast->name, $channels, $broadcast->longVersion === null ? null : [$broadcast->longVersion->subject, $broadcast->longVersion->body],
-            $broadcast->shortVersion?->body, $listsShown ? array_map(static fn (Reference $list): string => $list->id, $broadcast->lists ?? []) : null, $destinations);
+            $broadcast->shortVersion?->body, $listsShown ? array_map(static fn (Reference $list): string => $list->id, $lists) : null, $destinations);
     }
 
     /**
@@ -199,5 +204,20 @@ final readonly class BroadcastInput
         }
 
         return $destinations;
+    }
+
+    /**
+     * Every mailing list a broadcast goes to, in the order they were chosen: the first page its read includes and each
+     * page after it, since its form draws and sends them whole; none where the read gave no such include.
+     *
+     * @param  ApiPool  $pool  Reads a later page.
+     * @param  Broadcast  $broadcast  The broadcast, read with `mailingLists`.
+     * @return list<Reference>|Refusal
+     */
+    public static function lists(ApiPool $pool, Broadcast $broadcast): array|Refusal
+    {
+        $first = $broadcast->included?->mailingLists;
+
+        return $first === null ? [] : WholeList::after($first, static fn (string $cursor): ReferenceList|Refusal => $pool->listBroadcastMailingLists($broadcast->id, $cursor)->answer(), static fn (ReferenceList $page): array => [$page->items, $page->nextCursor]);
     }
 }

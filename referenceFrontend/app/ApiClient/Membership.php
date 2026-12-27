@@ -37,9 +37,11 @@ final readonly class Membership
      * @param  int  $freeMonthsLeft  How many free months it has left, worked out now: the months given and not taken back, less those its renewals have used. Each covers one renewal, which is then charged nothing (giveFreeMonths, PAY-73).
      * @param  MembershipPlanChange|null  $pendingPlanChange  The change of plan waiting to take effect: pending while its charge is under way, or scheduled for the next billing day, when it can still be removed. Null for none.
      * @param  list<MembershipPerson>|null  $people  Each other person on its plan now, beside its payer, by name: who they are, the age group they were added in and where they stand with their own sign-in. Given by the read alone, to a caller who may add people to the plan and take them off (MEM-2).
-     * @param  list<MembershipInvitation>|null  $invitations  The invitations to take a place on its plan that are pending, declined or run out, the latest sent to each address, oldest first. A pending one holds a place. Given by the read alone, to a caller who may add people to the plan (MEM-2).
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
+     * @param  MembershipIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<MembershipInclude|string>|null  $includable  Every include this caller may be given for this membership, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  list<MembershipInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,
@@ -65,11 +67,13 @@ final readonly class Membership
         public int $freeMonthsLeft,
         public ?MembershipPlanChange $pendingPlanChange,
         public ?array $people,
-        public ?array $invitations,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
         public ?Money $givenBack,
         public ?Money $heldAsCredit,
+        public ?MembershipIncluded $included,
+        public ?array $includable,
+        public ?array $includeWaiting,
     ) {}
 
     /**
@@ -105,11 +109,13 @@ final readonly class Membership
             freeMonthsLeft: Decode::asInt(Decode::field($data, 'freeMonthsLeft')),
             pendingPlanChange: (Decode::field($data, 'pendingPlanChange')) === null ? null : MembershipPlanChange::fromArray(Decode::asObject(Decode::field($data, 'pendingPlanChange'))),
             people: ($data['people'] ?? null) === null ? null : array_map(static fn (mixed $item): MembershipPerson => MembershipPerson::fromArray(Decode::asObject($item)), Decode::asList($data['people'] ?? null)),
-            invitations: ($data['invitations'] ?? null) === null ? null : array_map(static fn (mixed $item): MembershipInvitation => MembershipInvitation::fromArray(Decode::asObject($item)), Decode::asList($data['invitations'] ?? null)),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
             givenBack: ($data['givenBack'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['givenBack'] ?? null)),
             heldAsCredit: ($data['heldAsCredit'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['heldAsCredit'] ?? null)),
+            included: ($data['included'] ?? null) === null ? null : MembershipIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
+            includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): MembershipInclude|string => Decode::caseOrValue(MembershipInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
+            includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): MembershipInclude|string => Decode::caseOrValue(MembershipInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
         );
     }
 
@@ -144,11 +150,13 @@ final readonly class Membership
         $fields['freeMonthsLeft'] = $this->freeMonthsLeft;
         $fields['pendingPlanChange'] = $this->pendingPlanChange === null ? null : $this->pendingPlanChange->toArray();
         $fields['people'] = $this->people === null ? null : array_map(static fn (MembershipPerson $item): array => $item->toArray(), $this->people);
-        $fields['invitations'] = $this->invitations === null ? null : array_map(static fn (MembershipInvitation $item): array => $item->toArray(), $this->invitations);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
         $fields['givenBack'] = $this->givenBack === null ? null : $this->givenBack->toArray();
         $fields['heldAsCredit'] = $this->heldAsCredit === null ? null : $this->heldAsCredit->toArray();
+        $fields['included'] = $this->included === null ? null : $this->included->toArray();
+        $fields['includable'] = $this->includable === null ? null : array_map(static fn (MembershipInclude|string $item): string => ($item instanceof MembershipInclude ? $item->value : $item), $this->includable);
+        $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (MembershipInclude|string $item): string => ($item instanceof MembershipInclude ? $item->value : $item), $this->includeWaiting);
 
         return $fields;
     }

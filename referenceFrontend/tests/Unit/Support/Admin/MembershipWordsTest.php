@@ -104,6 +104,6 @@ final class MembershipWordsTest extends TestCase
     {
         $moment = new \DateTimeImmutable('now');
 
-        return new Membership(ContractAnswers::id('membership'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(ContractAnswers::id('person'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(ContractAnswers::id('plan'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, $paidThrough, $program, $startsBy, null, null, MembershipStatus::Good, false, null, null, null, false, null, null, null, 0, null, null, null, $moment, $moment, null, null);
+        return new Membership(ContractAnswers::id('membership'), '"r6f96ca44544be5941c670d54a1eaaf04"', new PersonReference(ContractAnswers::id('person'), '"r83d65b779d0aaf8d69b301dc102bcbd6"', 'Sample Member', null), new Reference(ContractAnswers::id('plan'), '"r2b481bba2b6995cd7f8edb4ec6e6ae19"', 'Sample plan'), null, null, $paidThrough, $program, $startsBy, null, null, MembershipStatus::Good, false, null, null, null, false, null, null, null, 0, null, null, $moment, $moment, null, null, null, null, null);
     }
 }

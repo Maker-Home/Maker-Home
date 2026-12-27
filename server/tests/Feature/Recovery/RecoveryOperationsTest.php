@@ -17,6 +17,26 @@ use App\Support\Notifications\NotificationTarget;
  */
 final class RecoveryOperationsTest extends RecoveryTestCase
 {
+    public function test_a_cases_lines_and_charges_are_listed_in_order_a_page_at_a_time_and_refused_to_another_person(): void
+    {
+        [$payer, $own] = $this->signedIn();
+        [, $other] = $this->signedIn();
+        $this->savedFake($payer, $this->plugin, 'tryAgainLater');
+        $invoice = $this->ledgerRows->invoice($payer, [1500, 1000], InvoiceLineType::ItemTerm, forId: $this->unknownId()->value);
+        $charge = $this->payments->charge($invoice);
+        $this->work();
+        $case = $this->openCase($invoice, $charge->refresh());
+        $path = '/api/v1/recoveryCases/'.$case->public_id;
+
+        $first = $this->callOperation('GET', $path.'/lines?limit=1', headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $next = $this->callOperation('GET', $path.'/lines?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $own)->assertStatus(200);
+        $this->assertSame([[1500], [1000], null], [array_column(array_column((array) $first->json('items'), 'owed'), 'amount'), array_column(array_column((array) $next->json('items'), 'owed'), 'amount'), $next->json('nextCursor')], 'In the order they were added, a page at a time.');
+        $this->callOperation('GET', $path.'/charges', headers: $own)->assertStatus(200)->assertJsonPath('items.0.chargeId', $charge->public_id)->assertJsonPath('items.0.failureReason', 'tryAgainLater')->assertJsonPath('nextCursor', null);
+
+        $this->callOperation('GET', $path.'/lines', headers: $other)->assertStatus(403);
+        $this->callOperation('GET', $path.'/charges', headers: $other)->assertStatus(403);
+    }
+
     public function test_a_payer_reads_their_own_case_as_declared_and_another_person_s_is_refused(): void
     {
         [$payer, $own] = $this->signedIn();
@@ -24,11 +44,11 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         $case = $this->openCase($invoice, $charge);
         [, $other] = $this->signedIn();
 
-        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'?include=lines,charges', headers: $own)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('id', $case->public_id)->assertJsonPath('payer.id', $payer->public_id)->assertJsonPath('type', 'itemTerm')
             ->assertJsonPath('forId', $forId)->assertJsonPath('cause', 'tryAgainLater')->assertJsonPath('state', 'retrying')
-            ->assertJsonPath('owed.amount', 1800)->assertJsonPath('lines.0.invoiceId', $invoice->public_id)->assertJsonPath('charges.0.chargeId', $charge->public_id)
-            ->assertJsonPath('charges.0.failureReason', 'tryAgainLater')->assertJsonPath('held', false)->assertJsonPath('closedAt', null)
+            ->assertJsonPath('owed.amount', 1800)->assertJsonPath('included.lines.items.0.invoiceId', $invoice->public_id)->assertJsonPath('included.charges.items.0.chargeId', $charge->public_id)
+            ->assertJsonPath('included.charges.items.0.failureReason', 'tryAgainLater')->assertJsonPath('held', false)->assertJsonPath('closedAt', null)
             ->assertJsonPath('nextRetryOn', $this->ledgerRows->day(3));
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$this->unknownId()->value, headers: $own)->assertStatus(403);

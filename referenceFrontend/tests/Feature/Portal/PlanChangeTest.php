@@ -98,7 +98,7 @@ final class PlanChangeTest extends PortalTestCase
     private static function charge(string $state): array
     {
         return ['id' => A::id('charge'), 'etag' => '"rac36fc248a7155e26b1737db9baf428f"', 'payer' => A::personSummary('signedIn', 'Sample Member'), 'stuck' => false, 'state' => $state, 'amount' => self::money(800),
-            'description' => 'Change of plan to Family', 'lines' => [], 'paymentMethodId' => null, 'orderedAt' => A::MOMENT, 'settledAt' => null,
+            'description' => 'Change of plan to Family', 'paymentMethodId' => null, 'orderedAt' => A::MOMENT, 'settledAt' => null,
             'paymentId' => null, 'failureReason' => $state === 'failed' ? 'neverWorks' : null, 'orderedByPersonId' => null, 'purchaseId' => null];
     }
 

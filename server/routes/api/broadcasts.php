@@ -20,6 +20,7 @@ use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Broadcasts\CancelBroadcastSend;
 use App\Http\Controllers\Api\Broadcasts\ChangeBroadcast;
 use App\Http\Controllers\Api\Broadcasts\CreateBroadcast;
+use App\Http\Controllers\Api\Broadcasts\ListBroadcastMailingLists;
 use App\Http\Controllers\Api\Broadcasts\ListBroadcasts;
 use App\Http\Controllers\Api\Broadcasts\PreviewBroadcast;
 use App\Http\Controllers\Api\Broadcasts\ReadBroadcast;
@@ -63,6 +64,12 @@ Route::post('/broadcasts', [CreateBroadcast::class, '__invoke'])->middleware([
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/broadcasts/{broadcastId}', [ReadBroadcast::class, '__invoke'])->middleware($view);
+Route::get('/broadcasts/{broadcastId}/mailingLists', [ListBroadcastMailingLists::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'broadcast'),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
 // A broadcast's place in the list of broadcasts, read as the list is, under its permission, which is never held
 // under a limit (ADM-1).
 Route::get('/broadcasts/{broadcastId}/neighbors', [ReadBroadcastNeighbors::class, '__invoke'])->middleware([

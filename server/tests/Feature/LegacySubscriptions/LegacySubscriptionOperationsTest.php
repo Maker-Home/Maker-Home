@@ -75,23 +75,26 @@ final class LegacySubscriptionOperationsTest extends LegacySubscriptionsTestCase
             ->assertJsonPath('nextPaymentExpectedOn', null)->assertJsonPath('paymentLate', false);
     }
 
-    public function test_the_account_lists_every_subscription_of_its_memberships_an_ended_one_included(): void
+    public function test_the_account_includes_the_first_page_of_the_subscriptions_that_pay_for_the_payer_an_ended_one_included(): void
     {
         ['person' => $person, 'email' => $email] = $this->member();
         $now = $this->app->make(ClockInterface::class)->now();
         $this->send($this->paymentReport('I-SUB-ACCOUNT', 'PAY-ACCOUNT-1', 2500, $email, $now->modify('-1 hour')));
+        [, $admin] = $this->signedIn([Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
         [, $own] = $this->signedIn(person: $person);
         $subscription = $this->subscription('I-SUB-ACCOUNT');
+        $path = '/api/v1/people/'.$person->public_id.'/account?include=legacySubscriptions';
 
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/account', headers: $own)->assertStatus(200)
-            ->assertJsonCount(1, 'legacySubscriptions')->assertJsonPath('legacySubscriptions.0.id', $subscription->public_id)->assertJsonPath('legacySubscriptions.0.state', 'active');
+        $this->callOperation('GET', $path, headers: $admin)->assertStatus(200)
+            ->assertJsonCount(1, 'included.legacySubscriptions.items')->assertJsonPath('included.legacySubscriptions.items.0.id', $subscription->public_id)
+            ->assertJsonPath('included.legacySubscriptions.items.0.state', 'active')->assertJsonPath('included.legacySubscriptions.nextCursor', null);
         $this->send(new SubscriptionReport(SubscriptionReportType::Ended, 'I-SUB-ACCOUNT', $now, providerStatus: 'subscr_cancel', payerAddress: $email));
 
-        $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/account', headers: $own)->assertStatus(200)
-            ->assertJsonCount(1, 'legacySubscriptions')->assertJsonPath('legacySubscriptions.0.state', 'ended');
+        $this->callOperation('GET', $path, headers: $admin)->assertStatus(200)
+            ->assertJsonCount(1, 'included.legacySubscriptions.items')->assertJsonPath('included.legacySubscriptions.items.0.state', 'ended');
+        $this->assertNotContains('legacySubscriptions', (array) $this->callOperation('GET', $path, headers: $own)->assertStatus(200)->json('includable'), 'The list is an admin\'s, so its include is too.');
         $other = $this->payer(null);
-        [, $others] = $this->signedIn(person: $other);
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/account', headers: $others)->assertStatus(200)->assertJsonPath('legacySubscriptions', []);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/account?include=legacySubscriptions', headers: $admin)->assertStatus(200)->assertJsonPath('included.legacySubscriptions.items', []);
     }
 
     public function test_an_admin_lists_the_subscriptions_by_filter_and_by_name_and_a_member_is_refused(): void

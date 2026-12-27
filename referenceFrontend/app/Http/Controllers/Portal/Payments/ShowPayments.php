@@ -58,7 +58,8 @@ use Illuminate\Http\Response;
  * a person, Send again and Remove ({@see PlanPeopleSection}). Then what they owe, what is overdue and in
  * credit, and the next charge with its lines, from `readAccount`; each invoice still owed on, with Pay by the
  * saved card and Pay with a new card; the invoices, each saying when and how it was paid, and the saved card,
- * each the first page of its list included in the account's read (`invoices`, `paymentMethods`), with Replace
+ * each the first page of its list included in the account's read (`invoices`, `paymentMethods`, and `things`, where
+ * the day a free month's membership renews is read), with Replace
  * and Remove, or Save a card where none is saved. Each form that starts a checkout draws the ways to pay the
  * server offers for it ({@see PaymentChoice}): for recurring charges, of plugins that save, for Save a card
  * and Replace the card; for the invoice's `checkoutUse` for Pay with a new card, and for recurring charges
@@ -183,7 +184,7 @@ final readonly class ShowPayments
         $personId = $token->person->id;
         $this->recurring->askWithRecord();
         $this->person->ask();
-        $askedAccount = $this->pool->readAccount($personId, implode(',', [AccountInclude::PaymentMethods->value, AccountInclude::Invoices->value]));
+        $askedAccount = $this->pool->readAccount($personId, implode(',', [AccountInclude::PaymentMethods->value, AccountInclude::Invoices->value, AccountInclude::Things->value]));
         $askedReimbursements = $this->pool->listPersonReimbursementRequests($personId, limit: self::REIMBURSEMENTS_SHOWN);
         $account = $askedAccount->answer();
         $invoices = self::included($account, $account instanceof Refusal ? null : $account->included?->invoices);
@@ -208,7 +209,7 @@ final readonly class ShowPayments
             'membership' => $told,
             'standing' => StatusWords::sentence($told),
             'freeMonths' => $told === null || $told->freeMonthsLeft === 0 ? null : FreeMonthWords::left($told->freeMonthsLeft, $plan === null || $plan instanceof Refusal ? null : $plan->term,
-                $account instanceof Refusal ? null : FreeMonthWords::renewsOn($account->things, $told->id), 'your'),
+                $account instanceof Refusal ? null : FreeMonthWords::renewsOn($account->included?->things->items ?? [], $told->id), 'your'),
             'membershipRefused' => $memberships instanceof Refusal ? $this->refusals->forPerson($memberships, 'readPerson') : null,
             'planPeople' => $this->planPeople->values($request, $told, true),
             'canceled' => $told !== null && MembershipChoices::isCanceled($told) ? $told : null,

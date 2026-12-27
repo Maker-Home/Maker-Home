@@ -40,7 +40,8 @@ use App\Support\Refusal;
  *
  * A caller names in `include` what to give beside it (API-25): who is registered for it, the first
  * page of its roster with each person's check-in, which listSessionRegistrations goes on from; the instructors'
- * time entries; its walk-in codes; and its signature requests, each the first page of its own list. The answer
+ * time entries; its walk-in codes; its signature requests; and what it asks to be signed, each the first page of its
+ * own list. The answer
  * then carries `included`, `includable` and `includeWaiting`. An include the caller may not be given is left out,
  * and the call is never refused for it. To a person signed in, `yours` also gives their own reimbursement requests
  * on the session (PAY-78), so a client reads the class in this one call (POR-12).

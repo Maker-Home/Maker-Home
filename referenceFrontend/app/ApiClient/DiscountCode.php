@@ -31,6 +31,9 @@ final readonly class DiscountCode
      * @param  bool  $appliesByItself  Whether it applies to people with that affiliation with no code typed.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
+     * @param  DiscountCodeIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  list<DiscountCodeInclude|string>|null  $includable  Every include this caller may be given for this code, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  list<DiscountCodeInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         public string $id,
@@ -51,6 +54,9 @@ final readonly class DiscountCode
         public bool $appliesByItself,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
+        public ?DiscountCodeIncluded $included,
+        public ?array $includable,
+        public ?array $includeWaiting,
     ) {}
 
     /**
@@ -81,6 +87,9 @@ final readonly class DiscountCode
             appliesByItself: Decode::asBool(Decode::field($data, 'appliesByItself')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
+            included: ($data['included'] ?? null) === null ? null : DiscountCodeIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
+            includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): DiscountCodeInclude|string => Decode::caseOrValue(DiscountCodeInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
+            includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): DiscountCodeInclude|string => Decode::caseOrValue(DiscountCodeInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
         );
     }
 
@@ -110,6 +119,9 @@ final readonly class DiscountCode
         $fields['appliesByItself'] = $this->appliesByItself;
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
+        $fields['included'] = $this->included === null ? null : $this->included->toArray();
+        $fields['includable'] = $this->includable === null ? null : array_map(static fn (DiscountCodeInclude|string $item): string => ($item instanceof DiscountCodeInclude ? $item->value : $item), $this->includable);
+        $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (DiscountCodeInclude|string $item): string => ($item instanceof DiscountCodeInclude ? $item->value : $item), $this->includeWaiting);
 
         return $fields;
     }

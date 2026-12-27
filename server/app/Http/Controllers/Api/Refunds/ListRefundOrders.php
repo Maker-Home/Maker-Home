@@ -15,12 +15,13 @@ use App\Support\Refusal;
 
 /**
  * List the orders to give money back (PAY-10, PAY-16, ADM-1): every one, or only those that
- * stand in some states, or only those stuck at their payment company, the newest first, each as its read
+ * stand in some states, only those stuck at their payment company, or only those of one payment, the newest first, each as its read
  * gives it. An order is its payer's money and names them whole, so the list is refused to a caller who may
  * not see the money of everyone or does not hold the permission to view people, naming the permission that
  * would show the first it lacks, and the refusal is counted as a security event once the operation's
  * transaction has ended (SEC-10, SEC-28), in the one answer given for the list and for a record's place in
- * it alike.
+ * it alike. A payment's read gives the first page of its orders not settled as an include, and the payment's page
+ * goes on from its cursor.
  */
 final readonly class ListRefundOrders
 {
@@ -51,7 +52,7 @@ final readonly class ListRefundOrders
         if ($refused !== null) {
             return $refused;
         }
-        $page = $this->list->page($request->states(), $request->stuck(), $request->page());
+        $page = $this->list->page($request->states(), $request->stuck(), $request->page(), $request->paymentId());
         if ($page instanceof Refusal) {
             return $page;
         }

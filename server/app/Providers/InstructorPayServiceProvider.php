@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\ChangedRecordsListener;
+use App\Contracts\Includes\RecordInclude;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\PathRecordResource;
 use App\Contracts\People\PersonReferenceHolder;
@@ -12,6 +13,7 @@ use App\Contracts\Sessions\SessionEnding;
 use App\Contracts\Sessions\TimedSessions;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\InstructorPay\PersonPaymentInclude;
 use App\Models\InstructorPay\PersonEarning;
 use App\Models\InstructorPay\PersonEarningApproval;
 use App\Models\InstructorPay\PersonPayment;
@@ -23,6 +25,7 @@ use App\Models\InstructorPay\SessionPayShare;
 use App\Models\InstructorPay\SubmittedPayArrangement;
 use App\Models\InstructorPay\SubmittedPayShare;
 use App\Services\Audit\AuditRecordNames;
+use App\Services\Includes\RecordIncludes;
 use App\Services\InstructorPay\EarningDetailsListener;
 use App\Services\InstructorPay\EarningFigures;
 use App\Services\InstructorPay\EarningsAtSubmission;
@@ -40,6 +43,7 @@ use App\Services\InstructorPay\PersonEarningReferenceHolder;
 use App\Services\InstructorPay\PersonEarningResources;
 use App\Services\InstructorPay\PersonEarnings;
 use App\Services\InstructorPay\PersonInstructorPayReader;
+use App\Services\InstructorPay\PersonPaymentEarningsInclude;
 use App\Services\InstructorPay\PersonPaymentPathResolver;
 use App\Services\InstructorPay\PersonPaymentReader;
 use App\Services\InstructorPay\PersonPaymentResources;
@@ -95,6 +99,7 @@ final class InstructorPayServiceProvider extends ServiceProvider
         $this->app->singleton(InstructorPayTaskList::class);
         $this->app->singleton(InstructorPayToCheckReport::class);
         $this->app->singleton(PersonPaymentResources::class);
+        $this->app->singleton(PersonPaymentEarningsInclude::class);
         $this->app->singleton(PersonPaymentPathResolver::class);
         $this->app->singleton(PersonPaymentReader::class);
         $this->app->singleton(PersonPayments::class);
@@ -113,6 +118,8 @@ final class InstructorPayServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        // The lines a person payment covers, an include of its read (API-25).
+        $this->app->make(RecordIncludes::class)->add(PersonPaymentInclude::Earnings, fn (): RecordInclude => $this->app->make(PersonPaymentEarningsInclude::class));
         $recordNames = $this->app->make(AuditRecordNames::class);
         $recordNames->addNamedBy(PersonEarning::class, $recordNames->joining(PersonEarning::class, 'person_id', ' for ', 'session_id'));
         $recordNames->addNamedBy(SessionPayShare::class, $recordNames->joining(SessionPayShare::class, 'person_id', ' for ', 'session_id'));

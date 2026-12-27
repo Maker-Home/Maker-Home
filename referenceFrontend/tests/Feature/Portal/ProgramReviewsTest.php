@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 use Tests\Support\ProgramAnswers;
 use Tests\Support\SessionReviewAnswers as R;
 
 /**
  * The card Reviews on a program's page in the portal, with the client faked: an instructor of the program reads its
- * figures and each class newest first, a class under the minimum saying so without its answers, each class's pictures
+ * figures and each class newest first, older classes by the pager, a class under the minimum saying so without its answers, each class's pictures
  * marked waiting for approval or on the website, and a person who does not teach the program not given the summary
  * (EVT-47).
  */
@@ -39,11 +40,32 @@ final class ProgramReviewsTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="programReviewPictureMark">On the website</span>', $newer);
     }
 
+    public function test_older_classes_are_reached_by_the_pager_from_the_list_of_the_reviewed_classes(): void
+    {
+        $this->signInAsMember();
+        $this->api->respond('GET', self::API_PROGRAM, 200, ProgramAnswers::program('laserProgram', ['name' => 'Laser basics', 'yours' => self::yours(['active' => true])]));
+        $summary = R::summary();
+        [$older, $newer] = $summary['included']['sessions']['items'];
+        $summary['included']['sessions']['items'] = [$newer];
+        $summary['included']['sessions']['nextCursor'] = 'olderClasses';
+        $this->api->respond('GET', self::API_PROGRAM.'/sessionReviewSummary', 200, $summary);
+
+        $first = $this->get('/programs/'.A::id('laserProgram').'/laser-basics')->assertOk()->assertSeeText('Asked 5 · Answered 2')->assertDontSeeText('Asked 6 · Answered 4');
+        $first->assertSee('reviewsCursor=olderClasses', false)->assertSee('data-mh-target="programReviews"', false);
+
+        $this->api->respond('GET', self::API_PROGRAM, 200, ProgramAnswers::program('laserProgram', ['name' => 'Laser basics', 'yours' => self::yours(['active' => true])]));
+        $this->api->respond('GET', self::API_PROGRAM.'/sessionReviewSummary', 200, $summary);
+        $this->api->respond('GET', self::API_PROGRAM.'/reviewedSessions', 200, ['items' => [$older], 'nextCursor' => null, 'previousCursor' => 'newerClasses', 'totalSize' => 2]);
+
+        $this->get('/programs/'.A::id('laserProgram').'/laser-basics?reviewsCursor=olderClasses')->assertOk()->assertSeeText('Asked 6 · Answered 4')->assertDontSeeText('Asked 5 · Answered 2')->assertSeeText('First page');
+        $this->assertSame(['olderClasses'], array_map(static fn (array $call): mixed => $call['query']['cursor'] ?? null, $this->api->callsTo('GET', self::API_PROGRAM.'/reviewedSessions')));
+    }
+
     public function test_a_program_with_no_review_yet_says_so(): void
     {
         $this->signInAsMember();
         $this->api->respond('GET', self::API_PROGRAM, 200, ProgramAnswers::program('laserProgram', ['name' => 'Laser basics', 'yours' => self::yours(['active' => true])]));
-        $this->api->respond('GET', self::API_PROGRAM.'/sessionReviewSummary', 200, ['etag' => '"r1e35f04dc46809b5543513522f7f3b5e"', ...R::summary(), 'answered' => 0, 'figures' => [], 'sessions' => []]);
+        $this->api->respond('GET', self::API_PROGRAM.'/sessionReviewSummary', 200, IncludedPages::fold(['etag' => '"r1e35f04dc46809b5543513522f7f3b5e"', ...R::summary(), 'answered' => 0, 'figures' => [], 'sessions' => []], ['sessions']));
 
         $this->get('/programs/'.A::id('laserProgram').'/laser-basics')->assertOk()->assertSee('data-testid="noProgramReviews"', false)->assertSeeText('No reviews yet.');
     }

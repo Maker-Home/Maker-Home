@@ -145,9 +145,11 @@ final class KeyPersonEarningTest extends PersonPaymentsTestCase
         $this->approve($line, KeysAlone::headers($this->payKey()))->assertStatus(200);
         [, $as] = $this->treasurer();
 
-        $paymentId = (string) $this->record($teacher, [$line], $as)->assertStatus(201)->assertJsonPath('earnings.0.state', 'paid')->json('id');
-        $this->voidPayment($paymentId, $as)->assertStatus(201)->assertJsonPath('earnings.0.state', 'approved');
-        $this->record($teacher, [$line], $as)->assertStatus(201)->assertJsonPath('earnings.0.state', 'paid');
+        $paymentId = (string) $this->record($teacher, [$line], $as)->assertStatus(201)->json('id');
+        $this->assertSame(['paid'], $this->earningStates($paymentId));
+        $this->voidPayment($paymentId, $as)->assertStatus(201);
+        $this->assertSame(['approved'], $this->earningStates($paymentId));
+        $this->assertSame(['paid'], $this->earningStates((string) $this->record($teacher, [$line], $as)->assertStatus(201)->json('id')));
     }
 
     public function test_the_check_holds_an_approval_to_exactly_one_approver(): void

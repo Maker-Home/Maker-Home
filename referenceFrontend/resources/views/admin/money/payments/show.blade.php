@@ -22,7 +22,8 @@
     to it, where the read gives one; the Charge that took it; who Recorded it manually; what it Paid for; Where
     it came from, Imported; its Note, each where the read gives it; and, where the payment has a posting to
     the books the person may read, its posting line (<x-feature::accounting.posting-line>, the part
-    #paymentPosting) with Retry where it offers one. Then What it paid, each line it paid on its invoice. Refunds: for a payment the import brought
+    #paymentPosting) with Retry where it offers one. Then What it paid, each line it paid on its invoice ($paidLines, every page of the payment's include, as
+    $refunds is of its refunds). Refunds: for a payment the import brought
     ($asksProviderReference), the card Refund from here, which says whether its charge's id at the payment
     company is given and matched; Check a charge, or once an id matches and while nothing is refunded Check
     another charge, opens the form that asks it in a modal (admin.money.payments.providerReference), drawn
@@ -151,11 +152,11 @@
                     <div id="paymentPosting" data-mh-part><x-feature::accounting.posting-line :posting="$posting" target="paymentPosting" :books="$booksName" /></div>
                 </x-card>
                 <x-card title="What it paid" id="paidTitle" flush testid="paidLines" :level="3">
-                    @if ($payment->paidLines === [])
+                    @if ($paidLines === [])
                         <x-empty testid="paidNothing">It paid no line of any invoice. What it brought is kept as credit.</x-empty>
                     @else
                         <x-table label="What it paid" :headings="['Invoice', 'Line', 'Paid', 'Tax']">
-                            @foreach ($payment->paidLines as $paid)
+                            @foreach ($paidLines as $paid)
                                 <tr data-testid="paidLine">
                                     <td><a href="{{ route('admin.invoices.show', ['invoiceId' => $paid->invoiceId]) }}">{{ $paid->invoiceReference }}</a></td>
                                     <td>{{ $paid->words }}</td>
@@ -182,15 +183,15 @@
                         @else
                             <p data-testid="providerReferenceAsked">This payment was charged before this system. To refund it from here, copy the charge's ID from the payment company's dashboard.</p>
                         @endif
-                        @if ($payment->providerReference === null || $payment->refunds === [])
+                        @if ($payment->providerReference === null || $refunds === [])
                             <x-button :variant="$payment->providerReference === null ? 'primary' : 'secondary'" :href="route('admin.payments.providerReferenceForm', ['paymentId' => $payment->id, ...$kept])" modal :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS" testid="providerReferenceCheck" operation="setPaymentProviderReference">{{ $payment->providerReference === null ? 'Check a charge' : 'Check another charge' }}</x-button>
                         @endif
                     </x-card>
                 @endif
-                @if ($payment->openRefundOrders !== null && $payment->openRefundOrders !== [])
+                @if ($openRefundOrders !== [])
                     <x-card title="Refunds waiting" id="refundsWaitingTitle" flush testid="refundsWaiting" :level="3">
                         <x-table label="Refunds waiting" :headings="['Ordered', 'Amount', 'Status']">
-                            @foreach ($payment->openRefundOrders as $order)
+                            @foreach ($openRefundOrders as $order)
                                 <tr data-testid="refundWaitingRow">
                                     <td><a href="{{ route('admin.refundOrders.show', ['refundOrderId' => $order->id]) }}" data-testid="refundOrderLink"><x-moment :at="$order->orderedAt" /></a></td>
                                     <td data-testid="refundWaitingAmount">{{ MoneyWords::money($order->amount) }}</td>
@@ -201,11 +202,11 @@
                     </x-card>
                 @endif
                 <x-card title="Refunds" id="refundsTitle" part="paymentRefundList" flush testid="refunds" :level="3" :subtitle="$refundedLine">
-                    @if ($payment->refunds === [])
+                    @if ($refunds === [])
                         <x-empty testid="noRefunds">None of it has been refunded.</x-empty>
                     @else
                         <x-table label="Refunds" :headings="['Recorded', 'Amount', 'Reason', 'Refunded on', 'Dispute', ...($refundPostings !== [] ? ['Books'] : [])]">
-                            @foreach ($payment->refunds as $refund)
+                            @foreach ($refunds as $refund)
                                 <tr data-testid="refundRow">
                                     <td><x-moment :at="$refund->createdAt" /></td>
                                     <td data-testid="refundAmount">

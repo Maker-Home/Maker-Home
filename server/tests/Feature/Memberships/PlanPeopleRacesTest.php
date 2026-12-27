@@ -25,7 +25,7 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
     public function test_one_invitation_accepted_twice_at_once_is_accepted_once(): void
     {
         [$membership, , $as] = $this->familyOfOne();
-        $id = (string) $this->add($membership, $this->person(18, $this->address()), $as)->assertStatus(200)->json('invitations.0.id');
+        $id = (string) $this->added($membership, $this->person(18, $this->address()), $as);
         $gate = 'test.gate:invitationTwice-'.bin2hex(random_bytes(4));
         $born = $this->people->bornYearsAgo(30)->format('Y-m-d');
 
@@ -45,7 +45,7 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
         $family = $this->fixture->family();
         $membership = $family['membership'];
         [, $as] = $this->signedIn(person: $family['payer']);
-        $first = (string) $this->add($membership, $this->person(18, $this->address()), $as)->assertStatus(200)->json('invitations.0.id');
+        $first = (string) $this->added($membership, $this->person(18, $this->address()), $as);
         // A second invitation for the same last place, as an admin's change of the plan's size could leave one.
         $second = DB::transaction(function () use ($membership, $family, $first): MembershipInvitation {
             $made = new MembershipInvitation([
@@ -77,7 +77,7 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
         $invitations = [];
         for ($plans = 0; $plans < 2; $plans++) {
             [$membership, , $as] = $this->familyOfOne();
-            $invitations[] = (string) $this->add($membership, $this->person(18, $email), $as)->assertStatus(200)->json('invitations.0.id');
+            $invitations[] = (string) $this->added($membership, $this->person(18, $email), $as);
         }
         $gate = 'test.gate:oneAddress-'.bin2hex(random_bytes(4));
         $born = $this->people->bornYearsAgo(30)->format('Y-m-d');
@@ -118,7 +118,7 @@ final class PlanPeopleRacesTest extends PlanPeopleTestCase
     {
         [$membership, $payer, $as] = $this->familyOfOne();
         $email = $this->address();
-        $invitation = (string) $this->add($membership, $this->person(18, $email), $as)->assertStatus(200)->json('invitations.0.id');
+        $invitation = (string) $this->added($membership, $this->person(18, $email), $as);
         $gate = 'test.gate:addAndAccept-'.bin2hex(random_bytes(4));
         $born = $this->people->bornYearsAgo(30)->format('Y-m-d');
 

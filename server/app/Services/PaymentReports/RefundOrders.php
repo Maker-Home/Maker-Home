@@ -148,7 +148,7 @@ final readonly class RefundOrders
     }
 
     /**
-     * Some orders as they are read, as {@see view()} reads one, in their order: their payments, payers, lines,
+     * Some orders as they are read, as {@see view()} reads one, in their order: their payments, payers,
      * refunds, admins and keys read once for them all, so a page of orders costs what a page of one does (API-5).
      *
      * @param  list<RefundOrder>  $orders  The orders.
@@ -167,18 +167,6 @@ final readonly class RefundOrders
         $payments = Payment::query()->whereKey(array_values(array_unique(array_map(static fn (RefundOrder $order): int => $order->payment_id, $orders))))->get()->keyBy('id')->all();
         /** @var array<int, Person> $payers */
         $payers = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Payment $payment): int => $payment->payer_person_id, $payments))))->get()->keyBy('id')->all();
-        /** @var array<int, list<RefundOrderLine>> $orderedLines */
-        $orderedLines = [];
-        foreach (RefundOrderLine::query()->whereIn('refund_order_id', $orderKeys)->orderBy('position')->get() as $line) {
-            $orderedLines[$line->refund_order_id][] = $line;
-        }
-        $invoiceLineKeys = [];
-        foreach ($orderedLines as $lines) {
-            foreach ($lines as $line) {
-                $invoiceLineKeys[] = $line->invoice_line_id;
-            }
-        }
-        $invoiceLines = InvoiceLine::query()->whereIn('id', array_values(array_unique($invoiceLineKeys)))->get()->keyBy('id');
         /** @var array<string, Refund> $refunds */
         $refunds = [];
         foreach (Refund::query()->whereIn('reference', array_map(static fn (RefundOrder $order): string => $order->public_id, $orders))->orderBy('id')->get() as $refund) {
@@ -193,15 +181,8 @@ final readonly class RefundOrders
             if ($payer === null) {
                 throw new \LogicException('A payment\'s payer is always on file.');
             }
-            $lines = [];
-            foreach ($orderedLines[$order->id] ?? [] as $line) {
-                $invoiceLine = $invoiceLines->get($line->invoice_line_id);
-                if ($invoiceLine instanceof InvoiceLine) {
-                    $lines[] = ['lineId' => $invoiceLine->publicId(), 'amount' => $line->amount];
-                }
-            }
             $refund = $refunds[$order->public_id] ?? null;
-            $views[] = new RefundOrderView($order, $payer, $payment->publicId(), $lines, $this->stateOf($order), $refund?->publicId(), $order->ordered_by_person_id === null ? null : $admins[$order->ordered_by_person_id] ?? null, $order->confirmed_by_person_id === null ? null : $admins[$order->confirmed_by_person_id] ?? null, $order->ordered_by_integration_key_id === null ? null : $keys[$order->ordered_by_integration_key_id] ?? null, $order->confirmed_by_integration_key_id === null ? null : $keys[$order->confirmed_by_integration_key_id] ?? null, $this->stuck->refund($order));
+            $views[] = new RefundOrderView($order, $payer, $payment->publicId(), $this->stateOf($order), $refund?->publicId(), $order->ordered_by_person_id === null ? null : $admins[$order->ordered_by_person_id] ?? null, $order->confirmed_by_person_id === null ? null : $admins[$order->confirmed_by_person_id] ?? null, $order->ordered_by_integration_key_id === null ? null : $keys[$order->ordered_by_integration_key_id] ?? null, $order->confirmed_by_integration_key_id === null ? null : $keys[$order->confirmed_by_integration_key_id] ?? null, $this->stuck->refund($order));
         }
 
         return $views;

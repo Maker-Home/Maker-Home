@@ -97,11 +97,11 @@
         <div id="refundFacts" data-mh-part>
             <x-record-section id="refundSection" title="Refund" testid="sectionRefund">
                 <x-card title="Lines refunded" id="linesTitle" flush testid="refundLines" :level="3">
-                    @if ($order->lines === [])
+                    @if ($orderLines === [])
                         <x-empty testid="ofCredit">All of it is the credit the payment left. It paid no line.</x-empty>
                     @else
                         <x-table label="Lines refunded" :headings="['Line', 'Amount']">
-                            @foreach ($order->lines as $line)
+                            @foreach ($orderLines as $line)
                                 <tr data-testid="refundLine">
                                     <td>{{ $lineWords[$line->lineId] ?? 'A line the payment paid' }}</td>
                                     <td>{{ MoneyWords::money($line->amount) }}</td>

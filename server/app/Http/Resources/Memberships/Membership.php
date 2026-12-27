@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Memberships;
 
+use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\PersonRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\RenewalHoldReason;
+use App\Enums\Memberships\MembershipInclude;
 use App\Enums\Memberships\MembershipStatus;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Resources\Reference;
@@ -19,10 +21,12 @@ use App\Support\Contract\AtMost;
 use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
+use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\Contract\ShownForRecord;
 use App\Support\Contract\ShownWith;
+use App\Support\Includes\Included;
 use App\Support\Memberships\MembershipView;
 use App\Support\PublicId;
 
@@ -61,10 +65,12 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
      * @param  int  $freeMonthsLeft  How many free months it has left, worked out now: the months given and not taken back, less those its renewals have used. Each covers one renewal, which is then charged nothing (giveFreeMonths, PAY-73).
      * @param  ?MembershipPlanChange  $pendingPlanChange  The change of plan waiting to take effect: pending while its charge is under way, or scheduled for the next billing day, when it can still be removed. Null for none.
      * @param  ?list<MembershipPerson>  $people  Each other person on its plan now, beside its payer, by name: who they are, the age group they were added in and where they stand with their own sign-in. Given by the read alone, to a caller who may add people to the plan and take them off (MEM-2).
-     * @param  ?list<MembershipInvitation>  $invitations  The invitations to take a place on its plan that are pending, declined or run out, the latest sent to each address, oldest first. A pending one holds a place. Given by the read alone, to a caller who may add people to the plan (MEM-2).
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      * @param  ?MembershipRecord  $record  The membership itself, which the permission of those two is asked of; not a field of the answer.
+     * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
+     * @param  ?list<MembershipInclude>  $includable  Every include this caller may be given for this membership, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
+     * @param  ?list<MembershipInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.
      */
     public function __construct(
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public PublicId $id,
@@ -91,14 +97,43 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?MembershipPlanChange $pendingPlanChange,
         /** @var list<MembershipPerson> Each other person on its plan now, beside its payer, by name: who they are, the age group they were added in and where they stand with their own sign-in. Given by the read alone, to a caller who may add people to the plan and take them off (MEM-2). */
         #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson, Permission::MembersMembershipPersonDelete)] #[AtMost(PlanFields::MOST_PEOPLE_COVERED)] public ?array $people,
-        /** @var list<MembershipInvitation> The invitations to take a place on its plan that are pending, declined or run out, the latest sent to each address, oldest first. A pending one holds a place. Given by the read alone, to a caller who may add people to the plan (MEM-2). */
-        #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson)] public ?array $invitations,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $createdAt,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public \DateTimeInterface $updatedAt,
         private ?MembershipRecord $record = null,
         #[Visibility(VisibilityClass::Money)] public ?Money $givenBack = null,
         #[Visibility(VisibilityClass::Money)] public ?Money $heldAsCredit = null,
+        /** @var array<string, object> */
+        #[Visibility(VisibilityClass::Account)] #[IncludeDependent(MembershipInclude::class)] public ?array $included = null,
+        /** @var list<MembershipInclude> */
+        #[Visibility(VisibilityClass::Account)] #[IncludeDependent(MembershipInclude::class)] public ?array $includable = null,
+        /** @var list<MembershipInclude> */
+        #[Visibility(VisibilityClass::Account)] #[IncludeDependent(MembershipInclude::class)] public ?array $includeWaiting = null,
     ) {}
+
+    /**
+     * The membership with what its read gives beside it for the includes named.
+     *
+     * @param  Included  $included  What the reader of includes gave.
+     */
+    public function withIncluded(Included $included): self
+    {
+        return clone ($this, [
+            'included' => $included->values,
+            'includable' => self::recordIncludes($included->includable),
+            'includeWaiting' => self::recordIncludes($included->waiting),
+        ]);
+    }
+
+    /**
+     * The includes of a membership among some names, in their order.
+     *
+     * @param  list<RecordIncludeName>  $names  The names.
+     * @return list<MembershipInclude>
+     */
+    private static function recordIncludes(array $names): array
+    {
+        return array_values(array_filter($names, static fn (RecordIncludeName $name): bool => $name instanceof MembershipInclude));
+    }
 
     /**
      * The answer of a cancel while the first term waited (MEM-24): the membership as read, with what went back and
@@ -149,7 +184,6 @@ final readonly class Membership implements PersonRecordResource, ShownForRecord
             $view->freeMonthsLeft,
             $view->pendingPlanChange === null ? null : MembershipPlanChange::of($view->pendingPlanChange),
             array_map(MembershipPerson::of(...), $view->people),
-            array_map(MembershipInvitation::of(...), $view->invitations),
             $membership->created_at,
             $membership->updated_at,
             $membership,

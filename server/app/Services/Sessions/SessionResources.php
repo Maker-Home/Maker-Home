@@ -394,7 +394,6 @@ final readonly class SessionResources
                 cancellationFeePercent: $session->cancellation_fee_percent,
                 keepsMaterialsFee: $set->keepsMaterialsFee,
                 itemIds: $withItems ? $items[$session->id] ?? [] : null,
-                agreements: $agreements[$session->id] ?? [],
                 dateOfBirthAsked: $this->ageLines->asksAge($set->whoCanCome->ageLines),
                 over: $this->repository->isOver($session),
                 started: $this->repository->hasStarted($session),

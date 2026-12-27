@@ -167,7 +167,7 @@ final class ItemAnswers
     public static function charge(string $state, string $payerWord, ?string $reason = null): array
     {
         return ['id' => A::id('charge'), 'etag' => '"r2fee38783d9f256ca6563fb641a5f9c2"', 'payer' => A::personSummary($payerWord, 'Sample Member'), 'state' => $state, 'stuck' => false, 'amount' => self::money(250),
-            'description' => 'Storage bin', 'lines' => [], 'paymentMethodId' => A::id('method'), 'orderedAt' => A::MOMENT, 'settledAt' => null,
+            'description' => 'Storage bin', 'paymentMethodId' => A::id('method'), 'orderedAt' => A::MOMENT, 'settledAt' => null,
             'paymentId' => null, 'failureReason' => $reason, 'orderedByPersonId' => null, 'purchaseId' => null];
     }
 

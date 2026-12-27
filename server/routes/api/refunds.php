@@ -16,6 +16,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Refunds\ConfirmRefundOrder;
+use App\Http\Controllers\Api\Refunds\ListRefundOrderLines;
 use App\Http\Controllers\Api\Refunds\ListRefundOrders;
 use App\Http\Controllers\Api\Refunds\OrderRefund;
 use App\Http\Controllers\Api\Refunds\ReadRefundOrder;
@@ -53,6 +54,12 @@ Route::get('/refundOrders', [ListRefundOrders::class, '__invoke'])->middleware([
 ]);
 Route::get('/refundOrders/{refundOrderId}', [ReadRefundOrder::class, '__invoke'])->middleware([
     CheckPermission::byPath(alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::get('/refundOrders/{refundOrderId}/lines', [ListRefundOrderLines::class, '__invoke'])->middleware([
+    CheckPermission::byPath(resource: 'refundOrder', alsoFor: [Relationship::HouseholdAdult, Relationship::Own, Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -15,6 +15,7 @@ use App\Enums\Activity\ActivityType;
 use App\Enums\Billing\AccountInclude;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Catalogue\TaskListKey;
+use App\Enums\Ledger\PaymentInclude;
 use App\Enums\SettingGroup;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
@@ -53,8 +54,10 @@ use App\Services\Ledger\PayerLegalNames;
 use App\Services\Ledger\PayerListVisibility;
 use App\Services\Ledger\PayerVisibility;
 use App\Services\Ledger\PaymentActivitySource;
+use App\Services\Ledger\PaymentPaidLinesInclude;
 use App\Services\Ledger\PaymentPathResolver;
 use App\Services\Ledger\PaymentRecordResource;
+use App\Services\Ledger\PaymentRefundsInclude;
 use App\Services\Ledger\PaymentsAwaitingDecision;
 use App\Services\Ledger\PaymentSearchSource;
 use App\Services\Ledger\PayoutOrders;
@@ -102,6 +105,8 @@ final class LedgerServiceProvider extends ServiceProvider
         $this->app->singleton(LedgerNotices::class);
         $this->app->singleton(PayerLegalNameColumns::class);
         $this->app->singleton(AccountInvoicesInclude::class);
+        $this->app->singleton(PaymentPaidLinesInclude::class);
+        $this->app->singleton(PaymentRefundsInclude::class);
         $this->app->singleton(AccountPaymentsInclude::class);
         $this->app->singleton(CreditPayoutOrderPathResolver::class);
         $this->app->singleton(InvoicePathResolver::class);
@@ -134,6 +139,8 @@ final class LedgerServiceProvider extends ServiceProvider
         $recordNames->addThroughParent(CreditPayout::class, CreditRelease::class, CreditVoid::class, RefundCredit::class, RefundLine::class);
         $this->app->make(RecordIncludes::class)->add(AccountInclude::Invoices, fn (): RecordInclude => $this->app->make(AccountInvoicesInclude::class));
         $this->app->make(RecordIncludes::class)->add(AccountInclude::Payments, fn (): RecordInclude => $this->app->make(AccountPaymentsInclude::class));
+        $this->app->make(RecordIncludes::class)->add(PaymentInclude::PaidLines, fn (): RecordInclude => $this->app->make(PaymentPaidLinesInclude::class));
+        $this->app->make(RecordIncludes::class)->add(PaymentInclude::Refunds, fn (): RecordInclude => $this->app->make(PaymentRefundsInclude::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Invoices, fn (): SearchSource => $this->app->make(InvoiceSearchSource::class));
         $this->app->make(SearchSources::class)->add(SearchGroup::Payments, fn (): SearchSource => $this->app->make(PaymentSearchSource::class));
 

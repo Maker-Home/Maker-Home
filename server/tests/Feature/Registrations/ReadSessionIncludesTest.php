@@ -29,7 +29,7 @@ final class ReadSessionIncludesTest extends AttendanceTestCase
         $response = $this->read($session, $as, 'registrations')->assertStatus(200);
         $list = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations?returnTotalSize=true&limit=50', headers: $as)->assertStatus(200);
 
-        $this->assertSame(['registrations', 'walkInCodes', 'signatureRequests'], $response->json('includable'), 'The roster\'s parts, and not the times, which the role does not read.');
+        $this->assertSame(['registrations', 'walkInCodes', 'signatureRequests', 'agreements'], $response->json('includable'), 'The roster\'s parts, and not the times, which the role does not read; and what it asks to be signed, which is public.');
         $this->assertSame([], $response->json('includeWaiting'));
         $this->assertCount(2, (array) $response->json('included.registrations.items'));
         $this->assertSame([$list->json('items'), $list->json('nextCursor'), $list->json('totalSize')], [$response->json('included.registrations.items'), $response->json('included.registrations.nextCursor'), $response->json('included.registrations.totalSize')], 'The registrations are their list\'s first page, with its total.');
@@ -54,7 +54,7 @@ final class ReadSessionIncludesTest extends AttendanceTestCase
 
         $this->assertCount(2, (array) $taught->json('included.registrations.items'));
         foreach (['member' => $member, 'visitor' => $visitor] as $who => $response) {
-            $this->assertSame([[], [], []], [$response->json('includable'), (array) $response->json('included'), $response->json('includeWaiting')], "A {$who} is offered none.");
+            $this->assertSame([['agreements'], [], []], [$response->json('includable'), (array) $response->json('included'), $response->json('includeWaiting')], "A {$who} is offered none but what it asks to be signed, which is public.");
         }
     }
 
@@ -75,7 +75,7 @@ final class ReadSessionIncludesTest extends AttendanceTestCase
         $plain = $this->read($session, $as)->assertStatus(200);
         $response = $this->read($session, $as, $every)->assertStatus(200);
 
-        $this->assertSame([...explode(',', $every), 'checkInTablets'], $response->json('includable'), 'And the check-in tablets, which an instructor of the class points at it.');
+        $this->assertSame([...explode(',', $every), 'checkInTablets', 'agreements'], $response->json('includable'), 'And the check-in tablets, which an instructor of the class points at it, and what it asks to be signed.');
         foreach (['registrations' => 50, 'timeEntries' => 10, 'walkInCodes' => 10, 'signatureRequests' => 50] as $name => $size) {
             $list = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/'.$name.'?returnTotalSize=true&limit='.$size, headers: $as)->assertStatus(200);
             $this->assertSame([$list->json('items'), $list->json('nextCursor'), $list->json('totalSize')], [$response->json('included.'.$name.'.items'), $response->json('included.'.$name.'.nextCursor'), $response->json('included.'.$name.'.totalSize')], "The {$name} are their list's first page.");

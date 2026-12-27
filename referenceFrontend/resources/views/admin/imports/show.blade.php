@@ -8,7 +8,7 @@
     to its page, so its confirm is a page of its own; it carries the idempotency key the page drew
     ($realRunKey), so a second press is answered with the run the first started. Then why it failed, and the
     sections: the run's facts, its type and, for an incremental run, the moment it read changes since; for a
-    full run alone, its comparison with the outside system, which stacks into one block a line on a phone,
+    full run alone, its comparison with the outside system ($comparison, every page of the run's include), which stacks into one block a line on a phone,
     since an incremental run compares nothing; and the records it could not place, a page at a time, each
     settled by hand from its row as the API says it can be. A run under way shows what was read when the page
     was drawn. Undo the link and Mark as resolved act in place and redraw the records with the run's facts
@@ -92,11 +92,11 @@
 
         @if ($full)
         <x-record-section id="runComparison" :title="'Compared with '.($sourceName ?? 'the system you are importing from')" card flush testid="sectionComparison">
-            @if ($run->comparison === [])
+            @if ($comparison === [])
                 <div class="card-body"><x-empty testid="noComparison">The comparison comes when the run finishes.</x-empty></div>
             @else
                 <x-table label="The comparison" :headings="['What', $sourceName ?? 'There', 'Here', 'Difference']" data-testid="comparison">
-                    @foreach ($run->comparison as $row)
+                    @foreach ($comparison as $row)
                         <tr>
                             <td>{{ $row->measure }}</td>
                             <td>{{ $row->source }}</td>

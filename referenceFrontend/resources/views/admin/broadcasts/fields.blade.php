@@ -1,6 +1,6 @@
 {{--
     A broadcast's own fields, drawn inside a form as the sections Message and Send to (MSG-4, MSG-5). $broadcast
-    is the broadcast as read, or null for a new one; $form the form's name, which its refusal names; $lists the
+    is the broadcast as read, or null for a new one, and $broadcastLists every mailing list it goes to; $form the form's name, which its refusal names; $lists the
     mailing lists in use, each with its recipients, or null where they were not read, when the broadcast's own
     lists are drawn with no remove marks, the add control disabled and no list sent, so a save leaves them;
     $transports the chat services by name, or null where they are typed by id; $started whether the send has
@@ -24,7 +24,7 @@
         $listed[$list->id] = $list;
     }
     $chosenLists = [];
-    foreach ($broadcast?->lists ?? [] as $list) {
+    foreach ($broadcastLists ?? [] as $list) {
         $known = $listed[$list->id] ?? null;
         $fromImport = $known !== null && $known->inCharge === MailingListCharge::Source;
         $chosenLists[] = [

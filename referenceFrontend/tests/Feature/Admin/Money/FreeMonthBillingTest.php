@@ -9,6 +9,7 @@ use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\IncludedPages;
 use Tests\Support\ItemAnswers as I;
 
 /**
@@ -124,7 +125,7 @@ final class FreeMonthBillingTest extends AdminScreenTestCase
     {
         $person = '/api/v1/people/'.A::id('payer');
         $this->api->fallback('GET', $person, 200, A::person('payer', 'Sample Payer'));
-        $this->api->fallback('GET', $person.'/account', 200, ['etag' => '"r4a814ebb12548d0b152eac4981502492"', ...M::account(), 'things' => [B::billedThing()], ...$account]);
+        $this->api->fallback('GET', $person.'/account', 200, IncludedPages::fold(['etag' => '"r4a814ebb12548d0b152eac4981502492"', ...M::account(), 'things' => [B::billedThing()], ...$account], ['things']));
         $this->api->fallback('GET', '/api/v1/memberships/'.A::id('membership'), 200, ['freeMonthsLeft' => $freeMonthsLeft] + B::membership());
         foreach (B::payerLists() as $list) {
             $this->api->fallback('GET', $list, 200, A::list([]));

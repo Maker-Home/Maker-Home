@@ -66,11 +66,11 @@
         <div id="chargeFacts" data-mh-part>
             <x-record-section id="chargeSection" title="Charge" testid="sectionCharge">
                 <x-card title="What it pays" id="linesTitle" flush testid="chargeLines" :level="3">
-                    @if ($charge->lines === [])
+                    @if ($lines === [])
                         <x-empty testid="noLines">It names no line yet.</x-empty>
                     @else
                         <x-table label="What it pays" :headings="['Invoice', 'Amount']">
-                            @foreach ($charge->lines as $line)
+                            @foreach ($lines as $line)
                                 <tr data-testid="chargeLine">
                                     <td><a href="{{ route('admin.invoices.show', ['invoiceId' => $line->invoiceId]) }}">The invoice</a></td>
                                     <td>{{ MoneyWords::money($line->amount) }}</td>

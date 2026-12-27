@@ -187,10 +187,17 @@ final class SessionReviewsTest extends SessionReviewsTestCase
         $this->deliver($small);
         $this->submitReview($this->reviewOf($alone), $this->asPersonOf($alone), null, [['key' => 'overall', 'rating' => 1], ['key' => 'comments', 'words' => 'Only me']])->assertStatus(200);
 
-        $summary = $this->callOperation('GET', '/api/v1/programs/'.$this->programOf($session)->public_id.'/sessionReviewSummary', headers: $this->signedIn(person: $instructor)[1])->assertStatus(200);
+        $teacher = $this->signedIn(person: $instructor)[1];
+        $program = '/api/v1/programs/'.$this->programOf($session)->public_id;
+        $summary = $this->callOperation('GET', $program.'/sessionReviewSummary?include=sessions', headers: $teacher)->assertStatus(200);
 
         $this->assertSame([3, 4.0, 67], [$summary->json('answered'), $summary->json('figures.0.mean'), $summary->json('figures.1.yesPercent')], 'The program counts the class enough people answered, and not the small one.');
-        $this->assertSame([[false, 1, []], [true, 3, ['Comment 0', 'Comment 1', 'Comment 2']]], array_map(static fn (array $one): array => [$one['shown'], $one['answered'], $one['comments'][0]['words'] ?? []], (array) $summary->json('sessions')));
+        $classes = static fn (array $sessions): array => array_map(static fn (array $one): array => [$one['shown'], $one['answered'], $one['comments'][0]['words'] ?? []], $sessions);
+        $this->assertSame([[false, 1, []], [true, 3, ['Comment 0', 'Comment 1', 'Comment 2']]], $classes((array) $summary->json('included.sessions.items')));
+        $first = $this->callOperation('GET', $program.'/reviewedSessions?limit=1', headers: $teacher)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $next = $this->callOperation('GET', $program.'/reviewedSessions?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $teacher)->assertStatus(200);
+        $this->assertSame([[[false, 1, []]], [[true, 3, ['Comment 0', 'Comment 1', 'Comment 2']]], null], [$classes((array) $first->json('items')), $classes((array) $next->json('items')), $next->json('nextCursor')], 'The newest first, a page at a time.');
+        $this->callOperation('GET', $program.'/reviewedSessions', headers: $this->signedIn()[1])->assertStatus(403);
         $this->assertStringNotContainsString('Only me', (string) $summary->getContent());
         $this->assertStringNotContainsString($this->reviewOf($came[0])->public_id, (string) $summary->getContent(), 'No review is named.');
     }

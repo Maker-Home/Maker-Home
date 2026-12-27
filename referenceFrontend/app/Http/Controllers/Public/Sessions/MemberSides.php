@@ -25,6 +25,8 @@ use App\ApiClient\RegistrationNoShow;
 use App\ApiClient\RegistrationRestsOn;
 use App\ApiClient\RegistrationState;
 use App\ApiClient\Session;
+use App\ApiClient\SessionAsk;
+use App\ApiClient\SessionAskType;
 use App\ApiClient\SessionMissing;
 use App\ApiClient\SessionOther;
 use App\ApiClient\SessionPriceFor;
@@ -847,6 +849,6 @@ final readonly class MemberSides
      */
     private static function adultsSign(Session $session, array $others): bool
     {
-        return ($session->agreements ?? []) !== [] && array_any($others, static fn (SessionOther $other): bool => ! $other->under18);
+        return array_any($session->asks ?? [], static fn (SessionAsk $ask): bool => $ask->type === SessionAskType::Agreements) && array_any($others, static fn (SessionOther $other): bool => ! $other->under18);
     }
 }

@@ -15,8 +15,10 @@ use App\Support\Contract\Filter;
  */
 #[Describes('Only orders that stand in one of these states now, by their values with a comma between, as `awaitingConfirmation,lapsed`. Left out for every state.', field: 'state')]
 #[Describes('Only refunds stuck at their payment company, sent or pending past the setting\'s age since they were first sent, with `true`; only those not stuck with `false`. Left out for both.', field: 'stuck')]
+#[Describes('Only the orders to give back of this payment, by its id. An id that names no payment lists none.', field: 'paymentId')]
 #[Filter('state')]
 #[Filter('stuck')]
+#[Filter('paymentId')]
 final class ListRefundOrdersRequest extends ApiRequest
 {
     use PagedRequest;

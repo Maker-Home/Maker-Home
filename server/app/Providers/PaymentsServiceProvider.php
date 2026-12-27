@@ -14,6 +14,7 @@ use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Billing\AccountInclude;
 use App\Enums\Integrations\Capability;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Enums\Payments\ChargeInclude;
 use App\Enums\Payments\PaymentPluginUse;
 use App\Enums\SettingGroup;
 use App\Enums\SettingType;
@@ -29,6 +30,7 @@ use App\Services\Ledger\Ledger;
 use App\Services\Payments\AccountPaymentMethodsInclude;
 use App\Services\Payments\ChargeableLines;
 use App\Services\Payments\ChargeHolds;
+use App\Services\Payments\ChargeLinesInclude;
 use App\Services\Payments\ChargeList;
 use App\Services\Payments\ChargeMatters;
 use App\Services\Payments\ChargePathResolver;
@@ -102,6 +104,7 @@ final class PaymentsServiceProvider extends ServiceProvider
         $this->app->singleton(ChargeSettling::class);
         $this->app->singleton(PaymentsReader::class);
         $this->app->singleton(AccountPaymentMethodsInclude::class);
+        $this->app->singleton(ChargeLinesInclude::class);
         $this->app->singleton(ChargeHolds::class);
         $this->app->singleton(ChargeList::class);
         $this->app->singleton(ChargeMatters::class);
@@ -126,6 +129,7 @@ final class PaymentsServiceProvider extends ServiceProvider
         $recordNames->addNamedBy(PaymentMethod::class, $recordNames->withReference(PaymentMethod::class, static fn (PaymentMethod $method): string => ucfirst($method->type->value), ' of ', 'person_id'));
         $recordNames->addThroughParent(ChargeLine::class, MethodRemoval::class);
         $this->app->make(RecordIncludes::class)->add(AccountInclude::PaymentMethods, fn (): RecordInclude => $this->app->make(AccountPaymentMethodsInclude::class));
+        $this->app->make(RecordIncludes::class)->add(ChargeInclude::Lines, fn (): RecordInclude => $this->app->make(ChargeLinesInclude::class));
         $settings = $this->app->make(SettingDeclarations::class);
         $checks = $this->app->make(SettingChecks::class);
         foreach (PaymentsSettings::declarations() as $declaration) {

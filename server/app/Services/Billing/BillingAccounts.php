@@ -30,7 +30,6 @@ use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
-use App\Services\LegacySubscriptions\LegacySubscriptionResources;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Permissions\PersonMentions;
@@ -73,7 +72,6 @@ final readonly class BillingAccounts
      * @param  Authorizer  $permissions  Whether the caller may see the saved method.
      * @param  PersonMentions  $mentions  Whose mentions the caller is given.
      * @param  MembershipDays  $days  Today.
-     * @param  LegacySubscriptionResources  $legacySubscriptions  The subscriptions that pay or paid for its memberships.
      * @param  MembershipDueItems  $due  The memberships whose renewal is held.
      * @param  RenewalHolds  $holds  Why a membership is not renewed by itself.
      * @param  CursorPager  $pager  Pages the renewals expected.
@@ -90,7 +88,6 @@ final readonly class BillingAccounts
         private Authorizer $permissions,
         private PersonMentions $mentions,
         private MembershipDays $days,
-        private LegacySubscriptionResources $legacySubscriptions,
         private MembershipDueItems $due,
         private RenewalHolds $holds,
         private CursorPager $pager,
@@ -106,16 +103,7 @@ final readonly class BillingAccounts
     {
         $today = $this->days->today();
         $things = $this->schedule->billedThings($payer->public_id, $today);
-        $memberships = [];
-        foreach ($things as $thing) {
-            if ($thing->type === InvoiceLineType::MembershipTerm) {
-                $membership = $this->memberships->find($thing->forId);
-                if ($membership instanceof Membership) {
-                    $memberships[$thing->forId] = $membership;
-                }
-            }
-        }
-        $byInvoice = $this->byInvoice->byInvoiceOf(array_values($memberships));
+        $memberships = $this->membershipsOf($things);
         $balance = $this->ledger->balance($payer);
         $method = $this->methods->savedFor($payer);
         $hints = $method === null || $this->permissions->checkRecord($caller, [Permission::MoneyPaymentMethodView, Permission::MoneyPaymentMethodMineView], $payer) !== true
@@ -130,13 +118,51 @@ final readonly class BillingAccounts
             MoneyResource::of($balance->overdue),
             MoneyResource::of($balance->inCredit),
             $hints,
-            array_map(fn (BilledThing $thing): BillingThing => BillingThing::of(
-                $thing,
-                in_array($thing->forId, $byInvoice, true),
-                isset($memberships[$thing->forId]) && $thing->nextDueDate !== null ? $this->holds->heldFor($memberships[$thing->forId], $today) : [],
-            ), $things),
-            $this->legacySubscriptions->forMemberships(array_values(array_map(static fn (Membership $membership): int => $membership->id, $memberships))),
         );
+    }
+
+    /**
+     * Each thing billed to a payer as the list of them answers it, by what it is, as the schedule bills it today:
+     * whether it renews by invoice and why its renewal is held.
+     *
+     * @param  Person  $payer  The payer.
+     * @return list<BillingThing>
+     */
+    public function billedThings(Person $payer): array
+    {
+        $today = $this->days->today();
+        $things = $this->schedule->billedThings($payer->public_id, $today);
+        $memberships = $this->membershipsOf($things);
+        $byInvoice = $this->byInvoice->byInvoiceOf(array_values($memberships));
+        $rows = array_map(fn (BilledThing $thing): BillingThing => BillingThing::of(
+            $thing,
+            in_array($thing->forId, $byInvoice, true),
+            isset($memberships[$thing->forId]) && $thing->nextDueDate !== null ? $this->holds->heldFor($memberships[$thing->forId], $today) : [],
+        ), $things);
+        usort($rows, static fn (BillingThing $one, BillingThing $other): int => [$one->words, $one->forId] <=> [$other->words, $other->forId]);
+
+        return $rows;
+    }
+
+    /**
+     * The memberships among some billed things, by their public ids.
+     *
+     * @param  list<BilledThing>  $things  The things.
+     * @return array<string, Membership>
+     */
+    private function membershipsOf(array $things): array
+    {
+        $memberships = [];
+        foreach ($things as $thing) {
+            if ($thing->type === InvoiceLineType::MembershipTerm) {
+                $membership = $this->memberships->find($thing->forId);
+                if ($membership instanceof Membership) {
+                    $memberships[$thing->forId] = $membership;
+                }
+            }
+        }
+
+        return $memberships;
     }
 
     /**

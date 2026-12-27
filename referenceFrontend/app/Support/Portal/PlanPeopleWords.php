@@ -27,21 +27,23 @@ final class PlanPeopleWords
      * plan covers.
      *
      * @param  Membership  $membership  The membership as read, with its people.
+     * @param  list<MembershipInvitation>  $invitations  Every invitation of its plan.
      * @param  int  $covers  How many people its plan covers.
      */
-    public static function heading(Membership $membership, int $covers): string
+    public static function heading(Membership $membership, array $invitations, int $covers): string
     {
-        return 'People on this plan ('.self::taken($membership).' of '.$covers.')';
+        return 'People on this plan ('.self::taken($membership, $invitations).' of '.$covers.')';
     }
 
     /**
      * How many places are taken: the payer, each other person, and each invitation that waits.
      *
      * @param  Membership  $membership  The membership as read.
+     * @param  list<MembershipInvitation>  $invitations  Every invitation of its plan.
      */
-    public static function taken(Membership $membership): int
+    public static function taken(Membership $membership, array $invitations): int
     {
-        $waiting = array_filter($membership->invitations ?? [], static fn (MembershipInvitation $invitation): bool => $invitation->state === MembershipInvitationState::Pending);
+        $waiting = array_filter($invitations, static fn (MembershipInvitation $invitation): bool => $invitation->state === MembershipInvitationState::Pending);
 
         return 1 + count($membership->people ?? []) + count($waiting);
     }

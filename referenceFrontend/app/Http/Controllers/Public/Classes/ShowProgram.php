@@ -13,6 +13,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\Relationship;
 use App\ApiClient\SessionList;
 use App\ApiClient\SessionReviewSummary;
+use App\ApiClient\SessionReviewSummaryInclude;
 use App\Enums\ButtonVariant;
 use App\Enums\CalendarSeats;
 use App\Http\Controllers\Admin\Programs\ProgramWords;
@@ -28,7 +29,9 @@ use App\Services\SignIn\SignedInSession;
 use App\Support\Addresses\Addresses;
 use App\Support\Addresses\Description;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Api\ShownRefusal;
 use App\Support\Calendar\CalendarLines;
 use App\Support\Portal\ProgramCard;
 use App\Support\Portal\SessionRequestWords;
@@ -70,7 +73,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * day and Register drawn disabled so, in place of Details. What the last press did, or its refusal, is drawn at the
  * top of that card, and each press redraws it in place. For a person the summary of the program's reviews is given
  * to, as an instructor of it or by a role that reads every program's (readProgramReviewSummary, EVT-47), the card
- * Reviews follows; a summary refused draws nothing. Last, for both, the gallery Pictures from classes. For a
+ * Reviews follows, ten classes to a page with a pager whose cursor (`reviewsCursor`) its own list reads, the card
+ * redrawn in place; a summary refused draws nothing, and a later page refused draws its refusal in the card. Last, for both, the gallery Pictures from classes. For a
  * visitor the head carries the page's canonical address, a sentence of its description and its Open Graph tags
  * (POR-24). A program the server does not have is the not-found page; any other refusal is drawn in the server's
  * words, for a visitor with the sign-in that comes back here, for a person signed in in the member's layout.
@@ -103,6 +107,9 @@ final readonly class ShowProgram
 
     /** The part a press of the side redraws (public/assets/parts.js): the side, with what the press did or its refusal. */
     public const string SIDE = 'programAskSide';
+
+    /** The query field of the cursor of the card Reviews' classes. */
+    public const string REVIEWS_CURSOR = 'reviewsCursor';
 
     /**
      * @param  ApiPool  $pool  The request's reads sent together.
@@ -232,7 +239,14 @@ final readonly class ShowProgram
     {
         // The summary of its reviews is asked once the program says the person teaches it, or where their role reads every program's.
         $relationships = $program->yours?->instructor !== null ? [Relationship::ProgramInstructor] : [];
-        $summary = $this->access->mayCallAs('readProgramReviewSummary', $relationships) ? $this->pool->readProgramReviewSummary($program->id)->answer() : null;
+        $summary = $this->access->mayCallAs('readProgramReviewSummary', $relationships) ? $this->pool->readProgramReviewSummary($program->id, SessionReviewSummaryInclude::Sessions->value)->answer() : null;
+        // The classes are the include's first page, or the later page the pager's cursor names, read from its own list.
+        $classes = $summary instanceof SessionReviewSummary ? $summary->included?->sessions : null;
+        $cursor = FormInput::query($request, self::REVIEWS_CURSOR);
+        if ($classes !== null && $cursor !== null) {
+            $page = $this->pool->listProgramReviewedSessions($program->id, $cursor, returnTotalSize: true)->answer();
+            $classes = $page instanceof Refusal ? ShownRefusal::of($page) : $page;
+        }
         $zone = $this->organization->zone();
         $next = $program->nextSession;
         $yours = $program->yours;
@@ -244,6 +258,7 @@ final readonly class ShowProgram
             'price' => null,
             'otherPrice' => null,
             'reviews' => $summary instanceof SessionReviewSummary ? $summary : null,
+            'reviewClasses' => $classes,
             'nextSession' => $next === null ? null : [
                 'day' => $next->startsAt->setTimezone($zone)->format(ProgramCard::DAY),
                 'href' => $this->addresses->sessionNamed($next->id, $program->name, $next->startsAt),

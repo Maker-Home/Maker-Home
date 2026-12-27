@@ -18,6 +18,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\Admin\MoneyAnswers as M;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -549,12 +550,12 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
      */
     private static function startedRun(): array
     {
-        return [
+        return IncludedPages::fold([
             'id' => A::id('run'),
             'etag' => '"r96d001cfd9f70a0fe1d80f2de5da26fc"', 'pluginId' => 'sampleSource', 'dryRun' => false, 'personId' => A::id('samMember'), 'state' => 'waiting', 'startedByPersonId' => null,
             'startedAt' => null, 'finishedAt' => null, 'comparison' => [], 'unplacedCount' => 0, 'possibleDuplicateCount' => 0, 'failure' => null,
             'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0, 'refusedCount' => 0, 'settledCount' => 0, 'startedByIntegrationKey' => null, 'type' => 'full', 'changedSince' => null,
-        ];
+        ], ['comparison']);
     }
 
     /**

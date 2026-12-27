@@ -6,14 +6,13 @@ namespace App\Support\PaymentReports;
 
 use App\Enums\Integrations\PaymentDisputeState;
 use App\Http\Resources\PaymentReports\PaymentReportsDisputeEvent;
-use App\Http\Resources\PaymentReports\PaymentReportsDisputeNote;
 use App\Models\PaymentReports\Dispute;
 use App\Models\People\Person;
 use App\Support\PublicId;
 
 /**
  * A dispute as it is read (PAY-11): the dispute, its payer, its charge and payment, where it
- * stands now, every report of it and its notes.
+ * stands now and every report of it.
  */
 final readonly class DisputeView
 {
@@ -24,7 +23,6 @@ final readonly class DisputeView
      * @param  ?PublicId  $paymentId  The payment it made; null where none was recorded.
      * @param  PaymentDisputeState  $state  Where it stands now.
      * @param  list<PaymentReportsDisputeEvent>  $events  Every report of it, the oldest first.
-     * @param  list<PaymentReportsDisputeNote>  $notes  The notes, the oldest first.
      */
     public function __construct(
         public Dispute $dispute,
@@ -33,6 +31,5 @@ final readonly class DisputeView
         public ?PublicId $paymentId,
         public PaymentDisputeState $state,
         public array $events,
-        public array $notes,
     ) {}
 }

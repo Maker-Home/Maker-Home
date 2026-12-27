@@ -32,16 +32,38 @@ final class DisputeOperationsTest extends PaymentReportsTestCase
         $this->assertNotContains($decided->public_id, $openIds);
         $this->callOperation('GET', '/api/v1/disputes?undeclared=1', headers: $as)->assertStatus(400);
 
-        $this->callOperation('GET', '/api/v1/disputes/'.$open->public_id, headers: $as)->assertStatus(200)
+        $this->callOperation('GET', '/api/v1/disputes/'.$open->public_id.'?include=notes', headers: $as)->assertStatus(200)
             ->assertJsonPath('state', 'opened')->assertJsonPath('payer', ['id' => $payer->public_id, 'name' => 'Refund Payer'])
-            ->assertJsonPath('events.0.state', 'opened')->assertJsonPath('events.0.amount.amount', 1800)->assertJsonPath('notes', []);
+            ->assertJsonPath('events.0.state', 'opened')->assertJsonPath('events.0.amount.amount', 1800)->assertJsonPath('included.notes.items', []);
 
         $headers = [...$as, ...$this->key()];
         $body = ['words' => 'Sent the sign-in sheet to the payment company.'];
         $this->callOperationFromRead('POST', '/api/v1/disputes/'.$open->public_id.'/notes', $body, $headers)->assertStatus(201)
-            ->assertJsonPath('notes.0.words', $body['words'])->assertJsonPath('notes.0.writtenByPersonId', $admin->public_id);
+            ->assertJsonPath('words', $body['words'])->assertJsonPath('writtenByPersonId', $admin->public_id);
         $this->callOperationFromRead('POST', '/api/v1/disputes/'.$open->public_id.'/notes', $body, $headers)->assertStatus(201);
         $this->assertSame(1, $this->stored(DisputeNote::class)->where('dispute_id', $open->id)->count(), 'A second press writes no second note.');
+    }
+
+    public function test_the_notes_are_listed_oldest_first_a_page_at_a_time_and_refused_to_a_caller_not_shown_the_payers_admin_class(): void
+    {
+        [$dispute] = $this->dispute();
+        [, $as] = $this->disputeAdmin();
+        [, $blind] = $this->blindTo(VisibilityClass::Admin);
+        $path = '/api/v1/disputes/'.$dispute->public_id.'/notes';
+        foreach (['Called the payment company.', 'Sent the door log.'] as $words) {
+            $this->callOperationFromRead('POST', $path, ['words' => $words], [...$as, ...$this->key()])->assertStatus(201);
+        }
+
+        $first = $this->callOperation('GET', $path.'?limit=1', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $this->assertSame(['Called the payment company.'], array_column((array) $first->json('items'), 'words'));
+        $next = $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
+        $this->assertSame(['Sent the door log.'], array_column((array) $next->json('items'), 'words'), 'The oldest first.');
+        $this->assertNull($next->json('nextCursor'));
+        $read = $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id.'?include=notes', headers: $as)->assertStatus(200);
+        $this->assertSame(['Called the payment company.', 'Sent the door log.'], array_column((array) $read->json('included.notes.items'), 'words'), 'The read gives the first page.');
+
+        $this->callOperation('GET', $path, headers: $blind)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame([], $this->callOperation('GET', '/api/v1/disputes/'.$dispute->public_id.'?include=notes', headers: $blind)->json('includable') ?? [], 'Nor is the include offered.');
     }
 
     public function test_a_member_an_undeclared_field_and_a_missing_key_are_refused(): void

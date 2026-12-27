@@ -7,6 +7,7 @@ namespace Tests\Feature\Portal;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 use Tests\Support\ItemAnswers as I;
 
 /**
@@ -85,7 +86,7 @@ final class FreeMonthsBillingTest extends CheckoutTestCase
      */
     private static function thing(string $chargedOn): array
     {
-        return ['type' => 'membershipTerm', 'forId' => A::id('membershipgood'), 'words' => 'Sample plan dues', 'termStartsOn' => '2030-01-15', 'termEndsOn' => '2030-02-14', 'state' => 'Paid',
+        return ['etag' => '"rec1a639ba26c054ea08ddd8e7682058d"', 'type' => 'membershipTerm', 'forId' => A::id('membershipgood'), 'words' => 'Sample plan dues', 'termStartsOn' => '2030-01-15', 'termEndsOn' => '2030-02-14', 'state' => 'Paid',
             'paidThrough' => '2030-02-14', 'nextDueOn' => '2030-02-15', 'nextChargedOn' => $chargedOn, 'renewsByInvoice' => false, 'renewalHoldReasons' => []];
     }
 
@@ -99,8 +100,8 @@ final class FreeMonthsBillingTest extends CheckoutTestCase
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $person = '/api/v1/people/'.$this->personId;
-        $this->api->respond('GET', $person.'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => $nextCharge,
-            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => $things]);
+        $this->api->respond('GET', $person.'/account', 200, IncludedPages::fold(['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => $nextCharge,
+            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => $things], ['things', 'legacySubscriptions']));
         $this->api->respond('GET', $person.'/invoices', 200, A::list([]));
         $this->api->respond('GET', $person.'/payments', 200, A::list([]));
         $this->api->respond('GET', $person.'/paymentMethods', 200, A::list([]));

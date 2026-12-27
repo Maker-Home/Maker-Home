@@ -22,12 +22,10 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
-use App\Support\Contract\ReadAlone;
 use App\Support\Contract\References;
 use App\Support\Includes\Included;
 use App\Support\Memberships\GraceExtensionView;
 use App\Support\PublicId;
-use App\Support\Recovery\RecoveryCaseLineView;
 use App\Support\Recovery\RecoveryCaseView;
 use App\Support\Recovery\RecoveryFollowUp;
 
@@ -38,7 +36,7 @@ use App\Support\Recovery\RecoveryFollowUp;
  * banner while one is open, and the page its link opens pays the invoices it names. Every field is the
  * payer's money (PRM-15), and the payer is named whole.
  *
- * Its lines and its charges are given by its read alone. For the admins who follow it through it also
+ * Its lines and its charges are includes of its read. For the admins who follow it through it also
  * says what comes next, when its link was last opened, when the newest message about it was made, when a
  * personal contact was last logged, the hold in force, and for a case of a membership's term the last day
  * of its grace and an admin's extension of it: each is what admins record about the payer for their own
@@ -58,8 +56,6 @@ final readonly class RecoveryCaseDetail implements PersonRecordResource
      * @param  \DateTimeInterface  $openedAt  When it opened.
      * @param  string  $dueOn  The day its first line was due, in the organization's time zone, which a client counts the days overdue from.
      * @param  Money  $owed  What its lines still owe together. Derived.
-     * @param  ?list<RecoveryCaseLine>  $lines  Its lines, in the order they were added. Given by the read alone. Derived.
-     * @param  ?list<RecoveryCaseCharge>  $charges  The charge that failed and every charge since that pays its lines, the oldest first. Given by the read alone. Derived.
      * @param  ?string  $nextRetryOn  The day its next retry is due, in the organization's time zone; null where none is to come. Derived.
      * @param  bool  $held  Whether an admin's hold of its messages and retries is in force.
      * @param  ?\DateTimeInterface  $closedAt  When an admin closed it; null where none did.
@@ -85,10 +81,6 @@ final readonly class RecoveryCaseDetail implements PersonRecordResource
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $openedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $dueOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public Money $owed,
-        /** @var list<RecoveryCaseLine> */
-        #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived] public ?array $lines,
-        /** @var list<RecoveryCaseCharge> */
-        #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived] public ?array $charges,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $nextRetryOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $held,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $closedAt,
@@ -108,20 +100,18 @@ final readonly class RecoveryCaseDetail implements PersonRecordResource
     ) {}
 
     /**
-     * The answer for a case as read: whole, or as a row of a list, which leaves out what its read alone
-     * gives.
+     * The answer for a case as read, alone or as a row of a list.
      *
      * @param  RecoveryCaseView  $view  The case as it stands.
      * @param  RecoveryFollowUp  $followUp  How it is followed through.
      * @param  \Closure(Person): bool  $mentionGiven  Whether the caller is given a mention of the admin who holds it.
-     * @param  bool  $whole  Whether it is answered whole, as its read gives it.
      * @param  ?Included  $included  What the read gives beside the case for the includes named; null where the call sent no `include`.
      * @param  ?string  $graceEndsOn  For a case of a membership's term, the last day of its grace today; null otherwise.
      * @param  ?GraceExtensionView  $graceExtension  For a case of a membership's term, the extension of its grace in force today; null otherwise.
      *
      * @throws \LogicException For a thing whose id is not a public id, which a case never names.
      */
-    public static function of(RecoveryCaseView $view, RecoveryFollowUp $followUp, \Closure $mentionGiven, bool $whole, ?Included $included = null, ?string $graceEndsOn = null, ?GraceExtensionView $graceExtension = null): self
+    public static function of(RecoveryCaseView $view, RecoveryFollowUp $followUp, \Closure $mentionGiven, ?Included $included = null, ?string $graceEndsOn = null, ?GraceExtensionView $graceExtension = null): self
     {
         $case = $view->case;
         $forId = PublicId::fromText($case->for_record);
@@ -143,8 +133,6 @@ final readonly class RecoveryCaseDetail implements PersonRecordResource
             $case->opened_at,
             $view->dueOn,
             new Money($view->owed(), $view->currency),
-            $whole ? array_map(static fn (RecoveryCaseLineView $line): RecoveryCaseLine => RecoveryCaseLine::of($line, $view->currency), $view->lines) : null,
-            $whole ? array_map(RecoveryCaseCharge::of(...), $view->charges) : null,
             $view->nextRetryOn,
             $view->hold !== null,
             $view->closure?->closed_at,

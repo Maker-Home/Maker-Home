@@ -9,7 +9,6 @@ use App\Contracts\PathRecordResource;
 use App\Enums\Catalogue\Permission;
 use App\Http\Controllers\Api\MembershipInvitations\ReadMembershipInvitation;
 use App\Http\Controllers\Api\Memberships\ReadMembership;
-use App\Http\Resources\Memberships\Membership as MembershipResource;
 use App\Http\Resources\Memberships\MembershipInvitation as InvitationResource;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
@@ -28,7 +27,7 @@ use App\Support\Audit\RecordGone;
  * people and the caller's own, then the membership's row, under which every write of its invitations is
  * made. Two reads give it: its own link reads it alone ({@see ReadMembershipInvitation}), and the plan's
  * payer, or an admin acting for them, is given it among the membership's invitations
- * ({@see MembershipResource::$invitations}) while it is listed there. Both give the same fields to the tag,
+ * ({@see MembershipInvitationsInclude}) while it is listed there. Both give the same fields to the tag,
  * since what differs, the person's own membership the link names, is worked out at each read. Nothing to a
  * caller given it by neither, who so drew no version, as for one canceled, which neither gives any more.
  */
@@ -77,7 +76,7 @@ final readonly class MembershipInvitationRecordResource implements PathRecordRes
         if ($byLink) {
             return InvitationResource::of($this->invitations->view(MembershipInvitation::query()->whereKey($named->id)->firstOrFail(), true));
         }
-        foreach (MembershipResource::of($this->memberships->views([$membership])[0])->invitations ?? [] as $listed) {
+        foreach (array_map(InvitationResource::of(...), $this->memberships->views([$membership])[0]->invitations) as $listed) {
             if ($listed->id->value === $named->public_id) {
                 return $listed;
             }

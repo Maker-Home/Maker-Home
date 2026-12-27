@@ -341,8 +341,8 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $nobody = $this->people->person();
         $invited = $this->invited($nobody);
         $this->read($invited)->assertStatus(200)->assertJsonPath('ownMembership', null);
-        $this->callOperation('GET', '/api/v1/memberships/'.$invited['family']->public_id, headers: $invited['as'])->assertStatus(200)
-            ->assertJsonPath('invitations.0.id', $invited['id'])->assertJsonPath('invitations.0.ownMembership', null);
+        $this->callOperation('GET', '/api/v1/memberships/'.$invited['family']->public_id.'?include=invitations', headers: $invited['as'])->assertStatus(200)
+            ->assertJsonPath('included.invitations.items.0.id', $invited['id'])->assertJsonPath('included.invitations.items.0.ownMembership', null);
 
         $this->decline($invited, ['refundAmount' => ['amount' => 0, 'currency' => self::CURRENCY]])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['refundAmount']]]);
         $this->accept($invited, 0)->assertStatus(400)->assertJsonPath('error.fields.refundAmount', 'Nothing of yours ends as you answer, so no refund is sent.');
@@ -355,8 +355,8 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $invited = $this->invited($own['person']);
         $this->read($invited)->assertJsonPath('ownMembership.membershipId', $own['membership']->public_id);
 
-        $this->callOperation('GET', '/api/v1/memberships/'.$invited['family']->public_id, headers: $invited['as'])->assertStatus(200)
-            ->assertJsonPath('invitations.0.id', $invited['id'])->assertJsonPath('invitations.0.ownMembership', null);
+        $this->callOperation('GET', '/api/v1/memberships/'.$invited['family']->public_id.'?include=invitations', headers: $invited['as'])->assertStatus(200)
+            ->assertJsonPath('included.invitations.items.0.id', $invited['id'])->assertJsonPath('included.invitations.items.0.ownMembership', null);
     }
 
     public function test_while_its_migration_is_pending_a_person_who_pays_for_their_own_is_refused_as_before(): void

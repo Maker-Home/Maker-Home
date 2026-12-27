@@ -9,6 +9,7 @@ use App\ApiClient\SessionReviewPicture;
 use App\ApiClient\SessionReviewQuestionType;
 use App\ApiClient\SessionReviewSummary;
 use App\ApiClient\SessionReviewSummarySession;
+use App\ApiClient\SessionReviewSummarySessionList;
 use App\Support\Admin\SystemWords;
 
 /**
@@ -69,13 +70,14 @@ final class SessionReviewSummaryWords
     }
 
     /**
-     * The classes, newest first.
+     * The classes of a page, newest first: the first page the summary's read includes, or a later page of its list.
      *
+     * @param  ?SessionReviewSummarySessionList  $page  The page; null where none was given.
      * @return list<SessionReviewSummarySession>
      */
-    public static function classes(SessionReviewSummary $summary): array
+    public static function classes(?SessionReviewSummarySessionList $page): array
     {
-        $classes = $summary->sessions;
+        $classes = $page === null ? [] : $page->items;
         usort($classes, static fn (SessionReviewSummarySession $one, SessionReviewSummarySession $other): int => $other->session->startsAt <=> $one->session->startsAt);
 
         return $classes;

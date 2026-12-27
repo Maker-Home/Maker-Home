@@ -6,7 +6,6 @@ namespace App\Support\Admin;
 
 use App\ApiClient\BillingRunOutcome;
 use App\ApiClient\DiscountCode;
-use App\ApiClient\DiscountCodeWithClaims;
 use App\ApiClient\RecoveryCaseState;
 use App\ApiClient\RecoveryCause;
 use App\ApiClient\RenewalHoldReason;
@@ -181,7 +180,7 @@ final class BillingWords
      *
      * @param  string  $today  The day, `Y-m-d`.
      */
-    public static function codeStatus(DiscountCode|DiscountCodeWithClaims $code, string $today): string
+    public static function codeStatus(DiscountCode $code, string $today): string
     {
         return match (true) {
             $code->endedAt !== null => 'Ended',
@@ -205,7 +204,7 @@ final class BillingWords
     /**
      * What a discount code takes off: an amount, or a share as a percentage.
      */
-    public static function takesOff(DiscountCode|DiscountCodeWithClaims $code): string
+    public static function takesOff(DiscountCode $code): string
     {
         if ($code->amountOff !== null) {
             return MoneyWords::money($code->amountOff);

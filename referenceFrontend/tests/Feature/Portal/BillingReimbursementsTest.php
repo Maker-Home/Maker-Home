@@ -9,6 +9,7 @@ use App\Http\Middleware\RespondToModal;
 use Illuminate\Http\UploadedFile;
 use Tests\Feature\Checkout\CheckoutTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\IncludedPages;
 use Tests\Support\InPlace;
 
 /**
@@ -58,8 +59,8 @@ final class BillingReimbursementsTest extends CheckoutTestCase
     {
         $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
         $person = '/api/v1/people/'.$this->personId;
-        $this->api->respond('GET', $person.'/account', 200, ['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null,
-            'nextCharge' => null, 'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []]);
+        $this->api->respond('GET', $person.'/account', 200, IncludedPages::fold(['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null,
+            'nextCharge' => null, 'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(0), 'savedMethod' => null, 'things' => []], ['things', 'legacySubscriptions']));
         $this->api->respond('GET', $person.'/invoices', 200, A::list([]));
         $this->api->respond('GET', $person.'/payments', 200, A::list([]));
         $this->api->respond('GET', $person.'/paymentMethods', 200, A::list([]));

@@ -39,7 +39,6 @@ final readonly class Session
      * @param  bool|null  $savesMethod  Whether that purchase saves the card entered, so only a plugin that saves one is offered: false, since a seat is paid once. Given where checkoutUse is.
      * @param  list<SessionAsk>|null  $asks  What it asks of a person who comes, in the server's words.
      * @param  bool|null  $agreementsAsked  Whether it asks the agreements required for classes and events, then those the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. Its program's, always true for a session of a class; a session's program's documents are asked either way.
-     * @param  list<SessionToSign>|null  $agreements  What it asks to be signed, in order, each document once at its current version: where agreementsAsked is true and it is not held online, the agreements required for classes and events, then those its place requires; then a session's program's documents that must be signed. Empty where it asks nothing.
      * @param  bool|null  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone.
      * @param  bool|null  $over  Whether it has ended.
      * @param  bool|null  $started  Whether it has started, read at the moment of the answer: true from its start on.
@@ -124,7 +123,6 @@ final readonly class Session
         public ?bool $savesMethod,
         public ?array $asks,
         public ?bool $agreementsAsked,
-        public ?array $agreements,
         public ?bool $dateOfBirthAsked,
         public ?bool $over,
         public ?bool $started,
@@ -219,7 +217,6 @@ final readonly class Session
             savesMethod: ($data['savesMethod'] ?? null) === null ? null : Decode::asBool($data['savesMethod'] ?? null),
             asks: ($data['asks'] ?? null) === null ? null : array_map(static fn (mixed $item): SessionAsk => SessionAsk::fromArray(Decode::asObject($item)), Decode::asList($data['asks'] ?? null)),
             agreementsAsked: ($data['agreementsAsked'] ?? null) === null ? null : Decode::asBool($data['agreementsAsked'] ?? null),
-            agreements: ($data['agreements'] ?? null) === null ? null : array_map(static fn (mixed $item): SessionToSign => SessionToSign::fromArray(Decode::asObject($item)), Decode::asList($data['agreements'] ?? null)),
             dateOfBirthAsked: ($data['dateOfBirthAsked'] ?? null) === null ? null : Decode::asBool($data['dateOfBirthAsked'] ?? null),
             over: ($data['over'] ?? null) === null ? null : Decode::asBool($data['over'] ?? null),
             started: ($data['started'] ?? null) === null ? null : Decode::asBool($data['started'] ?? null),
@@ -313,7 +310,6 @@ final readonly class Session
         $fields['savesMethod'] = $this->savesMethod;
         $fields['asks'] = $this->asks === null ? null : array_map(static fn (SessionAsk $item): array => $item->toArray(), $this->asks);
         $fields['agreementsAsked'] = $this->agreementsAsked;
-        $fields['agreements'] = $this->agreements === null ? null : array_map(static fn (SessionToSign $item): array => $item->toArray(), $this->agreements);
         $fields['dateOfBirthAsked'] = $this->dateOfBirthAsked;
         $fields['over'] = $this->over;
         $fields['started'] = $this->started;
