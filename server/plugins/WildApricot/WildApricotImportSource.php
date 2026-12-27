@@ -13,7 +13,6 @@ use App\Contracts\Capabilities\PluginAction;
 use App\Contracts\Capabilities\PluginActionCall;
 use App\Contracts\Capabilities\PluginActionDone;
 use App\Contracts\Capabilities\PluginActions;
-use App\Contracts\Capabilities\PluginCell;
 use App\Contracts\Capabilities\PluginColumn;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
@@ -265,7 +264,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
         $keySaved = $this->context->settings->text('apiKey') !== null;
 
         return [
-            $this->describeFieldMap($lists),
+            $this->describeFieldMap(),
             AccountLists::describeRead($lists),
             new PluginActions(self::ACTIONS, [
                 new PluginAction(self::READ_LISTS, AccountLists::READ_LABEL, Permission::SystemPluginSettingEdit, $keySaved, $keySaved ? null : self::NO_KEY),
@@ -327,15 +326,11 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
 
     /**
      * The table of the field map: one row an entry, in the map's order, with its section, the import's field,
-     * where it reads from, how, and whether the account has what it reads, as Test checks it; no rows while
-     * the map is not set or does not read.
-     *
-     * @param  ?AccountLists  $lists  The account's lists kept; null for none.
+     * where it reads from and how; no rows while the map is not set or does not read.
      */
-    private function describeFieldMap(?AccountLists $lists): PluginTable
+    private function describeFieldMap(): PluginTable
     {
         $map = FieldMap::read($this->context->settings->text('fieldMap'));
-        $names = $lists?->listFieldNames();
         $rows = [];
         foreach ($map instanceof FieldMap ? $map->entries() : [] as [$section, $field, $source]) {
             $rows[] = AccountLists::rowOf([
@@ -343,7 +338,6 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
                 'field' => AccountLists::textOf($field),
                 'readsFrom' => AccountLists::textOf(implode(', ', $source->paths)),
                 'how' => AccountLists::textOf(self::describeSource($source)),
-                'atAccount' => self::describeStanding($section, $source, $names),
             ]);
         }
 
@@ -352,7 +346,6 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
             new PluginColumn('field', 'Field', PluginCellType::Text),
             new PluginColumn('readsFrom', 'Reads from', PluginCellType::Text),
             new PluginColumn('how', 'How', PluginCellType::Text),
-            new PluginColumn('atAccount', 'At the account', PluginCellType::Status),
         ], $rows, title: 'Field map');
     }
 
@@ -389,25 +382,6 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
         $last = array_pop($words);
 
         return $words === [] ? (string) $last : implode(', ', $words).' or '.$last;
-    }
-
-    /**
-     * Whether the account has what an entry of the field map reads: at the account where every path is, not
-     * where any is not, and not checked yet where a name is no documented property and no lists are kept.
-     *
-     * @param  string  $section  The entry's section.
-     * @param  FieldSource  $source  The entry.
-     * @param  ?list<string>  $names  The names and system codes of the account's fields kept; null for none.
-     */
-    private static function describeStanding(string $section, FieldSource $source, ?array $names): PluginCell
-    {
-        $standings = array_map(static fn (string $path): ?bool => FieldMap::isAtAccount($section, $path, $names), $source->paths);
-
-        return match (true) {
-            in_array(false, $standings, true) => PluginCell::status('Not at the account', PluginTone::Fault),
-            in_array(null, $standings, true) => PluginCell::status('Not checked yet'),
-            default => PluginCell::status('At the account', PluginTone::Good),
-        };
     }
 
     /**

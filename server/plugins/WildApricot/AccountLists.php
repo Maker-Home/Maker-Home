@@ -147,16 +147,6 @@ final readonly class AccountLists
     }
 
     /**
-     * The names and system codes of the contact fields kept, as the check of the field map's names takes them.
-     *
-     * @return list<string>
-     */
-    public function listFieldNames(): array
-    {
-        return array_map(strval(...), array_keys($this->contactFields));
-    }
-
-    /**
      * The section that says when the lists were read and how many of each the account gave.
      *
      * @param  ?self  $lists  The lists kept; null for none.
@@ -187,7 +177,7 @@ final readonly class AccountLists
         return new PluginTable('contactFields', [
             new PluginColumn('name', 'Name', PluginCellType::Text),
             new PluginColumn('systemCode', 'System code', PluginCellType::Text),
-        ], $rows, $lists !== null && count($names) < $lists->counts['contactFields'], 'Contact fields at the account');
+        ], $rows, $lists !== null && count($names) < $lists->counts['contactFields'], 'Contact fields');
     }
 
     /**
@@ -206,7 +196,7 @@ final readonly class AccountLists
             new PluginColumn('id', 'Id', PluginCellType::Text),
             new PluginColumn('name', 'Name', PluginCellType::Text),
             new PluginColumn('description', 'Description', PluginCellType::Text),
-        ], $rows, $lists !== null && count($rows) < $lists->counts['memberGroups'], 'Member groups at the account');
+        ], $rows, $lists !== null && count($rows) < $lists->counts['memberGroups'], 'Member groups');
     }
 
     /**
@@ -241,7 +231,7 @@ final readonly class AccountLists
             new PluginColumn('peopleCovered', 'People', PluginCellType::Number),
             new PluginColumn('needsApproval', 'Admin approves', PluginCellType::Boolean),
             new PluginColumn('description', 'Description', PluginCellType::Text),
-        ], $rows, $lists !== null && count($rows) < $lists->counts['membershipLevels'], 'Membership levels at the account');
+        ], $rows, $lists !== null && count($rows) < $lists->counts['membershipLevels'], 'Membership levels');
     }
 
     /**

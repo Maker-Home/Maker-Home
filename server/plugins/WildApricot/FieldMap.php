@@ -444,35 +444,6 @@ final readonly class FieldMap
     }
 
     /**
-     * Whether a path of an entry of a section reads what the account gives, as the checks of the map's
-     * names hold it: for `invoices`, `invoiceLines` and `payments`, whether its first step is a documented
-     * property of what each reads; for `people` and `memberships`, whether its first step is a documented
-     * property of a contact or the path is among the account's fields. Null where it is neither a property
-     * nor checked, since the account's fields are not given.
-     *
-     * @param  string  $section  The section's word.
-     * @param  string  $path  The path.
-     * @param  ?list<string>  $fieldNames  The names and system codes of the account's fields; null where they are not known.
-     */
-    public static function isAtAccount(string $section, string $path, ?array $fieldNames): ?bool
-    {
-        $properties = match ($section) {
-            'invoices' => self::INVOICE_PROPERTIES,
-            'invoiceLines' => self::INVOICE_LINE_PROPERTIES,
-            'payments' => self::PAYMENT_PROPERTIES,
-            default => null,
-        };
-        if ($properties !== null) {
-            return self::isRead($path, $properties, []);
-        }
-        if (self::isRead($path, self::PROPERTIES, [])) {
-            return true;
-        }
-
-        return $fieldNames === null ? null : self::isRead($path, self::PROPERTIES, $fieldNames);
-    }
-
-    /**
      * Whether a path reads a documented property, by its first step, or one of the account's fields, by its
      * name or system code.
      *
