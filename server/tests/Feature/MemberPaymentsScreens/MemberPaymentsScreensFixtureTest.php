@@ -49,8 +49,8 @@ final class MemberPaymentsScreensFixtureTest extends RecoveryTestCase
         $exchanged = $this->callOperation('POST', '/api/v1/linkSessions', ['secret' => $secret])->assertStatus(201)->assertJsonPath('type', 'payOverdue');
         $case = (string) $exchanged->json('recordId');
 
-        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case, headers: ['Authorization' => 'Bearer '.$exchanged->json('token')])->assertStatus(200)
-            ->assertJsonPath('owed.amount', 2500)->assertJsonPath('lines.0.invoiceId', $made['invoice']->public_id);
+        $this->callOperation('GET', '/api/v1/recoveryCases/'.$case.'?include=lines', headers: ['Authorization' => 'Bearer '.$exchanged->json('token')])->assertStatus(200)
+            ->assertJsonPath('owed.amount', 2500)->assertJsonPath('included.lines.items.0.invoiceId', $made['invoice']->public_id);
 
         // The case would go on sending its messages to a later test's job: it is paid, as the link's page pays it, so nothing of it is due and its token stops.
         $this->ledgerRows->pay($made['invoice']);
