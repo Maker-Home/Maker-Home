@@ -180,7 +180,14 @@ From here the scheduler backs up nightly and tests a restore on its schedule (W-
 - Logs go to the host's journal, tagged `makerhome/<container>`: `journalctl -t makerhome/makerhome-production-mh-server-1`. The level is in the line, not in the journal's priority (LOG-7).
 - Four workers run, and one `mh-long-worker` for long jobs such as imports. `docker compose up -d --scale mh-worker=<number>` changes the number; a later `up -d` without `--scale` brings back four, and `mh update` keeps the number.
 - When the host's CPUs, memory or database connections change, run step 6's script again, then `up -d`.
-- A file changed by hand in the checkout is served within a minute; a changed route or view needs step 4's cache commands. After a change under `server/vendor/`: `docker compose kill -s USR2 mh-server`. After replacing a certificate: `docker compose exec mh-web nginx -s reload`. After making the server or the frontend again by hand, restart the web server last: `docker compose restart mh-web`.
+- A file changed by hand in the checkout is served within a minute.
+  - A changed view needs step 4's `view:cache`.
+  - A changed route is built beside the routes in use and renamed over them, as `mh update` does it. `route:cache` alone removes the file first, and a job that then reads it fails. For the server, and the same two lines with `mh-frontend` and `php artisan` for the frontend:
+    ```
+    docker compose exec --user "$(id -u):$(id -g)" -e APP_ROUTES_CACHE=/var/lib/makerhome/storage/bootstrapCache/routes.php.building mh-server php server/artisan route:cache
+    docker compose exec --user "$(id -u):$(id -g)" mh-server mv -f /var/lib/makerhome/storage/bootstrapCache/routes.php.building /var/lib/makerhome/storage/bootstrapCache/routes.php
+    ```
+- After a change under `server/vendor/`: `docker compose kill -s USR2 mh-server`. After replacing a certificate: `docker compose exec mh-web nginx -s reload`. After making the server or the frontend again by hand, restart the web server last: `docker compose restart mh-web`.
 - The camera barcode reader runs on this host, installed as `referenceRTSPBarcodeReader/README.md` says, and `mh update` builds it again when its folder changes (HW-18). For a camera whose key is typed without the certificate's fingerprint, first run `sudo install -m 0644 /etc/makerhome/certificates/server.crt /usr/local/share/ca-certificates/makerhome-server.crt && sudo update-ca-certificates`.
 - Where another system still bills through the same payment company account, add the webhook address a payment plugin's page shows beside the existing one, never in its place (INT-9).
 - To move the checkout: `docker compose --profile tunnel stop`, `sudo mv` the folder, then in the new folder `docker compose up -d --force-recreate` and step 10's command. The volumes, the drive and `/etc/makerhome` stay where they are.
