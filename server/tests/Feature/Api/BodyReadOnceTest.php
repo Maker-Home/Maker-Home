@@ -22,6 +22,8 @@ use App\Services\Audit\WorkingStore;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\PublicIdGenerator;
+use App\Support\Secrets\KeyPurpose;
+use App\Support\Secrets\Keyring;
 use App\Support\SettingDeclarations;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
@@ -126,7 +128,8 @@ final class BodyReadOnceTest extends ApiTestCase
 
         $this->assertSame($first->getContent(), $repeat->getContent());
         $kept = $this->app->make(WorkingStore::class)->table(WorkingTable::IdempotencyKeys)->where('key', $key)->pluck('request_fingerprint')->all();
-        $this->assertSame([hash('sha256', "POST\n".self::PATH."\n\n".$body)], $kept, 'One answer is kept, under the digest of the method, the path, the query and the body, one to a line.');
+        $digestKey = $this->app->make(Keyring::class)->derivedKey(new KeyPurpose(KeepIdempotency::PURPOSE_NAME, 1));
+        $this->assertSame([hash_hmac('sha256', "POST\n".self::PATH."\n\n".$body, $digestKey)], $kept, 'One answer is kept, under the keyed digest of the method, the path, the query and the body, one to a line.');
         foreach (['{ "text": "Sample text", "note": "Sample note" }', '{"note":"Sample note","text":"Sample text"}', $body."\n"] as $same) {
             $this->send($same, $key)->assertStatus(409)->assertJsonPath('error.code', 'idempotencyKeyReused');
         }

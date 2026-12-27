@@ -20,7 +20,7 @@ final readonly class IdempotencyClaim
      * @param  string  $caller  Who is calling, as {@see Caller::logName()} names them.
      * @param  string  $operationId  The operation.
      * @param  string  $key  The key, as sent.
-     * @param  string  $requestFingerprint  SHA-256 of the method, path, query and body.
+     * @param  string  $requestFingerprint  The keyed hash of the method, path, query and body.
      */
     public function __construct(
         public string $caller,

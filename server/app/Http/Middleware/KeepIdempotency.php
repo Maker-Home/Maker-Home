@@ -17,6 +17,8 @@ use App\Support\Api\RefusalResponse;
 use App\Support\Api\StandardRefusals;
 use App\Support\Api\StoredResponse;
 use App\Support\PublicId;
+use App\Support\Secrets\KeyPurpose;
+use App\Support\Secrets\Keyring;
 use Closure;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Request;
@@ -49,6 +51,9 @@ final readonly class KeepIdempotency
     /** What a key is: 16 to 128 printable ASCII characters, no space among them. */
     public const string KEY_PATTERN = '^[\x21-\x7E]{16,128}$';
 
+    /** The purpose of the key a request's fingerprint is made under. */
+    public const string PURPOSE_NAME = 'idempotentRequestFingerprints';
+
     /** How long a second use of a key waits for the first to finish, in seconds. */
     private const float LOCK_WAIT_SECONDS = 10.0;
 
@@ -58,6 +63,7 @@ final readonly class KeepIdempotency
      * @param  OperationDeclarations  $operations  Names the operation.
      * @param  Authorizer  $permissions  Says what the caller may see of each person a kept answer held.
      * @param  Container  $container  Makes the rule that gave a person a kept answer named by it.
+     * @param  Keyring  $keyring  Gives the key a request's fingerprint is made under.
      */
     public function __construct(
         private IdempotencyKeyStore $store,
@@ -65,6 +71,7 @@ final readonly class KeepIdempotency
         private OperationDeclarations $operations,
         private Authorizer $permissions,
         private Container $container,
+        private Keyring $keyring,
     ) {}
 
     /**
@@ -86,7 +93,7 @@ final readonly class KeepIdempotency
             Caller::of($request)->logName(),
             (string) $this->operations->operationId($route),
             $key,
-            self::fingerprint($request),
+            $this->fingerprint($request),
         );
         if (! $this->locks->acquireForSession($claim->lockName(), self::LOCK_WAIT_SECONDS)) {
             return new RefusalResponse(StandardRefusals::idempotencyKeyInFlight());
@@ -108,13 +115,14 @@ final readonly class KeepIdempotency
     }
 
     /**
-     * What makes a repeat the same request: the SHA-256 of its method, path, query and body as sent, one
-     * to a line, in hexadecimal. The body is hashed where the request keeps it, never joined into a second
-     * copy of it.
+     * What makes a repeat the same request: the HMAC-SHA-256 of its method, path, query and body as sent,
+     * one to a line, in hexadecimal, under a key of the server's own. A body can hold a short secret, a
+     * scanned credential among them, and a fingerprint made without a key would let a reader of the table
+     * guess it. The body is hashed where the request keeps it, never joined into a second copy of it.
      */
-    private static function fingerprint(Request $request): string
+    private function fingerprint(Request $request): string
     {
-        $context = hash_init('sha256');
+        $context = hash_init('sha256', HASH_HMAC, $this->keyring->derivedKey(new KeyPurpose(self::PURPOSE_NAME, 1)));
         hash_update($context, $request->getMethod()."\n".$request->getPathInfo()."\n".$request->getQueryString()."\n");
         hash_update($context, $request->getContent());
 
