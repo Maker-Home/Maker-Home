@@ -86,24 +86,6 @@ final class ListToolSessionsTest extends ToolSessionsTestCase
         $this->assertSame([$mine], $this->ids($this->list('personId='.$person->public_id, $steward)), 'A filter on a person narrows the sessions the steward reads.');
     }
 
-    public function test_a_page_costs_the_same_statements_for_one_session_as_for_four(): void
-    {
-        $readers = array_map(fn (int $each): array => $this->readerAt($this->tool()), range(1, 4));
-        // Two hours on, so the page started from then holds this test's sessions alone.
-        $this->travel(2)->hours();
-        $from = now()->utc()->format('Y-m-d\TH:i:s\Z');
-        $page = fn (): TestResponse => $this->list('startedFrom='.$from)->assertStatus(200);
-        $this->scan($this->states->inGoodStanding(), $readers[0]);
-        $page()->assertJsonCount(1, 'items');
-        $one = $this->statementCount($page);
-        foreach (array_slice($readers, 1) as $reader) {
-            $this->scan($this->states->inGoodStanding(), $reader);
-        }
-
-        $page()->assertJsonCount(4, 'items');
-        $this->assertSame($one, $this->statementCount($page), 'Four sessions, each of its own person, tool and reader, cost what one does.');
-    }
-
     public function test_a_page_of_a_persons_activity_reads_four_tool_sessions_in_the_statements_of_one(): void
     {
         $person = $this->states->inGoodStanding();

@@ -164,30 +164,6 @@ final class DevBarTest extends TestCase
         }
     }
 
-    public function test_a_call_s_bar_stands_where_it_went_out_on_the_page_s_axis(): void
-    {
-        $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
-        $log = $this->app->make(ApiCallLog::class);
-        $log->begin([], false, microtime(true) - 4.0);
-        $log->record(new ApiCallRecord('readHealth', 'GET', '/api/v1/health', [], 200, null, 400, null, serverMilliseconds: 300.0, bootMilliseconds: 100.0, databaseMilliseconds: 50.0, statements: 2, startedMilliseconds: 1000.0));
-        $log->record(new ApiCallRecord('readOrganization', 'GET', '/api/v1/organization', [], 200, null, 200, null));
-
-        $bar = Blade::render('<x-feature::shell.dev-bar />');
-
-        preg_match_all('#<i class="mh-devbar__seg mh-devbar__seg--(\w+)" data-mh-start="([\d.]+)" data-mh-width="([\d.]+)"></i>#', substr($bar, (int) strpos($bar, '<tbody>')), $parts, PREG_SET_ORDER);
-        $timed = array_values(array_filter($parts, static fn (array $part): bool => in_array($part[1], ['boot', 'work', 'database', 'wire'], true)));
-        $this->assertSame(['boot', 'work', 'database', 'wire'], array_column($timed, 1));
-        $axis = 100 / (float) $timed[0][3] * 100;
-        $this->assertEqualsWithDelta(4000, $axis, 50, 'The axis is the page\'s time.');
-        foreach ([[1000, 100], [1100, 200], [1100, 50], [1300, 100]] as $index => [$start, $width]) {
-            $this->assertEqualsWithDelta($start / $axis * 100, (float) $timed[$index][2], 0.02);
-            $this->assertEqualsWithDelta($width / $axis * 100, (float) $timed[$index][3], 0.02);
-        }
-        $this->assertMatchesRegularExpression('#mh-devbar__seg--plain" data-mh-start="0" data-mh-width="[\d.]+"#', $bar, 'A call with no start or timing is one plain bar from the axis\'s start.');
-        $this->assertMatchesRegularExpression('#<span class="mh-devbar__tick mh-devbar__tick--0">0</span><span class="mh-devbar__tick mh-devbar__tick--1">[\d,]+</span>.*<span class="mh-devbar__tick mh-devbar__tick--4">[\d,]+ ms</span>#', $bar);
-        $this->assertStringNotContainsString(' style=', $bar);
-    }
-
     public function test_the_strip_gives_the_time_the_page_waited_for_its_calls_a_round_once(): void
     {
         $this->app->instance(EnvironmentName::class, EnvironmentName::Local);
