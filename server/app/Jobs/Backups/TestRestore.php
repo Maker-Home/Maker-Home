@@ -12,13 +12,19 @@ use App\Support\Scheduling\JobArguments;
 use App\Support\Scheduling\JobParameter;
 
 /**
- * Tests a restore of the newest good backup on a schedule (OPS-3, OPS-35): taken back from
- * the destination, restored into a scratch database, checked, and dropped. It runs every week; it takes no parameters, so a person may also schedule it. It is not
- * a queued job: the scheduler runs it in the tick. A test that fails is recorded and reported by the
- * tester itself.
+ * Tests a restore of a backup (OPS-3, OPS-35): taken back from the destination, restored into a scratch
+ * database, checked, and dropped. The nightly backup starts it for the backup it has just made
+ * ({@see RunBackup}), so each night's backup is tested as soon as it is made; it takes no parameters, so a
+ * person may also schedule it, and then it tests the newest good backup. It is not a queued job: it runs
+ * in the process that starts it. A test that fails is recorded and reported by the tester itself.
  */
 final readonly class TestRestore implements SchedulableJob
 {
+    /**
+     * @param  ?string  $backup  The name of the backup to test; the newest good one when null.
+     */
+    public function __construct(private ?string $backup = null) {}
+
     /**
      * The job's key.
      */
@@ -67,6 +73,6 @@ final readonly class TestRestore implements SchedulableJob
      */
     public function handle(RestoreTester $tester, ActorContext $actors): void
     {
-        $tester->test(null, ScheduledFor::person($actors));
+        $tester->test($this->backup, ScheduledFor::person($actors));
     }
 }

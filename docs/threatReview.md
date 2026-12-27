@@ -486,7 +486,7 @@ The public side is the public pages of the reference frontend, with its sign-in 
 |---|---|---|
 | OPS-3, OPS-34 | The database is backed up every night, and the stored files with it. A backup is encrypted before it is handed to its destination, and a folder is used only when it holds the operator's marker file | Test: `server/tests/Feature/Backups`, `server/tests/Feature/Files`, `server/plugins/FolderBackup/Tests` |
 | OPS-30 | Backups are encrypted with a key of their own, which is never the master key. Outside development the server does not start without it, or on the development key | Test: `server/tests/Unit/Backups` |
-| OPS-35 | One command restores a backup into a scratch database and checks it. The restore command refuses the live database | Test: `server/tests/Feature/Backups` |
+| OPS-35 | Each night's backup is restored into a scratch database and checked as soon as it is made, and one command does the same by hand. The restore command refuses the live database | Test: `server/tests/Feature/Backups` |
 | OPS-36 | A screen shows the last good backup and the last tested restore, and a failed or stale backup raises a fault | Test: `server/tests/Feature/Backups`, `tests/e2e/admin/backups` |
 | AUD-6 | The copy of the audit trail leaves the same way, and the restore test compares the restored trail with it | Test: `server/tests/Feature/Backups` |
 | SEC-4 | The server starts from secrets in its environment. Every other secret is stored encrypted under a key derived for its one purpose, and a secret that only needs comparing is stored hashed | Test: `server/tests/Unit/Support`, `server/tests/Feature/Settings`, `server/tests/Feature/Integrations`, `server/tests/Feature/Hooks` |

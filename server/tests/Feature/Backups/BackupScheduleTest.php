@@ -35,20 +35,17 @@ use Tests\Support\Backups\SlowBackupDestination;
 use Tests\Support\FakeActorContext;
 
 /**
- * The backups' place in the system: the nightly backup, the weekly restore test and the hourly watch on the schedule
- * (OPS-3, OPS-30, OPS-34, OPS-35, OPS-36).
+ * The backups' place in the system: the nightly backup and the hourly watch on the schedule, and the restore test
+ * each good backup starts (OPS-3, OPS-30, OPS-34, OPS-35, OPS-36).
  */
 final class BackupScheduleTest extends BackupsTestCase
 {
-    public function test_the_three_jobs_are_on_the_schedule_and_each_does_its_work_when_its_event_runs(): void
+    public function test_the_backup_and_the_watch_are_on_the_schedule_and_a_good_backup_starts_the_restore_test_of_itself(): void
     {
         $this->settings->set(BackupSettings::STALE_AFTER_HOURS, 1);
         $this->travelPastEveryRun();
-        $events = [];
-        foreach ($this->app->make(Schedule::class)->events() as $event) {
-            $events[(string) $event->description] = $event;
-        }
-        $expected = [RunBackup::key() => '0 0 * * *', TestRestore::key() => '0 6 * * 0', WatchBackups::key() => '0 * * * *'];
+        $events = $this->events();
+        $expected = [RunBackup::key() => '0 0 * * *', WatchBackups::key() => '0 * * * *'];
         foreach ($expected as $key => $expression) {
             $this->assertInstanceOf(Event::class, $events[$key] ?? null, "{$key} is on the schedule.");
             $this->assertSame($expression, $events[$key]->expression);
@@ -57,18 +54,31 @@ final class BackupScheduleTest extends BackupsTestCase
         $before = (int) DB::table('backup_runs')->max('id');
 
         $events[RunBackup::key()]->run($this->app);
-        $events[TestRestore::key()]->run($this->app);
         $this->travel(2)->hours();
         $events[WatchBackups::key()]->run($this->app);
 
-        $made = DB::table('backup_runs')->where('id', '>', $before)->orderBy('id')->get(['type', 'contents', 'outcome', 'destination'])->map(static fn (object $row): array => (array) $row)->all();
+        $made = DB::table('backup_runs')->where('id', '>', $before)->orderBy('id')->get(['type', 'contents', 'outcome', 'destination', 'name'])->map(static fn (object $row): array => (array) $row)->all();
         $this->assertSame([
             ['type' => 'backup', 'contents' => 'database', 'outcome' => 'succeeded', 'destination' => $this->destination],
             ['type' => 'backup', 'contents' => 'auditTrail', 'outcome' => 'succeeded', 'destination' => $this->destination],
             ['type' => 'backup', 'contents' => 'storedFiles', 'outcome' => 'succeeded', 'destination' => $this->destination],
             ['type' => 'restoreTest', 'contents' => 'database', 'outcome' => 'succeeded', 'destination' => $this->destination],
-        ], ApiTestCase::withoutTags($made));
+        ], array_map(static fn (array $row): array => array_diff_key($row, ['name' => true]), ApiTestCase::withoutTags($made)));
+        $this->assertIsString($made[0]['name']);
+        $this->assertSame($made[0]['name'], $made[3]['name'], 'The test is of the backup that started it.');
         $this->assertTrue($this->log->has('error', 'The last good backup is older than the setting allows'));
+    }
+
+    public function test_a_failed_backup_starts_no_restore_test(): void
+    {
+        $this->travelPastEveryRun();
+        $this->settings->set(BackupSettings::DESTINATION, 'NoSuchDestination');
+        $before = (int) DB::table('backup_runs')->max('id');
+
+        $this->events()[RunBackup::key()]->run($this->app);
+
+        $made = DB::table('backup_runs')->where('id', '>', $before)->orderBy('id')->get(['type', 'outcome'])->map(static fn (object $row): array => [$row->type, $row->outcome])->all();
+        $this->assertSame([['backup', 'failed']], $made);
     }
 
     public function test_a_persons_scheduled_backup_and_restore_test_run_and_name_that_person(): void
@@ -84,7 +94,7 @@ final class BackupScheduleTest extends BackupsTestCase
 
         $this->assertSame([0, 0], [$backupCode, $testCode], $backupPrinted.$testPrinted);
         $rows = DB::table('backup_runs')->where('for_person_id', $personId->value)->orderBy('id')->get(['type', 'outcome'])->map(static fn (object $row): array => [$row->type, $row->outcome])->all();
-        $this->assertSame([['backup', 'succeeded'], ['backup', 'succeeded'], ['backup', 'succeeded'], ['restoreTest', 'succeeded']], $rows);
+        $this->assertSame([['backup', 'succeeded'], ['backup', 'succeeded'], ['backup', 'succeeded'], ['restoreTest', 'succeeded'], ['restoreTest', 'succeeded']], $rows, 'The backup\'s own test and the scheduled one both name the person.');
     }
 
     public function test_storing_and_giving_back_are_held_to_the_backups_own_limit_and_every_other_call_to_the_ordinary_one(): void
@@ -132,6 +142,21 @@ final class BackupScheduleTest extends BackupsTestCase
         $this->assertNotSame(0, $without->exitCode());
         $this->assertStringContainsString('MH_BACKUP_KEY is not set', $without->output().$without->errorOutput());
         $this->assertSame(0, $withOwn->exitCode(), $withOwn->errorOutput());
+    }
+
+    /**
+     * The schedule's events, by the name each runs under.
+     *
+     * @return array<string, Event>
+     */
+    private function events(): array
+    {
+        $events = [];
+        foreach ($this->app->make(Schedule::class)->events() as $event) {
+            $events[(string) $event->description] = $event;
+        }
+
+        return $events;
     }
 
     /**

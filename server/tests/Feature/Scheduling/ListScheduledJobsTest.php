@@ -6,10 +6,10 @@ namespace Tests\Feature\Scheduling;
 
 use App\Enums\Catalogue\Permission;
 use App\Jobs\Accounting\PostAccountingRecords;
-use App\Jobs\Backups\TestRestore;
 use App\Jobs\BillingSwitch\SwitchReadyMemberships;
 use App\Jobs\Certifications\AnnounceCertificationMoments;
 use App\Jobs\DirectorySyncs\RunDirectorySyncs;
+use App\Jobs\Integrations\RenewPluginConnections;
 use App\Jobs\Search\CatchUpSearch;
 use App\Services\Scheduling\BuiltInSchedule;
 use App\Services\Scheduling\ScheduledJobEvents;
@@ -92,14 +92,14 @@ final class ListScheduledJobsTest extends JobsTestCase
         $byKey = array_column(array_values(array_filter($this->allItems($as), static fn (array $item): bool => $item['builtIn'] === true)), null, 'job');
 
         $this->assertSame(['frequency' => 'daily', 'time' => '09:00', 'dayOfWeek' => null, 'timeZone' => $zone], $byKey[AnnounceCertificationMoments::key()]['timing']);
-        $this->assertSame(['frequency' => 'weekly', 'time' => '06:00', 'dayOfWeek' => 0, 'timeZone' => 'UTC'], $byKey[TestRestore::key()]['timing']);
+        $this->assertSame(['frequency' => 'weekly', 'time' => '00:00', 'dayOfWeek' => 0, 'timeZone' => 'UTC'], $byKey[RenewPluginConnections::key()]['timing']);
         $this->assertSame(['frequency' => 'everyMinute', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey['jobQueue.stuckJobWatch']['timing']);
         $this->assertSame(['frequency' => 'everyFiveMinutes', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[PostAccountingRecords::key()]['timing']);
         $this->assertSame(['frequency' => 'everyTenMinutes', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[RunDirectorySyncs::key()]['timing']);
         $this->assertSame(['frequency' => 'hourly', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[CatchUpSearch::key()]['timing']);
         $this->assertSame(['frequency' => 'hourly', 'time' => ':30', 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[SwitchReadyMemberships::key()]['timing']);
         $this->assertSame(['frequency' => 'daily', 'time' => '00:00', 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey['App\Jobs\RateLimits\PurgeSecurityEvents']['timing']);
-        $this->assertNull($byKey[TestRestore::key()]['schedule']);
+        $this->assertNull($byKey[RenewPluginConnections::key()]['schedule']);
     }
 
     public function test_the_list_pages_from_the_built_in_jobs_into_the_rows(): void

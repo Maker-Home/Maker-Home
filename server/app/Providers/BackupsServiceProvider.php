@@ -41,8 +41,8 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The backups part (OPS-3, OPS-30, OPS-34 to OPS-36, AUD-6): the nightly
  * backup of the database and of the audit trail, encrypted with the backups' own key and handed to the
- * backup destination; the weekly restore test, some hours after a night's backup; and the hourly watch
- * that reports a stale backup.
+ * backup destination; the restore test of each night's backup, which the backup starts as soon as it is
+ * made; and the hourly watch that reports a stale backup.
  *
  * The keys come from `config/backups.php`, and so do the folders PostgreSQL's tools are looked for in.
  * A process does not start on backup keys that protect nothing ({@see BackupKeyRules}): outside
@@ -50,9 +50,10 @@ use Illuminate\Support\ServiceProvider;
  * master key or retired keys that are not in their form. The commands that run on a machine with no key
  * yet are the exception, as they are for the master key. A destination that writes files is told the
  * application's own folders, the checkout and Laravel's storage folder, so it can refuse one inside them.
- * The three jobs are on the schedule here, and the backup and the restore test are also jobs a person may
- * schedule; two of them never run at once because each holds the backup work's lock (`BackupWork`), which
- * ends with its process, not because the schedule keeps them apart.
+ * The backup and the watch are on the schedule here, the restore test has no time of its own, and the
+ * backup and the restore test are also jobs a person may schedule; two pieces of backup work never run at
+ * once because each holds the backup work's lock (`BackupWork`), which ends with its process, not because
+ * the schedule keeps them apart.
  */
 final class BackupsServiceProvider extends ServiceProvider
 {
@@ -101,7 +102,7 @@ final class BackupsServiceProvider extends ServiceProvider
 
     /**
      * Refuse backup keys that protect nothing, declare the settings, each whole number with a floor of 1,
-     * and put the jobs on the schedule.
+     * and put the backup and the watch on the schedule.
      *
      * @throws \RuntimeException When the backup keys are refused.
      */
@@ -141,7 +142,6 @@ final class BackupsServiceProvider extends ServiceProvider
         $jobs->register(TestRestore::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(RunBackup::class)->name(RunBackup::key())->daily();
-            $schedule->job(TestRestore::class)->name(TestRestore::key())->weeklyOn(0, '06:00');
             $schedule->job(WatchBackups::class)->name(WatchBackups::key())->hourly();
         });
     }

@@ -48,14 +48,15 @@ A frontend whose key has no mark cannot sign anyone in, and nobody can then sign
 ### W-114 The nightly backup, and testing a restore
 **Who:** the system; a system admin who has a shell on the server. **Starts when:** each night, by itself; and when a restore is to be tested.
 1. Every night a scheduled job backs up the database, encrypts the backup and sends it to the destination set in settings, a folder. The copy of the audit trail leaves the server the same way, and the stored files go with the backup (OPS-3, AUD-6).
-2. An admin screen shows the last good backup and the last tested restore.
-3. To test a restore, a system admin runs the command for it on the server: it restores a backup into a scratch database and checks it, and checks that each restored record of a file has its file (OPS-35).
-4. When a backup is needed for real, as after a lost server, a system admin restores it with the command for that, into a new and empty database and never over the live one (OPS-35).
+2. As soon as a night's backup is made, the system restores it into a scratch database and checks it (OPS-35).
+3. An admin screen shows the last good backup and the last tested restore.
+4. To test a restore by hand, a system admin runs the command for it on the server: it restores a backup into a scratch database and checks it, and checks that each restored record of a file has its file (OPS-35).
+5. When a backup is needed for real, as after a lost server, a system admin restores it with the command for that, into a new and empty database and never over the live one (OPS-35).
 
 Getting a copy off the premises is left to how that folder is set up (OPS-34). Who watches the backups and who holds the keys is the hackerspace's own procedure (OPS-30).
 
-**Ends with:** a backup in the folder every night, and a restore that is known to work.
-**Goes wrong:** a backup fails, or the last good one is older than the set time (a fault on the system faults list, W-62, OPS-36); the drive the folder is on is not mounted (the backup is refused and reported, and nothing is written to the server's own disk in its place); one stored file cannot be read (the database still gets its backup, the backup of the stored files is recorded as failed and names the files, and the newest backup that holds every file whole is never rotated out, OPS-3); the backup to be tested was made by an earlier version of the code (the test stops before it reads a row and says so, OPS-35).
+**Ends with:** a backup in the folder every night, and a restore of it that is known to work.
+**Goes wrong:** a backup fails, or the last good one is older than the set time (a fault on the system faults list, W-62, OPS-36); a restore test fails (a fault of its own, and the backup is still recorded as good, OPS-35); the drive the folder is on is not mounted (the backup is refused and reported, and nothing is written to the server's own disk in its place); one stored file cannot be read (the database still gets its backup, the backup of the stored files is recorded as failed and names the files, and the newest backup that holds every file whole is never rotated out, OPS-3); the backup to be tested was made by an earlier version of the code (the test stops before it reads a row and says so, OPS-35).
 **Needs:** OPS-3, OPS-12, OPS-14, OPS-30, OPS-31, OPS-34 to OPS-36, AUD-6, QUE-3.
 
 ### W-65 Giving a person a role

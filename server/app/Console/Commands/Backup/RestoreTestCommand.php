@@ -17,10 +17,10 @@ use Psr\Log\LoggerInterface;
  * `mh backup restore-test`: take a backup back from the destination, decrypt it, restore it into a
  * scratch database, check it there and drop it (OPS-35, OPS-30).
  *
- * It takes the newest good backup of the database, or the one named. The weekly test is the same, made by
- * the scheduler, and like it names no person (OPS-31). The keys are the server's own unless the sealed
- * copies are given, to prove them (OPS-30): typed at the
- * terminal with `--ask-keys`, or read from a file with `--keys-from`, which holds lines of the
+ * It takes the newest good backup of the database, or the one named. The test that follows each nightly
+ * backup is the same, made by the scheduler, and like it names no person (OPS-31). The keys are the
+ * server's own unless the sealed copies are given, to prove them (OPS-30): typed at the terminal with
+ * `--ask-keys`, or read from a file with `--keys-from`, which holds lines of the
  * environment's form (`MH_BACKUP_KEY=`, `MH_BACKUP_KEY_PREVIOUS=`, `MH_ENCRYPTION_KEY=`,
  * `MH_ENCRYPTION_KEY_PREVIOUS=`; blank lines and lines starting with `#` are skipped). A key left out is
  * the environment's. The detail says which keys were proven.

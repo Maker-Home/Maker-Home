@@ -165,7 +165,7 @@ On a service that is not this host, ask `https://<the server's host name>/api/v1
 
 ### 13. The first backup and the restore test
 
-From here the scheduler backs up nightly and tests a restore on its schedule (W-114).
+From here the scheduler backs up nightly and tests a restore of each backup as soon as it is made (W-114).
 
 ```
 ./mh backup run
@@ -237,7 +237,7 @@ To come forward later, put the branch back on the version left and update: `git 
 
 ## Back up and restore
 
-The scheduler backs up the database, the audit trail's copy and the stored files to the drive every night, sealed with the backup key, and tests a restore on its schedule (OPS-3, W-114). By hand:
+The scheduler backs up the database, the audit trail's copy and the stored files to the drive every night, sealed with the backup key, and tests a restore of each backup as soon as it is made (OPS-3, W-114). By hand:
 
 ```
 ./mh backup run

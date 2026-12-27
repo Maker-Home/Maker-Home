@@ -15,7 +15,9 @@ use Psr\Log\LoggerInterface;
  * `mh backup run`: make a backup now, of the database and of the audit trail, and send it to the
  * destination (OPS-3, OPS-14).
  *
- * The nightly backup is the same run, made by the scheduler, and like it names no person (OPS-31).
+ * The nightly backup is the same run, made by the scheduler, and like it names no person (OPS-31). The
+ * nightly backup then starts the restore test of what it made; this command does not, and
+ * `mh backup restore-test` tests one by hand.
  *
  *     mh backup run
  */
