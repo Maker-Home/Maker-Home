@@ -46,7 +46,7 @@
     $ownTypes = [PluginSectionType::Text, PluginSectionType::Table, PluginSectionType::Form, PluginSectionType::Actions, PluginSectionType::Facts];
     foreach ($own as $section) {
         if (! in_array($section->key, $opened, true)) {
-            $sections += ['pluginSection-'.$section->key => $section->title ?? ($section->form?->action->label ?? 'More')];
+            $sections += ['pluginSection-'.$section->key => $section->title ?? ($section->form?->action->label ?? ($section->type === PluginSectionType::Actions ? 'Actions' : 'More'))];
         }
     }
     $tone = $settings === null ? \App\Enums\Tone::Neutral : ($settings->fits ? IntegrationWords::pluginStateTone($settings->state) : \App\Enums\Tone::Danger);
