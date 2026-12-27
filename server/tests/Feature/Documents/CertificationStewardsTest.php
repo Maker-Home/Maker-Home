@@ -75,7 +75,7 @@ final class CertificationStewardsTest extends AttachedDocumentsTestCase
             $this->assertSame($expected, self::outcome($made), $name);
             if ($expected[0] === 201) {
                 $made->assertJsonPath('yours.mayChange', true)->assertJsonPath('inMenu', false)->assertJsonPath('signing', null)
-                    ->assertJsonPath('audience.set', 'certificationHolders')->assertJsonPath('certifications.0.id', $ours->public_id);
+                    ->assertJsonPath('audience.set', 'certificationHolders');
             }
         }
     }

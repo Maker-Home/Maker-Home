@@ -317,7 +317,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
     }
 
     /**
-     * The account's plugin over the recorded account, in use, declaring its own manifest's abilities.
+     * The account's plugin over the recorded account, in use, declaring its own manifest's abilities but those the stand-in's class has no code for.
      *
      * @param  int  $slowSeconds  How far the clock moves at each read in full; 0 for not at all.
      */
@@ -329,7 +329,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
             'capability' => 'importSourceInterface',
             'contractVersion' => '3',
             'class' => RecordedImportSource::class,
-            'abilities' => $manifest['abilities'],
+            'abilities' => RecordedImportSource::abilitiesOf($manifest['abilities']),
             'settings' => [],
             'leastAuthority' => null,
             'webhook' => null,

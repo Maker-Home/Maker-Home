@@ -59,7 +59,7 @@ final class SourceRollDevelopmentGuardTest extends SourceRollWritesTestCase
         $this->swap(RecordedSources::class, $this->sources);
         $manifest = json_decode((string) file_get_contents(base_path('plugins/WildApricot/manifest.json')), true, 8, JSON_THROW_ON_ERROR);
         $this->assertIsArray($manifest);
-        $this->useSource(['class' => RecordedImportSource::class, 'abilities' => $manifest['abilities'], 'devModeReadsOnly' => true]);
+        $this->useSource(['class' => RecordedImportSource::class, 'abilities' => RecordedImportSource::abilitiesOf($manifest['abilities']), 'devModeReadsOnly' => true]);
     }
 
     public function test_a_development_site_and_a_test_run_refuse_every_write_before_any_request(): void

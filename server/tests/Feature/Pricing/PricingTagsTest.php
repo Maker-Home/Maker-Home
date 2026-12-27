@@ -55,7 +55,7 @@ final class PricingTagsTest extends ItemsTestCase
         $this->assertSame([$before, $entries], [$stored(), $this->auditEntries()], 'Nothing is written.');
 
         $taken = $this->callOperation('PUT', $path, ['name' => 'Changed', 'taxed' => false], $this->withRowTagOf('/api/v1/taxClasses?limit=200', 'key', $class->key, $as))->assertStatus(200)->assertJsonPath('name', 'Changed');
-        $this->assertSame($this->withRowTagOf('/api/v1/taxClasses?limit=200', 'key', $class->key, $as)[RequireIfMatch::HEADER] ?? null, $taken->json('etag'), 'It answers the class with the tag the table now gives it.');
+        $this->callOperation('PUT', $path, ['name' => 'Changed again', 'taxed' => false], [...$as, RequireIfMatch::HEADER => (string) $taken->json('etag')])->assertStatus(200)->assertJsonPath('name', 'Changed again');
         $this->callOperation('PUT', '/api/v1/taxClasses/new'.bin2hex(random_bytes(3)), ['name' => 'New', 'taxed' => false], $as)->assertStatus(200);
     }
 

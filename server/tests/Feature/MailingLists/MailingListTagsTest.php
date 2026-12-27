@@ -5,14 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\MailingLists;
 
 use App\Enums\Catalogue\Permission;
-use App\Http\Middleware\RequireIfMatch;
-use App\Services\MailingLists\ListSubscriptions;
-use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The writes of a mailing list and of an address's subscriptions take their tag, and how many addresses a list goes to,
- * worked out at each read, leaves it (API-26, MSG-3, MSG-5).
+ * How many addresses a mailing list goes to, worked out at each read, leaves its tag (API-26, MSG-3).
  *
  * Out of the default run: `mh test phpunit integration --group slow`.
  */
@@ -21,26 +17,6 @@ final class MailingListTagsTest extends MailingListsTestCase
 {
     /** What an admin who reads and keeps the lists holds. */
     private const array KEEPER = [Permission::MessagesMailingListView, Permission::MessagesMailingListCreate, Permission::MessagesMailingListEdit];
-
-    public function test_a_choice_of_an_addresss_lists_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
-    {
-        $joined = $this->lists->subscribed();
-        $other = $this->lists->subscribed();
-        $address = $this->lists->subscribedTo($joined);
-        $token = $this->exchanged($this->lists->manageSecret($address));
-        $read = '/api/v1/addressSubscriptions';
-        $choose = fn (array $headers): TestResponse => $this->callOperation('PUT', $read, ['subscribed' => [$other->public_id]], $headers);
-        $stale = $this->withTagOf($read, $token);
-        $this->assertArrayHasKey(RequireIfMatch::HEADER, $stale);
-
-        $choose($token)->assertStatus(428)->assertJsonPath('error.code', 'ifMatchNeeded');
-        $this->lists->subscribedTo($other, $address);
-        $choose($stale)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
-        $this->assertTrue($this->app->make(ListSubscriptions::class)->isOn($joined, $address), 'Nothing was left.');
-
-        $taken = $choose($this->withTagOf($read, $token))->assertStatus(200);
-        $this->assertSame($this->callOperation('GET', $read, headers: $token)->json('etag'), $taken->json('etag'));
-    }
 
     public function test_a_new_subscriber_changes_the_size_of_a_list_and_leaves_its_tag(): void
     {

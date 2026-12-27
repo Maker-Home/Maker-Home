@@ -40,7 +40,7 @@ final class PluginTagsTest extends IntegrationsTestCase
             'listensTo' => [],
         ]));
         $saves = [
-            'details' => [$reporter, 'PATCH', '/settings', '/settings', ['settings' => ['fromName' => 'Front desk']], ['settings' => ['fromName' => 'Back desk']]],
+            'facts' => [$reporter, 'PATCH', '/settings', '/settings', ['settings' => ['fromName' => 'Front desk']], ['settings' => ['fromName' => 'Back desk']]],
             'importRuns' => [$source, 'POST', '/disable', '/enable', null, null],
         ];
 

@@ -67,10 +67,10 @@ final class BillingReadsTest extends BillingTestCase
         $this->assertCount(1, $invoiced);
         $this->assertSame([$due, true, [], 2500], [$invoiced[0]['dueOn'], $invoiced[0]['things'][0]['renewsByInvoice'], $invoiced[0]['things'][0]['renewalHoldReasons'], $invoiced[0]['listTotal']['amount']]);
 
-        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account', headers: $as)->assertStatus(200)
-            ->assertJsonPath('things.0.forId', $held->public_id)->assertJsonPath('things.0.renewalHoldReasons', ['legacySubscription']);
-        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/account', headers: $as)->assertStatus(200)
-            ->assertJsonPath('things.0.renewsByInvoice', true)->assertJsonPath('things.0.renewalHoldReasons', []);
+        $this->callOperation('GET', '/api/v1/people/'.$payer->public_id.'/account?include=things', headers: $as)->assertStatus(200)
+            ->assertJsonPath('included.things.items.0.forId', $held->public_id)->assertJsonPath('included.things.items.0.renewalHoldReasons', ['legacySubscription']);
+        $this->callOperation('GET', '/api/v1/people/'.$other->public_id.'/account?include=things', headers: $as)->assertStatus(200)
+            ->assertJsonPath('included.things.items.0.renewsByInvoice', true)->assertJsonPath('included.things.items.0.renewalHoldReasons', []);
 
         $this->onDay($heldOn);
         $this->runHour();

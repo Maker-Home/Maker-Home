@@ -115,7 +115,7 @@ final class MoneyListRowsTest extends ApiTestCase
     private static function fieldsOf(string $caller, bool $payments): array
     {
         $all = $payments
-            ? ['amount', 'awaitingDecision', 'broughtByImport', 'chargeId', 'dispute', 'etag', 'id', 'leftAsCredit', 'method', 'note', 'paidLines', 'payer', 'payerLegalName', 'purchase', 'receivedOn', 'recordedByIntegrationKey', 'recordedByPersonId', 'reference', 'refunded', 'refunds']
+            ? ['amount', 'awaitingDecision', 'broughtByImport', 'chargeId', 'dispute', 'etag', 'id', 'leftAsCredit', 'method', 'note', 'payer', 'payerLegalName', 'purchase', 'receivedOn', 'recordedByIntegrationKey', 'recordedByPersonId', 'reference', 'refunded']
             : ['broughtByImport', 'checkoutUse', 'dueOn', 'etag', 'id', 'lines', 'overdue', 'owed', 'paid', 'payer', 'payments', 'raisedAt', 'raisedByIntegrationKey', 'raisedByPersonId', 'raisedFor', 'reason', 'reassigned', 'reference', 'state', 'tax', 'total', 'type'];
         $withheld = match ($caller) {
             'admin' => [],

@@ -12,6 +12,7 @@ use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
 use App\Contracts\Capabilities\SelfTestResult;
+use App\Enums\Integrations\PluginOwnAbility;
 use App\Support\Refusal;
 
 /**
@@ -30,6 +31,18 @@ final readonly class RecordedImportSource implements ImportSourceInterface, Memb
         private PluginContext $context,
         private RecordedSources $sources,
     ) {}
+
+    /**
+     * The abilities of a manifest this stand-in may declare: all but those of a plugin's own that ask of its
+     * class an interface this one does not implement, which the registry refuses.
+     *
+     * @param  array<array-key, mixed>  $abilities  The real plugin's abilities.
+     * @return list<string>
+     */
+    public static function abilitiesOf(array $abilities): array
+    {
+        return array_values(array_filter($abilities, static fn (mixed $ability): bool => is_string($ability) && (($own = PluginOwnAbility::tryFrom($ability)) === null || is_a(self::class, $own->interface(), true))));
+    }
 
     /**
      * The real source's self test.
