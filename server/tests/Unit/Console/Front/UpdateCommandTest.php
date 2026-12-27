@@ -41,6 +41,18 @@ final class UpdateCommandTest extends TestCase
     /** The server's commands on a production host, as mh hands them to its container. */
     private const string SERVER = self::COMPOSE.' exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -e MH_OPERATOR_HOST=app1 -e MH_OPERATOR_ACCOUNT=admin as makerhome -w /opt/makerhome/server mh-server';
 
+    /** The server's other programs on a production host, which no person is named to: a capture, or a program that is not artisan. */
+    private const string SERVER_PROGRAM = self::COMPOSE.' exec -T --user 1000:1000 -e HOME=/tmp -e MH_IN_CONTAINER=1 -w /opt/makerhome/server mh-server';
+
+    /** Where each app keeps its route cache in production's containers (compose.yml). */
+    private const string ROUTES = '/var/lib/makerhome/storage/bootstrapCache/routes.php';
+
+    /** Where Laravel keeps an app's route cache where nothing names one, from the app's folder. */
+    private const string LARAVEL_ROUTES = 'bootstrap/cache/routes.php';
+
+    /** What each app is asked of where it keeps its route cache. */
+    private const string ASK_ROUTES = 'php -r echo (string) getenv("APP_ROUTES_CACHE");';
+
     /** The frontend's commands on a production host, as mh hands them to its container. */
     private const string FRONTEND = self::COMPOSE.' exec -T --user 1000:1000 -e HOME=/tmp -w /opt/makerhome/referenceFrontend mh-frontend';
 
@@ -110,6 +122,8 @@ final class UpdateCommandTest extends TestCase
         mkdir($this->checkout.'/server/database/migrations', 0700, true);
         file_put_contents($this->checkout.'/'.self::MIGRATION, "<?php\nreturn new class extends Migration { public function up(): void { Schema::table('people', function (Blueprint \$table): void {}); } };\n");
         $processes = $this->productionRun(true, true, [
+            new ProcessOutput(0, self::ROUTES."\n"),
+            new ProcessOutput(0, self::ROUTES."\n"),
             new ProcessOutput(0, "312 migrations applied, 2 pending.\n| 2030_06_01_000000_add_a_column | pending |  |\n| 2030_06_01_000001_run_a_service | pending |  |\n"),
             new ProcessOutput(0, "Jobs the workers hold:\n  Run import (long in the job queue), held for 3 minutes\nNo import run is in progress.\n"),
         ]);
@@ -134,10 +148,10 @@ final class UpdateCommandTest extends TestCase
             self::COMPOSE.' run --rm -T -w /opt/makerhome/referenceFrontend mh-composer composer install --no-dev --no-interaction --no-scripts',
             self::SERVER.' php -d memory_limit=1G artisan package:discover',
             self::FRONTEND.' php artisan package:discover',
-            self::SERVER.' php -d memory_limit=1G artisan route:cache',
+            ...self::serverRoutes(self::ROUTES),
             self::SERVER.' php -d memory_limit=1G artisan view:cache',
             self::SERVER.' php -d memory_limit=1G artisan mh:catalogues:cache',
-            self::FRONTEND.' php artisan route:cache',
+            ...self::frontendRoutes(self::ROUTES),
             self::FRONTEND.' php artisan view:cache',
             self::STATUS,
             self::RUNNING,
@@ -182,7 +196,7 @@ final class UpdateCommandTest extends TestCase
             self::COMPOSE.' run --rm -T -w /opt/makerhome/server mh-composer composer run-script pre-autoload-dump',
             self::SERVER.' php -d memory_limit=1G artisan package:discover',
             self::FRONTEND.' php artisan package:discover',
-            self::SERVER.' php -d memory_limit=1G artisan route:cache',
+            ...self::serverRoutes(self::LARAVEL_ROUTES),
             self::SERVER.' php -d memory_limit=1G artisan view:cache',
             self::SERVER.' php -d memory_limit=1G artisan mh:catalogues:cache',
             self::SERVER.' php -d memory_limit=1G artisan mh:plugins:waiting',
@@ -221,7 +235,7 @@ final class UpdateCommandTest extends TestCase
 
     public function test_a_migration_already_pending_makes_the_update_stop_the_door_and_migrate_and_what_runs_unasked_is_said(): void
     {
-        $processes = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(false), self::pending(1), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED), self::pending(1), new ProcessOutput(1, '')]);
+        $processes = new RecordingProcessRunner([], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(false), self::pending(1), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED), new ProcessOutput(0, self::ROUTES."\n"), self::pending(1), new ProcessOutput(1, '')]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), $terminal, true)->run());
@@ -325,17 +339,24 @@ final class UpdateCommandTest extends TestCase
         $this->assertStringContainsString('--stop-workers is for an update that migrates; this one stops nothing.', $terminal->output());
     }
 
-    public function test_on_a_production_host_routes_or_views_that_cannot_be_built_stop_the_update_before_the_migrations(): void
+    public function test_on_a_production_host_routes_that_cannot_be_built_or_put_in_place_stop_the_update_before_the_migrations_and_leave_the_routes_in_use(): void
     {
         // fetch, stop, pull, up, the server's install, the trim, both discoveries, then the server's routes fail.
-        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED), new ProcessOutput(0, self::ROUTES."\n")]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->update($processes, self::host([], '1000:1000'), $terminal, true)->run());
         $lines = $processes->commandLines();
-        $this->assertSame(self::SERVER.' php -d memory_limit=1G artisan route:cache', end($lines), 'Nothing after: no migration, no restart, no service started.');
+        $this->assertSame(array_slice(self::serverRoutes(self::ROUTES), 0, 2), array_slice($lines, -2), 'The routes are built beside the file in use, and nothing comes after: no rename, no migration, no restart, no service started.');
         $this->assertStringContainsString('The routes and views of server/ could not be built; the migrations were not run.', $terminal->errors());
         $this->assertStringContainsString('The door is stopped and stays stopped', $terminal->errors());
+
+        unlink($this->checkout.'/'.UpdateCommand::HISTORY_FILE);
+        // The same, but the build leaves nothing to rename, so the rename fails.
+        $unrenamed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED), new ProcessOutput(0, self::ROUTES."\n")]);
+        $this->assertSame(1, $this->update($unrenamed, self::host([], '1000:1000'), null, true)->run());
+        $unrenamedLines = $unrenamed->commandLines();
+        $this->assertSame(self::serverRoutes(self::ROUTES), array_slice($unrenamedLines, -3), 'Nothing after the failed rename.');
     }
 
     public function test_an_update_killed_before_the_backup_it_was_asked_for_is_resumed_with_the_backup_taken_and_the_connector_started_at_its_end(): void
@@ -437,7 +458,7 @@ final class UpdateCommandTest extends TestCase
     public function test_a_last_step_that_half_starts_the_services_stops_them_again_and_the_rerun_finishes_the_one_line(): void
     {
         // fetch, tunnel stop, stop, pull, up, install, trim, both discoveries, the routes, views and catalogue, migrations, the waiting plugins and stubs, the restart, the workers' restart, then the last up fails.
-        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failed, self::host([], '1000:1000'), $terminal, true)->run());
         $lines = $failed->commandLines();
@@ -518,7 +539,7 @@ final class UpdateCommandTest extends TestCase
     public function test_where_the_server_runs_on_the_host_an_unfinished_line_is_closed_as_abandoned_and_never_resumed(): void
     {
         // fetch, pull, install, the routes and views, then the catalogue fails.
-        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
+        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
         $this->assertSame(1, $this->update($failed, self::host(['pdo_pgsql']))->run());
         $this->assertSame(self::NO_BACKUP."; unfinished\n", file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'Written before the pull, and unfinished.');
 
@@ -537,7 +558,9 @@ final class UpdateCommandTest extends TestCase
             'git pull --ff-only',
             'git rev-parse HEAD',
             'composer install --no-dev --no-interaction',
+            self::ASK_ROUTES,
             'php -d memory_limit=1G artisan route:cache',
+            'mv -f '.self::LARAVEL_ROUTES.'.building '.self::LARAVEL_ROUTES,
             'php -d memory_limit=1G artisan view:cache',
             'php -d memory_limit=1G artisan mh:catalogues:cache',
             'php -d memory_limit=1G artisan mh:db:status',
@@ -572,7 +595,7 @@ final class UpdateCommandTest extends TestCase
         );
 
         // fetch, tunnel stop, stop, backup, pull, up, install, trim, both discoveries, the routes, views and catalogue, then the migrations fail.
-        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, ''), new ProcessOutput(0, self::REACHED)]);
+        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, "7t7t\n"), new ProcessOutput(0, ''), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
         $this->assertSame(1, $this->update($failed, self::host([], '1000:1000'), $terminal, true)->run(['--backup']));
         $this->assertStringContainsString('connector', $terminal->errors());
@@ -622,11 +645,11 @@ final class UpdateCommandTest extends TestCase
     public function test_a_plugin_waiting_for_an_admin_is_shown_and_does_not_fail_the_update(): void
     {
         // The fetch, the pull, the install, the routes, views and catalogue and the migrations work; the list of waiting plugins fails.
-        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('php -d memory_limit=1G artisan mh:plugins:waiting', $processes->commandLines()[16]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:plugins:waiting', $processes->commandLines()[18]);
         $this->assertStringContainsString('waiting for an admin', $terminal->errors());
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
@@ -634,11 +657,11 @@ final class UpdateCommandTest extends TestCase
     public function test_a_seam_still_at_its_default_once_the_phase_is_whole_is_shown_and_does_not_fail_the_update(): void
     {
         // The fetch, the pull, the install, the routes, views and catalogue, the migrations and the waiting plugins work; the list of waiting stubs fails.
-        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(0, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('php -d memory_limit=1G artisan mh:stubs:waiting --once-whole', $processes->commandLines()[17]);
+        $this->assertSame('php -d memory_limit=1G artisan mh:stubs:waiting --once-whole', $processes->commandLines()[19]);
         $this->assertStringContainsString('A stub or a registration is still missing', $terminal->errors());
         $this->assertStringContainsString('Update complete', $terminal->output());
     }
@@ -674,7 +697,9 @@ final class UpdateCommandTest extends TestCase
             'git pull --ff-only',
             'git rev-parse HEAD',
             'composer install --no-dev --no-interaction',
+            self::ASK_ROUTES,
             'php -d memory_limit=1G artisan route:cache',
+            'mv -f '.self::LARAVEL_ROUTES.'.building '.self::LARAVEL_ROUTES,
             'php -d memory_limit=1G artisan view:cache',
             'php -d memory_limit=1G artisan mh:catalogues:cache',
             'php -d memory_limit=1G artisan mh:db:status',
@@ -685,6 +710,7 @@ final class UpdateCommandTest extends TestCase
             'php -d memory_limit=1G artisan queue:restart',
             ...self::CHANGELOG,
         ], $processes->commandLines());
+        $this->assertSame(['APP_ROUTES_CACHE' => self::LARAVEL_ROUTES.'.building'], $processes->runs()[11]['environment'], 'Where nothing names the route cache, the routes are built beside Laravel\'s own.');
     }
 
     public function test_the_update_builds_each_go_program_the_pull_changed_into_its_bin_and_restarts_the_camera_barcode_readers_user_service(): void
@@ -780,12 +806,12 @@ final class UpdateCommandTest extends TestCase
 
     public function test_a_failure_after_the_pull_names_the_version_left(): void
     {
-        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
+        $processes = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 1], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED)]);
         $terminal = new MemoryTerminal;
 
         $this->assertSame(1, $this->update($processes, self::host(['pdo_pgsql']), $terminal)->run());
-        $this->assertSame('php -d memory_limit=1G artisan mh:db:upgrade', $processes->commandLines()[15]);
-        $this->assertCount(16, $processes->commandLines(), 'Nothing after the failed migrations.');
+        $this->assertSame('php -d memory_limit=1G artisan mh:db:upgrade', $processes->commandLines()[17]);
+        $this->assertCount(18, $processes->commandLines(), 'Nothing after the failed migrations.');
         $this->assertStringContainsString('The migrations failed', $terminal->errors());
         $this->assertStringContainsString('The version left is '.self::LEFT, $terminal->errors());
         $this->assertStringContainsString('left '.self::LEFT, (string) file_get_contents($this->checkout.'/'.UpdateCommand::HISTORY_FILE), 'The record was written before anything could fail.');
@@ -866,7 +892,7 @@ final class UpdateCommandTest extends TestCase
     private function failAfterThePullOnAProductionHost(?MemoryTerminal $terminal = null): void
     {
         // fetch, stop, pull, up, the server's install, the trim, both discoveries, the server's routes, views and catalogue, then the migrations fail.
-        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
+        $failed = new RecordingProcessRunner([0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1], [...self::onBranch(), new ProcessOutput(0, self::LEFT), self::brought(true), self::pending(), new ProcessOutput(0, ''), new ProcessOutput(0, "1a2b\n"), new ProcessOutput(0, self::REACHED)]);
         $this->assertSame(1, $this->update($failed, self::host([], '1000:1000'), $terminal, true)->run());
         $lines = $failed->commandLines();
         $this->assertSame(self::SERVER.' php -d memory_limit=1G artisan mh:db:upgrade', end($lines), 'Nothing after the failed migrations: no service is started.');
@@ -921,16 +947,17 @@ final class UpdateCommandTest extends TestCase
     }
 
     /**
-     * A light update on a production host that works, from a record with no line.
+     * A light update on a production host that works, from a record with no line, whose server keeps its
+     * routes where compose.yml names.
      *
-     * @param  list<ProcessOutput>  $after  What the captures after the pull's answer, in order.
+     * @param  list<ProcessOutput>  $after  What the captures after the server's answer of where it keeps its routes answer, in order.
      */
     private function lightRun(array $after): RecordingProcessRunner
     {
         if (is_file($this->checkout.'/'.UpdateCommand::HISTORY_FILE)) {
             unlink($this->checkout.'/'.UpdateCommand::HISTORY_FILE);
         }
-        $processes = $this->productionRun(true, false, $after);
+        $processes = $this->productionRun(true, false, [new ProcessOutput(0, self::ROUTES."\n"), ...$after]);
         $this->assertSame(0, $this->update($processes, self::host([], '1000:1000'), null, true)->run());
 
         return $processes;
@@ -964,6 +991,37 @@ final class UpdateCommandTest extends TestCase
     private function goRun(string $changed, int $go, ?int $goAtTheBuild = null): GoBuildingProcessRunner
     {
         return new GoBuildingProcessRunner(new RecordingProcessRunner([], [new ProcessOutput(0, 'production'), ...self::onBranch(), new ProcessOutput($go, ''), new ProcessOutput(0, self::LEFT."\n"), self::brought(true), self::pending(), new ProcessOutput(0, self::REACHED."\n"), new ProcessOutput(0, $changed), new ProcessOutput($goAtTheBuild ?? $go, '')]));
+    }
+
+    /**
+     * The server's routes as a production host builds them: where it keeps them is asked, they are built
+     * beside that file, and renamed over it.
+     *
+     * @param  string  $routes  Where the server answers that it keeps them.
+     * @return list<string>
+     */
+    private static function serverRoutes(string $routes): array
+    {
+        return [
+            self::SERVER_PROGRAM.' '.self::ASK_ROUTES,
+            str_replace(' -w ', " -e APP_ROUTES_CACHE={$routes}.building -w ", self::SERVER).' php -d memory_limit=1G artisan route:cache',
+            self::SERVER_PROGRAM." mv -f {$routes}.building {$routes}",
+        ];
+    }
+
+    /**
+     * The frontend's routes as a production host builds them, as the server's are.
+     *
+     * @param  string  $routes  Where the frontend answers that it keeps them.
+     * @return list<string>
+     */
+    private static function frontendRoutes(string $routes): array
+    {
+        return [
+            self::FRONTEND.' '.self::ASK_ROUTES,
+            str_replace(' -w ', " -e APP_ROUTES_CACHE={$routes}.building -w ", self::FRONTEND).' php artisan route:cache',
+            self::FRONTEND." mv -f {$routes}.building {$routes}",
+        ];
     }
 
     /**

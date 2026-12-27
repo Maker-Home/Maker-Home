@@ -15,11 +15,12 @@ use Illuminate\Filesystem\Filesystem;
  * `mh catalogues cache`: build the server's compiled catalogue, `catalogues.php` beside the route cache,
  * as `route:cache` builds the routes.
  *
- * The file is removed, then written whole under a temporary name and renamed into place. It holds the
- * answer writer's plan of every resource class's fields ({@see ResourceFieldCatalogue}), code metadata
- * only, exported as a PHP array that the code cache keeps. Only production reads the file. In development
- * and in a test run the catalogue is read from the code as it is, so there the command writes nothing and
- * says so.
+ * The file is written whole under a temporary name and renamed over the one in use, so a process that
+ * reads it finds the one before or the new one, never none. It holds the answer writer's plan of every
+ * resource class's fields ({@see ResourceFieldCatalogue}), read from the code and never from the file,
+ * code metadata only, exported as a PHP array that the code cache keeps. Only production reads the file.
+ * In development and in a test run the catalogue is read from the code as it is, so there the command
+ * writes nothing and says so.
  *
  *     mh catalogues cache
  */
@@ -38,7 +39,6 @@ final class CacheCommand extends Command
             return self::SUCCESS;
         }
         $file = ResourceFieldCatalogue::fileOf($this->laravel);
-        $files->delete($file);
         $catalogues = [ResourceFieldCatalogue::KEY => $catalogue->compute(ResourceFieldCatalogue::resourceClasses())];
         $files->replace($file, "<?php\n\n// Built by mh catalogues cache from the code; mh catalogues clear removes it.\n\nreturn ".var_export($catalogues, true).";\n");
         $this->line('The compiled catalogue is built.');

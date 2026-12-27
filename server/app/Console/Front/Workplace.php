@@ -318,11 +318,12 @@ final readonly class Workplace
      * Run an artisan command on the person's terminal.
      *
      * @param  list<string>  $arguments  The command's name and its arguments.
+     * @param  array<string, string>  $environment  Variables to set for it, beside who runs it.
      * @return int Its exit code.
      */
-    public function artisan(array $arguments): int
+    public function artisan(array $arguments, array $environment = []): int
     {
-        return $this->run(['php', '-d', self::ARTISAN_MEMORY, 'artisan', ...$arguments], 'server', $this->operator());
+        return $this->run(['php', '-d', self::ARTISAN_MEMORY, 'artisan', ...$arguments], 'server', [...$this->operator(), ...$environment]);
     }
 
     /**

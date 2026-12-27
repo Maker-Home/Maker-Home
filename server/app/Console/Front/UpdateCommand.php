@@ -82,7 +82,9 @@ use Psr\Clock\ClockInterface;
  * of Amazon's kit run by name; then each running app finds its packages again (`artisan
  * package:discover`, since each keeps its own manifest). Then, in production wherever it runs, each
  * app's routes and compiled views are built (`route:cache`, `view:cache`), before the migrations, with
- * the server's compiled catalogue beside its routes; never its configuration ({@see CACHES}). Once the
+ * the server's compiled catalogue beside its routes; never its configuration ({@see CACHES}). The
+ * route cache and the catalogue are each replaced whole by one rename, so no running process, the
+ * scheduler's each minute among them, finds either missing ({@see buildRoutes()}). Once the
  * new code serves, and before every service is brought up, the frontend's changelog is written from git
  * on the host, with the notes of the remote the pull reads fetched first; a failure of either is said
  * and fails nothing ({@see writeChangelog()}).
@@ -192,16 +194,25 @@ final readonly class UpdateCommand
     private const array DEVELOPMENT_WORKERS = ['mh-worker', 'mh-long-worker'];
 
     /**
-     * The caches production builds for each app, by folder, once its packages are found: the routes and
-     * the compiled views, and the server's compiled catalogue of its answers' fields, built from its code
-     * as the routes are (`mh catalogues cache`). The configuration is never cached, since `env()` then
-     * answers null and a restart would not take a changed environment, and the sessions are not, since
-     * discovery is off.
+     * The caches production builds for each app, by folder, once its packages are found and its routes
+     * are built ({@see buildRoutes()}): the compiled views, and the server's compiled catalogue of its
+     * answers' fields, built from its code as the routes are (`mh catalogues cache`). The configuration is
+     * never cached, since `env()` then answers null and a restart would not take a changed environment,
+     * and the sessions are not, since discovery is off.
      */
     private const array CACHES = [
-        'server' => ['route:cache', 'view:cache', 'mh:catalogues:cache'],
-        Workplace::FRONTEND_FOLDER => ['route:cache', 'view:cache'],
+        'server' => ['view:cache', 'mh:catalogues:cache'],
+        Workplace::FRONTEND_FOLDER => ['view:cache'],
     ];
+
+    /** The PHP that says where an app keeps its route cache: compose.yml's `APP_ROUTES_CACHE`, read where the app runs. */
+    private const string ASK_ROUTES_CACHE = 'echo (string) getenv("APP_ROUTES_CACHE");';
+
+    /** Laravel's own route cache where `APP_ROUTES_CACHE` is unset, from the app's folder. */
+    private const string LARAVEL_ROUTES_CACHE = 'bootstrap/cache/routes.php';
+
+    /** What names the route cache being built, beside the one in use. */
+    private const string BUILDING = '.building';
 
     /** The worker service run several times, whose number of containers is kept through an update. */
     private const string WORKER_SERVICE = 'mh-worker';
@@ -950,8 +961,8 @@ final readonly class UpdateCommand
 
     /**
      * Build the routes and the compiled views of each app, and the server's compiled catalogue, where its
-     * PHP runs, once its packages are installed and found ({@see CACHES}). Each is written into that app's own storage
-     * (`APP_ROUTES_CACHE` in compose.yml), never into the checkout.
+     * PHP runs, once its packages are installed and found ({@see buildRoutes()}, {@see CACHES}). Each is
+     * written into that app's own storage (`APP_ROUTES_CACHE` in compose.yml), never into the checkout.
      *
      * @return ?string The folder of the app whose cache could not be built; null when every one was.
      */
@@ -959,6 +970,9 @@ final readonly class UpdateCommand
     {
         foreach ($this->projects() as $project) {
             $this->terminal->line("Building the routes and views of {$project}/.");
+            if (! $this->buildRoutes($project)) {
+                return $project;
+            }
             foreach (self::CACHES[$project] as $cache) {
                 $built = $project === 'server'
                     ? $this->workplace->artisan([$cache])
@@ -970,6 +984,36 @@ final readonly class UpdateCommand
         }
 
         return null;
+    }
+
+    /**
+     * Build an app's routes beside its route cache and rename them over it, where its PHP runs and as the
+     * account that runs it, so a process of the app that finds the cache in use always finds it whole.
+     * `route:cache` removes the file it writes before it builds, so it is pointed at a file of its own
+     * (`APP_ROUTES_CACHE` with {@see BUILDING} added) in the same folder, which makes the rename one swap.
+     * A build that fails is not renamed, and one that writes nothing, as `route:cache` does for an app
+     * with no routes, leaves nothing to rename, so the rename fails: either way the cache in use stays as
+     * it was.
+     *
+     * @param  string  $project  The app's folder.
+     * @return bool Whether the routes were built and put in place.
+     */
+    private function buildRoutes(string $project): bool
+    {
+        $asked = $this->workplace->capture(['php', '-r', self::ASK_ROUTES_CACHE], $project);
+        if ($asked->exitCode !== 0) {
+            return false;
+        }
+        $routes = trim($asked->output);
+        if ($routes === '') {
+            $routes = self::LARAVEL_ROUTES_CACHE;
+        }
+        $building = ['APP_ROUTES_CACHE' => $routes.self::BUILDING];
+        $built = $project === 'server'
+            ? $this->workplace->artisan(['route:cache'], $building)
+            : $this->workplace->run(['php', 'artisan', 'route:cache'], $project, $building);
+
+        return $built === 0 && $this->workplace->run(['mv', '-f', $routes.self::BUILDING, $routes], $project) === 0;
     }
 
     /**
