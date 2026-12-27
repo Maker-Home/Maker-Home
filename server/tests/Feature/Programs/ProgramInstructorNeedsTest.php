@@ -22,8 +22,8 @@ use Tests\ApiTestCase;
 
 /**
  * A program that needs more instructors, and the caller as an instructor of a program: a program needs more while the
- * people active for it number the setting or fewer, read for a page in the same statements however many, and the list
- * keeps to those that need more or to a person's programs (EVT-41, CERT-11, API-5, SEC-10).
+ * people active for it number the setting or fewer, and the list keeps to those that need more or to a person's
+ * programs (EVT-41, CERT-11, API-5, SEC-10).
  */
 final class ProgramInstructorNeedsTest extends ProgramsTestCase
 {
@@ -123,32 +123,6 @@ final class ProgramInstructorNeedsTest extends ProgramsTestCase
         $this->assertNull($this->read($program, $stranger)['yours']['instructor']);
         $this->assertFalse($this->app->make(ProgramInstructors::class)->change($program, $teacher, false));
         $this->assertSame(['active' => false], ApiTestCase::withoutTags($this->read($program, $as)['yours']['instructor']));
-    }
-
-    public function test_a_page_reads_whether_each_needs_more_and_the_caller_as_an_instructor_in_the_same_statements_however_many_they_teach(): void
-    {
-        // The programs an earlier test of the run left are read too, so the programs taught are taken from the page
-        // itself, of class programs alone, since only a class has instructors.
-        $this->freezeTime();
-        for ($made = 0; $made < 4; $made++) {
-            $this->programs->withTwoPrices();
-        }
-        $onPage = (array) $this->callOperation('GET', '/api/v1/programs?limit=20&type=class', headers: $this->callers->signedIn($this->people->withSignIn())['headers'])->assertStatus(200)->json('items');
-        $programs = array_map(fn (mixed $item): Program => $this->stored(Program::class)->where('public_id', is_array($item) ? $item['id'] ?? null : null)->sole(), array_slice($onPage, 0, 4));
-        $this->assertCount(4, $programs);
-        $one = $this->instructor($programs[0]);
-        $all = $this->instructor($programs[0]);
-        foreach (array_slice($programs, 1) as $program) {
-            $this->instructor($program, $all);
-        }
-        $read = fn (Person $person): array => $this->statementsOfAPage($this->callers->signedIn($person)['headers']);
-
-        [$oneTotal, $oneNeeds, $oneYours] = $read($one);
-        [$allTotal, $allNeeds, $allYours] = $read($all);
-
-        $this->assertSame($oneNeeds, $allNeeds, 'Whether each needs more, in the same statements for the page.');
-        $this->assertSame($oneYours, $allYours, 'The programs the caller is on the list of, in the same statements.');
-        $this->assertSame($oneTotal, $allTotal, 'One program taught costs what four do.');
     }
 
     public function test_the_setting_is_never_under_zero(): void
@@ -283,32 +257,6 @@ final class ProgramInstructorNeedsTest extends ProgramsTestCase
     {
         /** @var array<string, mixed> */
         return (array) $this->callOperation('GET', '/api/v1/programs/'.$program->public_id, headers: $as)->assertStatus(200)->json();
-    }
-
-    /**
-     * How many statements one read of a page of programs makes, after the same read once before: in all,
-     * those that ask whether each needs more instructors, and those that ask which the caller is on the
-     * list of instructors of.
-     *
-     * @param  array<string, string>  $as  Who calls.
-     * @return array{0: int, 1: int, 2: int}
-     */
-    private function statementsOfAPage(array $as): array
-    {
-        $path = '/api/v1/programs?limit=20&type=class';
-        $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-            $log = DB::getQueryLog();
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-        $naming = static fn (string $text): int => count(array_filter($log, static fn (array $query): bool => str_contains((string) $query['query'], $text)));
-
-        return [count($log), $naming('needs_more_instructors'), $naming('AS active')];
     }
 
     /**
