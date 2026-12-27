@@ -54,7 +54,7 @@ final class ProgramAgreementPurchaseTest extends SessionPurchasesTestCase
         $secret = (string) $started->json('secret');
         foreach ((array) $started->json('purchase.agreements') as $one) {
             $this->assertIsArray($one);
-            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $one['documentId'], 'versionNumber' => $one['versionNumber'], 'nameAsSigned' => $body['name'], 'attendee' => $one['attendee']], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])->assertStatus(200);
+            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/signAgreement', ['secret' => $secret, 'documentId' => $one['documentId'], 'versionNumber' => $one['versionNumber'], 'nameAsSigned' => $body['name'], 'attendee' => $one['attendee']], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])->assertStatus(200);
         }
 
         $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/complete', ['secret' => $secret], ['Idempotency-Key' => 'complete-'.self::idempotencyKey()])->assertStatus(200)->assertJsonPath('state', 'completed');
@@ -93,7 +93,7 @@ final class ProgramAgreementPurchaseTest extends SessionPurchasesTestCase
         $keptSecret = (string) $kept->json('secret');
         foreach ((array) $kept->json('purchase.agreements') as $one) {
             $this->assertIsArray($one);
-            $this->callOperation('POST', '/api/v1/purchases/'.$keptId.'/agreementSignatures', ['secret' => $keptSecret, 'documentId' => $one['documentId'], 'versionNumber' => $one['versionNumber'], 'nameAsSigned' => $keptBody['name'], 'attendee' => $one['attendee']], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])->assertStatus(200);
+            $this->callOperation('POST', '/api/v1/purchases/'.$keptId.'/signAgreement', ['secret' => $keptSecret, 'documentId' => $one['documentId'], 'versionNumber' => $one['versionNumber'], 'nameAsSigned' => $keptBody['name'], 'attendee' => $one['attendee']], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])->assertStatus(200);
         }
         $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($shopRules, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
         $documentsOf = static fn (TestResponse $started): array => array_column((array) $started->json('purchase.agreements'), 'documentId');

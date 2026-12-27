@@ -168,7 +168,7 @@ final class NonmemberPurchaseTest extends SessionPurchasesTestCase
         $secret = (string) $started->json('secret');
         $version = (int) $started->json('purchase.agreements.0.versionNumber');
         foreach ([0, 1] as $attendee) {
-            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])
+            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/signAgreement', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])
                 ->assertStatus(200)->assertJsonPath('agreements.'.$attendee.'.signed', true);
         }
 

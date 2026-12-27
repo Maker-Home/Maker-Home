@@ -9,7 +9,7 @@ use App\Support\Api\ResponseWriter;
 
 /**
  * A field that only a caller who holds a permission is given (API-25;
- * docs/codingStandards.md, Declaring an operation): `#[ShownWith(Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate)]
+ * docs/codingStandards.md, Declaring an operation): `#[ShownWith(Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson)]
  * public ?array $people`. Where it names several, a caller who holds any one of them is given it. Where
  * the resource names a record ({@see ShownForRecord}), the permission is asked of that record; where it
  * names none, the caller must hold the permission for every record. The answer writer

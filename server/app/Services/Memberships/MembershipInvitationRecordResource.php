@@ -96,6 +96,6 @@ final readonly class MembershipInvitationRecordResource implements PathRecordRes
     {
         return ! $caller->isNobody()
             && $this->reads->isGrantedFor($caller, ReadMembership::class, $membership)
-            && $this->permissions->checkRecord($caller, [Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate], $membership) === true;
+            && $this->permissions->checkRecord($caller, [Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson], $membership) === true;
     }
 }

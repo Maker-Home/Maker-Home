@@ -698,6 +698,9 @@ enum Permission: string
     /** End the link session. */
     case MembersLinkSessionMineDelete = 'members.linkSession.mine.delete';
 
+    /** Add a person to a plan. */
+    case MembersMembershipAddPerson = 'members.membership.addPerson';
+
     /** Cancel a membership. */
     case MembersMembershipCancel = 'members.membership.cancel';
 
@@ -706,6 +709,9 @@ enum Permission: string
 
     /** End a membership early. */
     case MembersMembershipEnd = 'members.membership.end';
+
+    /** Add a person to a plan. */
+    case MembersMembershipMineAddPerson = 'members.membership.mine.addPerson';
 
     /** Cancel a membership. */
     case MembersMembershipMineCancel = 'members.membership.mine.cancel';
@@ -737,14 +743,8 @@ enum Permission: string
     /** View an invitation to a plan. */
     case MembersMembershipInvitationMineView = 'members.membershipInvitation.mine.view';
 
-    /** Add a person to a plan. */
-    case MembersMembershipPersonCreate = 'members.membershipPerson.create';
-
     /** Take a person off a plan. */
     case MembersMembershipPersonDelete = 'members.membershipPerson.delete';
-
-    /** Add a person to a plan. */
-    case MembersMembershipPersonMineCreate = 'members.membershipPerson.mine.create';
 
     /** Take a person off a plan. */
     case MembersMembershipPersonMineDelete = 'members.membershipPerson.mine.delete';
@@ -1859,6 +1859,7 @@ enum Permission: string
             self::MembersItemWaitlistEntryMineView => ['householdAdult', 'own', 'payer'],
             self::MembersJoiningMineCreate => ['own', 'scopeSubject'],
             self::MembersLinkSessionMineDelete => ['scopeSubject'],
+            self::MembersMembershipMineAddPerson => ['payer'],
             self::MembersMembershipMineCancel => ['own', 'payer'],
             self::MembersMembershipMineReactivate => ['own', 'payer'],
             self::MembersMembershipMineView => ['householdAdult', 'own', 'payer'],
@@ -1866,7 +1867,6 @@ enum Permission: string
             self::MembersMembershipInvitationMineDecline => ['scopeSubject'],
             self::MembersMembershipInvitationMineDelete => ['payer'],
             self::MembersMembershipInvitationMineView => ['scopeSubject'],
-            self::MembersMembershipPersonMineCreate => ['payer'],
             self::MembersMembershipPersonMineDelete => ['payer'],
             self::MembersMembershipPlanChangeMineCreate => ['own', 'payer'],
             self::MembersMembershipPlanChangeMineDelete => ['own', 'payer'],

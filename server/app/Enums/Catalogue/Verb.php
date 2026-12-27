@@ -197,6 +197,12 @@ enum Verb: string
 
     case Review = 'review';
 
+    case AddPerson = 'addPerson';
+
+    case SignAgreement = 'signAgreement';
+
+    case Sign = 'sign';
+
     /**
      * The words a screen shows for the verb: its name split into words, the first capitalized, or its
      * written label where splitting the name gives the wrong words.

@@ -238,9 +238,11 @@ enum PermissionKey: string
     case MembersJoiningMineCreate = 'members.joining.mine.create';
     case MembersLegalNameEdit = 'members.legalName.edit';
     case MembersLinkSessionMineDelete = 'members.linkSession.mine.delete';
+    case MembersMembershipAddPerson = 'members.membership.addPerson';
     case MembersMembershipCancel = 'members.membership.cancel';
     case MembersMembershipCreate = 'members.membership.create';
     case MembersMembershipEnd = 'members.membership.end';
+    case MembersMembershipMineAddPerson = 'members.membership.mine.addPerson';
     case MembersMembershipMineCancel = 'members.membership.mine.cancel';
     case MembersMembershipMineReactivate = 'members.membership.mine.reactivate';
     case MembersMembershipMineView = 'members.membership.mine.view';
@@ -251,9 +253,7 @@ enum PermissionKey: string
     case MembersMembershipInvitationMineDecline = 'members.membershipInvitation.mine.decline';
     case MembersMembershipInvitationMineDelete = 'members.membershipInvitation.mine.delete';
     case MembersMembershipInvitationMineView = 'members.membershipInvitation.mine.view';
-    case MembersMembershipPersonCreate = 'members.membershipPerson.create';
     case MembersMembershipPersonDelete = 'members.membershipPerson.delete';
-    case MembersMembershipPersonMineCreate = 'members.membershipPerson.mine.create';
     case MembersMembershipPersonMineDelete = 'members.membershipPerson.mine.delete';
     case MembersMembershipPlanChangeCreate = 'members.membershipPlanChange.create';
     case MembersMembershipPlanChangeDelete = 'members.membershipPlanChange.delete';

@@ -103,13 +103,13 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_a_visitor_signs_on_the_purchase_once_and_goes_on_to_pay(): void
     {
         $this->keepPurchase();
-        $this->api->respond('POST', $this->purchaseApi().'/agreementSignatures', 200, $this->purchase('open', [self::asked(signed: true)]));
+        $this->api->respond('POST', $this->purchaseApi().'/signAgreement', 200, $this->purchase('open', [self::asked(signed: true)]));
         $key = str_repeat('ef', 16);
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => $key, AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Visitor'])
             ->assertStatus(303)->assertRedirect($this->purchasePath())->assertSessionHas('admin.done', JoinSteps::SIGNED);
 
-        $call = $this->api->callsTo('POST', $this->purchaseApi().'/agreementSignatures')[0];
+        $call = $this->api->callsTo('POST', $this->purchaseApi().'/signAgreement')[0];
         $this->assertSame(['secret' => self::PURCHASE_SECRET, 'documentId' => 'liabc48a', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Visitor'], $call['body']);
         $this->assertSame($key, $call['headers']['Idempotency-Key'] ?? null);
     }
@@ -117,7 +117,7 @@ final class JoinPurchaseTest extends JoinTestCase
     public function test_after_one_agreement_the_next_still_to_sign_is_opened(): void
     {
         $this->keepPurchase();
-        $this->api->respond('POST', $this->purchaseApi().'/agreementSignatures', 200, $this->purchase('open', [self::asked(signed: true), self::asked('cod0c1df', false, 'Code of conduct')]));
+        $this->api->respond('POST', $this->purchaseApi().'/signAgreement', 200, $this->purchase('open', [self::asked(signed: true), self::asked('cod0c1df', false, 'Code of conduct')]));
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Visitor'])
             ->assertRedirect($this->purchasePath().'/agreements/cod0c1df/versions/3');
@@ -133,7 +133,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])->assertRedirect($this->purchasePath());
 
         $this->assertSame(['documentId' => 'liabc48a', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Member'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures')[0]['body']);
-        $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/agreementSignatures'));
+        $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/signAgreement'));
     }
 
     public function test_signed_in_a_document_that_no_longer_asks_one_goes_on_to_the_purchase_with_the_servers_words_as_its_refusal(): void
@@ -155,13 +155,13 @@ final class JoinPurchaseTest extends JoinTestCase
 
         $this->get($old)->assertStatus(301)->assertRedirect($this->purchasePath());
         $this->post($old.'/signature', ['nameAsSigned' => 'Sample Visitor'])->assertStatus(301)->assertRedirect($this->purchasePath());
-        $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/agreementSignatures'));
+        $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/signAgreement'));
     }
 
     public function test_a_refused_signature_comes_back_to_the_page_in_the_servers_words(): void
     {
         $this->keepPurchase();
-        $this->api->respond('POST', $this->purchaseApi().'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
+        $this->api->respond('POST', $this->purchaseApi().'/signAgreement', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
         $this->api->respond('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
         $this->api->respond('GET', '/api/v1/documents/liabc48a/versions/3', 200, self::agreementText());
 
@@ -178,7 +178,7 @@ final class JoinPurchaseTest extends JoinTestCase
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Sample Visitor'])->assertStatus(303)->assertRedirect($this->agreementPath());
 
-        $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/agreementSignatures'), 'Nothing is signed without the box ticked.');
+        $this->assertSame([], $this->api->callsTo('POST', $this->purchaseApi().'/signAgreement'), 'Nothing is signed without the box ticked.');
         $page = $this->get($this->agreementPath())->assertSeeInOrder([AgreementTick::NOT_TICKED, 'aria-invalid="true"', 'Tick this box to sign.', 'value="Sample Visitor"'], false);
         $this->assertSame(1, substr_count((string) $page->getContent(), 'Tick this box to sign.'), 'The box\'s own line is shown once.');
     }

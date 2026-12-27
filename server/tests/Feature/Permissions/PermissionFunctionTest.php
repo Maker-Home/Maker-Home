@@ -180,13 +180,13 @@ final class PermissionFunctionTest extends PermissionsTestCase
         });
         ['household' => $fuller, 'adult' => $adult, 'payer' => $fullerPayer] = $this->asSomeone(fn (): array => $this->fixture->household());
 
-        $this->assertTrue($this->authorizer->checkRecord($this->callerOf($payer), [Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate], $household), 'The first person of a family plan is added by its payer.');
-        $this->assertTrue($this->authorizer->checkRecord($this->callerOf($fullerPayer), [Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate], $fuller));
-        $this->assertNotTrue($this->authorizer->checkRecord($this->callerOf($adult), [Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate], $fuller));
+        $this->assertTrue($this->authorizer->checkRecord($this->callerOf($payer), [Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson], $household), 'The first person of a family plan is added by its payer.');
+        $this->assertTrue($this->authorizer->checkRecord($this->callerOf($fullerPayer), [Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson], $fuller));
+        $this->assertNotTrue($this->authorizer->checkRecord($this->callerOf($adult), [Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson], $fuller));
         // A membership's payer reaches it as its payer, and another adult of the household does not (MEM-2).
         $family = $this->asSomeone(fn (): array => $this->app->make(MembershipFixture::class)->family());
-        $this->assertTrue($this->authorizer->checkRecord($this->callerOf($family['payer']), [Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate], $family['membership']));
-        $this->assertNotTrue($this->authorizer->checkRecord($this->callerOf($family['adult']), [Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonMineCreate], $family['membership']));
+        $this->assertTrue($this->authorizer->checkRecord($this->callerOf($family['payer']), [Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson], $family['membership']));
+        $this->assertNotTrue($this->authorizer->checkRecord($this->callerOf($family['adult']), [Permission::MembersMembershipAddPerson, Permission::MembersMembershipMineAddPerson], $family['membership']));
     }
 
     public function test_a_household_s_membership_is_changed_by_its_present_payer_and_only_read_by_its_other_adults(): void

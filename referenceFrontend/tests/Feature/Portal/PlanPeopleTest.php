@@ -34,6 +34,14 @@ final class PlanPeopleTest extends PortalTestCase
     }
 
     /**
+     * The membership's address at the API for adding a person.
+     */
+    private static function addPerson(): string
+    {
+        return '/api/v1/memberships/'.A::id('membershipgood').'/addPerson';
+    }
+
+    /**
      * A family membership as its payer reads it: a child who has not signed in, and an adult invited.
      *
      * @return array<string, mixed>
@@ -121,13 +129,13 @@ final class PlanPeopleTest extends PortalTestCase
     public function test_adding_a_child_sends_it_once_with_its_key_and_says_they_are_on_the_plan(): void
     {
         $this->signInAsMember([], [self::family()]);
-        $this->api->respond('POST', self::people(), 200, self::family());
+        $this->api->respond('POST', self::addPerson(), 200, self::family());
         $key = str_repeat('ab', 16);
 
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => ' Robin Example ', 'email' => '', 'ageBand' => '0', 'idempotencyKey' => $key])
             ->assertStatus(303)->assertRedirect('http://localhost/portal/payments')->assertSessionMissing('admin.done');
 
-        $calls = $this->api->callsTo('POST', self::people());
+        $calls = $this->api->callsTo('POST', self::addPerson());
         $this->assertCount(1, $calls);
         $this->assertSame(['legalName' => 'Robin Example', 'ageBand' => 0], $calls[0]['body']);
         $this->assertSame($key, $calls[0]['headers']['Idempotency-Key'] ?? null);
@@ -136,13 +144,13 @@ final class PlanPeopleTest extends PortalTestCase
     public function test_inviting_an_adult_says_they_join_when_they_accept_and_sending_again_says_so(): void
     {
         $this->signInAsMember([], [self::family()]);
-        $this->api->respond('POST', self::people(), 200, self::family());
+        $this->api->respond('POST', self::addPerson(), 200, self::family());
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Sam Example', 'email' => 'sam@example.org', 'ageBand' => '18'])
             ->assertSessionHas('admin.done', 'Invitation sent');
-        $this->api->respond('POST', self::people(), 200, self::family());
+        $this->api->respond('POST', self::addPerson(), 200, self::family());
         $this->post('/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Sam Example', 'email' => 'sam@example.org', 'ageBand' => '18', 'again' => '1'])
             ->assertSessionHas('admin.done', 'Invitation sent');
-        $calls = $this->api->callsTo('POST', self::people());
+        $calls = $this->api->callsTo('POST', self::addPerson());
         $this->assertSame(['legalName' => 'Sam Example', 'ageBand' => 18, 'email' => 'sam@example.org'], $calls[0]['body']);
         $this->assertSame(['legalName' => 'Sam Example', 'ageBand' => 18, 'email' => 'sam@example.org'], $calls[1]['body'], 'Send again carries the legal name.');
     }
@@ -150,7 +158,7 @@ final class PlanPeopleTest extends PortalTestCase
     public function test_a_plan_that_is_full_is_shown_on_the_form_drawn_again_in_the_modal_with_what_was_typed(): void
     {
         $this->signInAsMember([], [self::family()]);
-        $this->api->respond('POST', self::people(), 409, A::refusal('householdFull', 'This plan has no place for another person. Take someone off, or change to a plan that covers more people.'));
+        $this->api->respond('POST', self::addPerson(), 409, A::refusal('householdFull', 'This plan has no place for another person. Take someone off, or change to a plan that covers more people.'));
         $form = 'http://localhost/portal/memberships/'.A::id('membershipgood').'/people/new';
 
         $this->call('POST', '/portal/memberships/'.A::id('membershipgood').'/people', ['legalName' => 'Lee Example', 'email' => '', 'ageBand' => '16'], [], [], InPlace::fromModal(url('/portal/payments')))
@@ -218,7 +226,7 @@ final class PlanPeopleTest extends PortalTestCase
         foreach ($presses as $press => [$address, $fields, $done]) {
             $this->drawAfresh();
             $this->signInAsMember([], [self::family()]);
-            $this->api->respond('POST', self::people(), 200, $added);
+            $this->api->respond('POST', self::addPerson(), 200, $added);
             $this->api->respond('POST', $person.'/sendSetUpLink', 200, self::family());
             $this->api->respond('DELETE', $person, 200, self::family());
             $this->api->respond('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);

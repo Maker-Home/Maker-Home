@@ -49,7 +49,7 @@ final class PermissionRuleTest extends TestCase
         'sendNotificationTest' => 'messages.notification.edit',
         'sendBroadcastTest' => 'messages.broadcast.edit',
         'sendEmailConfirmationLink' => 'members.person.edit',
-        'sendMembershipPersonSetUpLink' => 'members.membershipPerson.create',
+        'sendMembershipPersonSetUpLink' => 'members.membership.addPerson',
         'confirmUnitEmpty' => 'members.itemUnit.edit',
         'declineReimbursementRequest' => 'money.reimbursementRequest.approve',
         'voidReimbursementRequest' => 'money.reimbursementRequest.approve',

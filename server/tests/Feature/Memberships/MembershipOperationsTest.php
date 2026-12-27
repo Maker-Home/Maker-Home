@@ -40,7 +40,7 @@ final class MembershipOperationsTest extends MembershipsTestCase
 
     public function test_an_admin_assigns_a_sponsored_membership_and_it_is_good_from_today(): void
     {
-        [$admin, $as] = $this->signedIn([Permission::MembersMembershipCreate, Permission::MembersMembershipView, Permission::MembersMembershipPersonCreate, Permission::MembersPersonView]);
+        [$admin, $as] = $this->signedIn([Permission::MembersMembershipCreate, Permission::MembersMembershipView, Permission::MembersMembershipAddPerson, Permission::MembersPersonView]);
         $holder = $this->people->person();
         $plan = $this->fixture->plan();
 

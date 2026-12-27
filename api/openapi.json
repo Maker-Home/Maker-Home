@@ -2823,6 +2823,17 @@
                     "scopeSubject"
                 ]
             },
+            "members.membership.addPerson": {
+                "area": "members",
+                "group": "membershipPeople",
+                "resource": "membership",
+                "action": "addPerson",
+                "verb": "addPerson",
+                "words": "Add a person to a plan",
+                "meaning": "Add a person to a plan",
+                "row": "membershipPeople",
+                "tick": "addPerson"
+            },
             "members.membership.cancel": {
                 "area": "members",
                 "group": "memberships",
@@ -2854,6 +2865,19 @@
                 "meaning": "End a membership early",
                 "row": "memberships",
                 "tick": "end"
+            },
+            "members.membership.mine.addPerson": {
+                "area": "members",
+                "group": "membershipPeople",
+                "resource": "membership",
+                "action": "addPerson",
+                "verb": "addPerson",
+                "words": "Add a person to a plan",
+                "meaning": "Add a person to a plan",
+                "builtIn": true,
+                "builtInFor": [
+                    "payer"
+                ]
             },
             "members.membership.mine.cancel": {
                 "area": "members",
@@ -2978,16 +3002,6 @@
                     "scopeSubject"
                 ]
             },
-            "members.membershipPerson.create": {
-                "area": "members",
-                "group": "membershipPeople",
-                "resource": "membershipPerson",
-                "action": "create",
-                "words": "Add a person to a plan",
-                "meaning": "Add a person to a plan",
-                "row": "membershipPeople",
-                "column": "create"
-            },
             "members.membershipPerson.delete": {
                 "area": "members",
                 "group": "membershipPeople",
@@ -2997,18 +3011,6 @@
                 "meaning": "Take a person off a plan",
                 "row": "membershipPeople",
                 "column": "delete"
-            },
-            "members.membershipPerson.mine.create": {
-                "area": "members",
-                "group": "membershipPeople",
-                "resource": "membershipPerson",
-                "action": "create",
-                "words": "Add a person to a plan",
-                "meaning": "Add a person to a plan",
-                "builtIn": true,
-                "builtInFor": [
-                    "payer"
-                ]
             },
             "members.membershipPerson.mine.delete": {
                 "area": "members",
@@ -6445,7 +6447,15 @@
                 "area": "members",
                 "group": "membershipPeople",
                 "cells": [],
-                "ticks": []
+                "ticks": [
+                    {
+                        "name": "addPerson",
+                        "label": "Add person",
+                        "permissions": [
+                            "members.membership.addPerson"
+                        ]
+                    }
+                ]
             },
             {
                 "name": "membershipPlanChanges",
@@ -7993,6 +8003,18 @@
             {
                 "name": "review",
                 "label": "Review"
+            },
+            {
+                "name": "addPerson",
+                "label": "Add person"
+            },
+            {
+                "name": "signAgreement",
+                "label": "Sign agreement"
+            },
+            {
+                "name": "sign",
+                "label": "Sign"
             }
         ],
         "rateLimitClasses": {
@@ -24318,7 +24340,7 @@
                 }
             }
         },
-        "/api/v1/memberships/{membershipId}/people": {
+        "/api/v1/memberships/{membershipId}/addPerson": {
             "parameters": [
                 {
                     "$ref": "#/components/parameters/membershipId"
@@ -24331,7 +24353,7 @@
                 "summary": "Add a person to a plan that covers more than one person",
                 "description": "The payer, or an admin acting for them, gives a person's legal name, email address and age group. A child, in an age group that ends by 18, is on the plan at once, with the payer as their guardian; an address given becomes the one they sign in with, and the link to set up their sign-in is sent to it. An adult is sent an invitation to accept, which holds a place on the plan until it runs out; an address invited before is sent its invitation again, with a new time. No money moves. The answer, and the time it takes, are the same whether or not the address is on file, and the address is counted against its own limit as any mail to an address a person typed is. The people on the plan and the invitations that wait fill it, under its plan and a change of plan that waits. The payer is asked no reauthentication; an admin is asked a recent one. The answer is the membership as its read gives it. An integration key given the permission adds a person as an admin does: the invitation, and the place a child is given or an invitation is taken up into, name the key, and an address of the key's maker is refused as the caller's own. Until the migrations that keep the key have run, a key is refused as unavailable.",
                 "operationId": "addMembershipPerson",
-                "x-permission": "members.membershipPerson.create",
+                "x-permission": "members.membership.addPerson",
                 "x-builtIn": {
                     "for": [
                         "payer"
@@ -24347,7 +24369,7 @@
                     "account"
                 ],
                 "x-ifMatch": {
-                    "none": "setMember"
+                    "none": "makesRecord"
                 },
                 "security": [
                     {
@@ -24686,7 +24708,7 @@
                 "summary": "Send a person on a plan their link to set up their sign-in again",
                 "description": "The payer, or an admin acting for them, asks for it for a person who has not signed in, giving an address only to a child added to the plan who was never given one; once a link was asked, it goes to the address on record and no address changes, and an adult's address is their own. A person who has signed in already is sent nothing. The answer, and the time it takes, are the same whether or not the address is on file: one another record signs in with is not given, and nothing goes to it. An address given is counted against its own limit as any mail to an address a person typed is. The payer is asked no reauthentication; an admin is asked a recent one. The answer is the membership as its read gives it. An integration key given the permission asks for one as an admin does, and an address of the key's maker is refused as the caller's own.",
                 "operationId": "sendMembershipPersonSetUpLink",
-                "x-permission": "members.membershipPerson.create",
+                "x-permission": "members.membership.addPerson",
                 "x-builtIn": {
                     "for": [
                         "payer"
@@ -52876,167 +52898,6 @@
                 }
             }
         },
-        "/api/v1/purchases/{purchaseId}/agreementSignatures": {
-            "parameters": [
-                {
-                    "$ref": "#/components/parameters/purchaseId"
-                }
-            ],
-            "post": {
-                "tags": [
-                    "purchases"
-                ],
-                "summary": "Sign an agreement a purchase asks, once the person has read its whole text on a page of its own and typed their name",
-                "description": "The signature is kept with the purchase, with the moment it was signed, and becomes the person's own when completing the purchase puts them on record. It is for a person the purchase will put on record: a buyer on record signs on their own record with signAgreement, and the purchase reads it there.\n\nAnyone may call it with the purchase's secret. It keeps an idempotency key.",
-                "operationId": "signPurchaseAgreement",
-                "x-permission": "public",
-                "x-rateLimitClass": "publicWriting",
-                "x-reauthentication": "none",
-                "x-scopes": [],
-                "x-ifMatch": {
-                    "none": "makesRecord"
-                },
-                "security": [
-                    {},
-                    {
-                        "integrationKey": []
-                    }
-                ],
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/idempotencyKey"
-                    },
-                    {
-                        "$ref": "#/components/parameters/callerAddress"
-                    },
-                    {
-                        "$ref": "#/components/parameters/callerKey"
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/signPurchaseAgreementRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "200": {
-                        "description": "The answer.",
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            },
-                            "ETag": {
-                                "$ref": "#/components/headers/etag"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/purchase"
-                                }
-                            }
-                        }
-                    },
-                    "400": {
-                        "$ref": "#/components/responses/invalidArgument"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/noCredential"
-                    },
-                    "403": {
-                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
-                        "x-refusalCodes": [
-                            "addressBlocked",
-                            "addressNotAllowed"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "404": {
-                        "$ref": "#/components/responses/notFound"
-                    },
-                    "409": {
-                        "description": "Conflict.",
-                        "x-refusalCodes": [
-                            "idempotencyKeyReused",
-                            "idempotencyKeyInFlight",
-                            "purchaseExpired",
-                            "versionNotCurrent"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "413": {
-                        "$ref": "#/components/responses/requestTooLarge"
-                    },
-                    "422": {
-                        "description": "Refused by a rule.",
-                        "x-refusalCodes": [
-                            "guardianNeeded",
-                            "unknownReference"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "$ref": "#/components/responses/overLimit"
-                    },
-                    "500": {
-                        "$ref": "#/components/responses/unexpected"
-                    },
-                    "503": {
-                        "$ref": "#/components/responses/unavailable"
-                    }
-                }
-            }
-        },
         "/api/v1/purchases/{purchaseId}/cancel": {
             "parameters": [
                 {
@@ -54615,6 +54476,167 @@
                                 }
                             }
                         }
+                    }
+                }
+            }
+        },
+        "/api/v1/purchases/{purchaseId}/signAgreement": {
+            "parameters": [
+                {
+                    "$ref": "#/components/parameters/purchaseId"
+                }
+            ],
+            "post": {
+                "tags": [
+                    "purchases"
+                ],
+                "summary": "Sign an agreement a purchase asks, once the person has read its whole text on a page of its own and typed their name",
+                "description": "The signature is kept with the purchase, with the moment it was signed, and becomes the person's own when completing the purchase puts them on record. It is for a person the purchase will put on record: a buyer on record signs on their own record with signAgreement, and the purchase reads it there.\n\nAnyone may call it with the purchase's secret. It keeps an idempotency key.",
+                "operationId": "signPurchaseAgreement",
+                "x-permission": "public",
+                "x-rateLimitClass": "publicWriting",
+                "x-reauthentication": "none",
+                "x-scopes": [],
+                "x-ifMatch": {
+                    "none": "makesRecord"
+                },
+                "security": [
+                    {},
+                    {
+                        "integrationKey": []
+                    }
+                ],
+                "parameters": [
+                    {
+                        "$ref": "#/components/parameters/idempotencyKey"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerAddress"
+                    },
+                    {
+                        "$ref": "#/components/parameters/callerKey"
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/signPurchaseAgreementRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "The answer.",
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            },
+                            "ETag": {
+                                "$ref": "#/components/headers/etag"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/purchase"
+                                }
+                            }
+                        }
+                    },
+                    "400": {
+                        "$ref": "#/components/responses/invalidArgument"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/noCredential"
+                    },
+                    "403": {
+                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
+                        "x-refusalCodes": [
+                            "addressBlocked",
+                            "addressNotAllowed"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/notFound"
+                    },
+                    "409": {
+                        "description": "Conflict.",
+                        "x-refusalCodes": [
+                            "idempotencyKeyReused",
+                            "idempotencyKeyInFlight",
+                            "purchaseExpired",
+                            "versionNotCurrent"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "413": {
+                        "$ref": "#/components/responses/requestTooLarge"
+                    },
+                    "422": {
+                        "description": "Refused by a rule.",
+                        "x-refusalCodes": [
+                            "guardianNeeded",
+                            "unknownReference"
+                        ],
+                        "headers": {
+                            "Cache-Control": {
+                                "$ref": "#/components/headers/noStore"
+                            },
+                            "MH-Request-Id": {
+                                "$ref": "#/components/headers/requestId"
+                            }
+                        },
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/refusal"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "$ref": "#/components/responses/overLimit"
+                    },
+                    "500": {
+                        "$ref": "#/components/responses/unexpected"
+                    },
+                    "503": {
+                        "$ref": "#/components/responses/unavailable"
                     }
                 }
             }
@@ -80283,7 +80305,7 @@
                 }
             }
         },
-        "/api/v1/signatureRequests/{signatureRequestId}/agreementSignatures": {
+        "/api/v1/signatureRequests/{signatureRequestId}/sign": {
             "parameters": [
                 {
                     "$ref": "#/components/parameters/signatureRequestId"
@@ -168651,8 +168673,8 @@
                         "x-visibility": "account",
                         "x-readAlone": true,
                         "x-shownWith": [
-                            "members.membershipPerson.create",
-                            "members.membershipPerson.mine.create",
+                            "members.membership.addPerson",
+                            "members.membership.mine.addPerson",
                             "members.membershipPerson.delete"
                         ]
                     },
@@ -168665,8 +168687,8 @@
                         "x-visibility": "account",
                         "x-readAlone": true,
                         "x-shownWith": [
-                            "members.membershipPerson.create",
-                            "members.membershipPerson.mine.create"
+                            "members.membership.addPerson",
+                            "members.membership.mine.addPerson"
                         ]
                     },
                     "createdAt": {

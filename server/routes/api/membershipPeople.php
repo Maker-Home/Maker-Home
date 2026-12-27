@@ -29,14 +29,14 @@ use Illuminate\Support\Facades\Route;
 // reauthentication, adds a child, invites an adult, asks for a set-up link again and takes a person off.
 // Another adult on the account reaches none of it, and is refused (PRM-15). An address typed is
 // counted against its own limit by the operation, under the count every mail to a typed address shares (SEC-14).
-Route::post('/memberships/{membershipId}/people', [AddMembershipPerson::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'membershipPerson', alsoFor: [Relationship::Payer]),
+Route::post('/memberships/{membershipId}/addPerson', [AddMembershipPerson::class, '__invoke'])->middleware([
+    CheckPermission::byPath(alsoFor: [Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::MembershipEnded, RefusalCode::AgeBandUnknown, RefusalCode::HouseholdFull, RefusalCode::HouseholdConflict, RefusalCode::GuardianNotAdult, RefusalCode::OverLimit, RefusalCode::Unavailable),
     KeepIdempotency::class,
-    RequireIfMatch::none(NoIfMatch::SetMember),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/memberships/{membershipId}/people/{personId}', [RemoveMembershipPerson::class, '__invoke'])->middleware([
     CheckPermission::byPath(resource: 'membershipPerson', alsoFor: [Relationship::Payer]),
@@ -48,7 +48,7 @@ Route::delete('/memberships/{membershipId}/people/{personId}', [RemoveMembership
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::post('/memberships/{membershipId}/people/{personId}/sendSetUpLink', [SendMembershipPersonSetUpLink::class, '__invoke'])->middleware([
-    CheckPermission::byPath(resource: 'membershipPerson', action: 'create', alsoFor: [Relationship::Payer]),
+    CheckPermission::byPath(resource: 'membership', action: 'addPerson', alsoFor: [Relationship::Payer]),
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::RecentForOthers),
     CheckScope::using(TokenScope::Everything),

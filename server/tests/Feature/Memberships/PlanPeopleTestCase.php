@@ -28,7 +28,7 @@ use Symfony\Component\HttpFoundation\Response;
 abstract class PlanPeopleTestCase extends MembershipsTestCase
 {
     /** What an admin who adds people for a payer holds, with the classes that read the answer whole. */
-    protected const array ADMIN = [Permission::MembersMembershipInvitationDelete, Permission::MembersMembershipPersonCreate, Permission::MembersMembershipPersonDelete, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
+    protected const array ADMIN = [Permission::MembersMembershipInvitationDelete, Permission::MembersMembershipAddPerson, Permission::MembersMembershipPersonDelete, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView, Permission::MembersPersonPhotoView];
 
     #[\Override]
     protected function setUp(): void
@@ -66,7 +66,7 @@ abstract class PlanPeopleTestCase extends MembershipsTestCase
      */
     protected function add(Membership $membership, array $body, array $as): TestResponse
     {
-        return $this->callOperationFromRead('POST', $this->peoplePath($membership), $body, $as);
+        return $this->callOperationFromRead('POST', '/api/v1/memberships/'.$membership->public_id.'/addPerson', $body, $as);
     }
 
     /**

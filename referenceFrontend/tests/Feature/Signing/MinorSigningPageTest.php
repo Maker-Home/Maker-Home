@@ -17,14 +17,14 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class MinorSigningPageTest extends SigningTestCase
 {
-    /** The request's address of signatures. */
+    /** The address the request is signed at. */
     private string $signatures;
 
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
-        $this->signatures = '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures';
+        $this->signatures = '/api/v1/signatureRequests/'.$this->requestId.'/sign';
     }
 
     public function test_with_both_parts_to_sign_the_page_draws_the_line_the_text_once_and_the_two_forms_in_order(): void

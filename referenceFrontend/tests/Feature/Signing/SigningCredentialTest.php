@@ -48,7 +48,7 @@ final class SigningCredentialTest extends TestCase
             return match (true) {
                 str_ends_with($path, '/linkSessions') => Http::response(['token' => self::LINK_TOKEN, 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 900), 'type' => 'signatureRequest', 'recordId' => $this->requestId], 201),
                 str_ends_with($path, '/signatureRequests/'.$this->requestId) => Http::response($request),
-                str_ends_with($path, '/signatureRequests/'.$this->requestId.'/agreementSignatures') => Http::response(['state' => 'signed'] + $request),
+                str_ends_with($path, '/signatureRequests/'.$this->requestId.'/sign') => Http::response(['state' => 'signed'] + $request),
                 str_ends_with($path, '/tokens/current') => Http::response(A::currentToken($personId, A::id('thisBrowser'), [], 'Sample Member')),
                 str_ends_with($path, '/organization') => Http::response(A::organization('UTC')),
                 default => Http::response(A::refusal('notFound', 'Not scripted.'), 404),
@@ -69,7 +69,7 @@ final class SigningCredentialTest extends TestCase
             $this->assertFalse($read->hasHeader('Authorization'), 'A code\'s read carries no token.');
             $this->assertStringContainsString('secret='.self::SECRET, $read->url());
         }
-        $signs = $this->sentTo('POST', '/agreementSignatures');
+        $signs = $this->sentTo('POST', '/signatureRequests/'.$this->requestId.'/sign');
         $this->assertCount(1, $signs);
         $this->assertFalse($signs[0]->hasHeader('Authorization'), 'A code\'s press carries no token.');
         $this->assertSame(self::SECRET, $signs[0]->data()['secret'] ?? null);
@@ -88,7 +88,7 @@ final class SigningCredentialTest extends TestCase
         $this->assertCount(1, $read);
         $this->assertSame(['Bearer '.self::LINK_TOKEN], $read[0]->header('Authorization'));
         $this->assertStringNotContainsString('secret=', $read[0]->url());
-        $signs = $this->sentTo('POST', '/agreementSignatures');
+        $signs = $this->sentTo('POST', '/signatureRequests/'.$this->requestId.'/sign');
         $this->assertCount(1, $signs);
         $this->assertSame(['Bearer '.self::LINK_TOKEN], $signs[0]->header('Authorization'));
         $this->assertArrayNotHasKey('secret', $signs[0]->data());

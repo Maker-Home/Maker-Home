@@ -270,7 +270,7 @@ final class JoinOnlineTest extends JoiningTestCase
         $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($this->agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
 
         $this->callOperation('GET', '/api/v1/purchases/'.$purchaseId.'?secret='.urlencode($secret))->assertStatus(200)->assertJsonPath('agreements', []);
-        $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Joiner'])
+        $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/signAgreement', ['secret' => $secret, 'documentId' => $this->agreement->public_id, 'versionNumber' => 1, 'nameAsSigned' => 'Sample Joiner'])
             ->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
         $this->payFor($purchaseId, $secret);
 

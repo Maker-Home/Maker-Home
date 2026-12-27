@@ -279,7 +279,7 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('aimSample: a DELETE takes nothing but its address, and its request declares the field code', $findings);
         $this->assertContains('aimSample: a DELETE takes nothing but its address, and its request declares the field address', $findings);
         $this->assertNotContains('takeSampleSecret: a DELETE takes nothing but its address, and its request declares the field password', $findings, 'A secret input is the one field a DELETE takes.');
-        $this->assertSame(['addMembershipPerson', 'receiveIncomingWebhook', 'signPurchaseAgreement', 'signSignatureRequestAgreement'], array_keys(RouteWalk::POSTS_LET_THROUGH), 'The POSTs to a collection let through, each with its reason.');
+        $this->assertSame(['receiveIncomingWebhook'], array_keys(RouteWalk::POSTS_LET_THROUGH), 'The POSTs to a collection let through, each with its reason.');
     }
 
     public function test_the_walk_fails_a_read_that_answers_items_and_no_page_but_for_a_capped_lookup(): void

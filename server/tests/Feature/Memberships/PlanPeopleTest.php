@@ -69,6 +69,15 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         $this->assertSame(['linkSent', 'added'], array_column($quiet->json('people'), 'state'), 'A child given no address is sent nothing.');
     }
 
+    public function test_a_post_to_the_plan_s_people_is_no_operation_and_adds_no_one(): void
+    {
+        [$membership, , $as] = $this->familyOfOne();
+
+        $this->callOperation('POST', $this->peoplePath($membership), $this->person(0, $this->address()), $as)->assertStatus(404);
+
+        $this->assertNull($this->membershipNow($membership)->household_id, 'Adding a person is its verb, addPerson, and nothing else adds one.');
+    }
+
     public function test_a_child_awaits_a_sign_in_until_their_first_and_a_person_the_move_brought_never_does(): void
     {
         [$membership, , $as] = $this->familyOfOne();
@@ -370,7 +379,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
         [, $asStranger] = $this->signedIn();
         $minor = $family['minor']->public_id;
         $other = $this->fixture->inGoodStanding($this->fixture->plan(4));
-        $unknown = $this->callOperationFromRead('POST', '/api/v1/memberships/'.$this->unknownId()->value.'/people', $this->person(), $asStranger)->assertStatus(403)->getContent();
+        $unknown = $this->callOperationFromRead('POST', '/api/v1/memberships/'.$this->unknownId()->value.'/addPerson', $this->person(), $asStranger)->assertStatus(403)->getContent();
 
         foreach ([$asAdult, $asStranger] as $caller) {
             $this->assertSame($unknown, $this->add($membership, $this->person(), $caller)->assertStatus(403)->getContent());

@@ -39,7 +39,7 @@ final class SigningSecretTest extends SigningTestCase
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
         $this->assertKeptNowhere(self::SECRET, $landed, $page);
         $this->assertSame(self::SECRET, session(SigningCodes::SESSION)[$this->requestId]['secret'] ?? null);
-        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign', 200, $this->request('signed'));
         $pressed = $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303);
         $signed = $this->get('/sign/'.$this->requestId)->assertOk();
 
@@ -51,7 +51,7 @@ final class SigningSecretTest extends SigningTestCase
     {
         $this->scriptRequest('open');
         $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertStatus(303);
-        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
 
         $pressed = $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();

@@ -29,7 +29,7 @@ final class PermissionRows
             ['name' => 'violationTypes', 'title' => 'Violation types', 'area' => 'members', 'group' => 'violations', 'cells' => [], 'ticks' => []],
             ['name' => 'memberships', 'title' => 'Memberships', 'area' => 'members', 'group' => 'memberships', 'cells' => [], 'ticks' => [['name' => 'assign', 'label' => 'Assign', 'permissions' => ['members.membership.create', 'members.freeMonthGrant.create', 'members.freeMonthGrant.delete']], ['name' => 'cancel', 'label' => 'Cancel', 'permissions' => ['members.membership.cancel', 'members.membership.reactivate']], ['name' => 'end', 'label' => 'End', 'permissions' => ['members.membership.end']]]],
             ['name' => 'plans', 'title' => 'Plans', 'area' => 'members', 'group' => 'memberships', 'cells' => [], 'ticks' => []],
-            ['name' => 'membershipPeople', 'title' => 'People on a plan', 'area' => 'members', 'group' => 'membershipPeople', 'cells' => [], 'ticks' => []],
+            ['name' => 'membershipPeople', 'title' => 'People on a plan', 'area' => 'members', 'group' => 'membershipPeople', 'cells' => [], 'ticks' => [['name' => 'addPerson', 'label' => 'Add person', 'permissions' => ['members.membership.addPerson']]]],
             ['name' => 'membershipPlanChanges', 'title' => 'Plan changes', 'area' => 'members', 'group' => 'membershipPlanChanges', 'cells' => [], 'ticks' => []],
             ['name' => 'membershipInvitations', 'title' => 'Invitations', 'area' => 'members', 'group' => 'membershipInvitations', 'cells' => [], 'ticks' => []],
             ['name' => 'agreements', 'title' => 'Agreements', 'area' => 'members', 'group' => 'agreements', 'cells' => [], 'ticks' => []],

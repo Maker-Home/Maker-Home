@@ -336,7 +336,7 @@ Route::get('/signatureRequests/{signatureRequestId}', [ReadSignatureRequest::cla
 ]);
 // Sign an agreement through a request with its code's secret, or the emailed link's token, which the
 // operation checks itself, on the person's own phone.
-Route::post('/signatureRequests/{signatureRequestId}/agreementSignatures', [SignSignatureRequestAgreement::class, '__invoke'])->middleware([
+Route::post('/signatureRequests/{signatureRequestId}/sign', [SignSignatureRequestAgreement::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),

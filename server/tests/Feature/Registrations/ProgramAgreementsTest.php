@@ -625,7 +625,7 @@ final class ProgramAgreementsTest extends SignatureRequestsTestCase
         $version = $this->app->make(TestAgreements::class)->currentVersions([$document])[$document->id];
         $body = ['documentId' => $document->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer'];
 
-        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$requestId.'/agreementSignatures', $body, [...$token, 'Idempotency-Key' => 'sign-'.self::idempotencyKey()]);
+        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$requestId.'/sign', $body, [...$token, 'Idempotency-Key' => 'sign-'.self::idempotencyKey()]);
     }
 
     /**

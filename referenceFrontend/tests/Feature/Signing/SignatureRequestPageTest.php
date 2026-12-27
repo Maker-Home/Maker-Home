@@ -87,7 +87,7 @@ final class SignatureRequestPageTest extends SigningTestCase
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
         $page->assertSeeInOrder(['Sample agreement', 'For Sample Person', 'First paragraph of the agreement.', '>Sign</button>'], false)->assertDontSee('Sample class')->assertDontSee('For Sample Person ·');
 
-        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed', fields: ['session' => null]));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign', 200, $this->request('signed', fields: ['session' => null]));
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $this->get('/sign/'.$this->requestId)->assertOk()->assertSeeInOrder([SignSignatureRequest::DONE_FOR_PERSON, 'Sample agreement', 'For Sample Person'])->assertDontSee('Sample class');
     }
@@ -118,7 +118,7 @@ final class SignatureRequestPageTest extends SigningTestCase
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/signatureRequests/'.$this->requestId));
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign'));
     }
 
     public function test_a_read_answered_not_found_forgets_what_was_kept_and_says_on_the_page_that_it_no_longer_works(): void
@@ -134,12 +134,12 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_the_press_with_a_code_sends_its_secret_the_version_the_name_and_the_key_and_once_signed_says_so_and_forgets_the_code(): void
     {
         $this->holdCode();
-        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign', 200, $this->request('signed'));
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['nameAsSigned' => '  Sample Person ']))->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
 
-        $call = $this->api->callsTo('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures')[0];
+        $call = $this->api->callsTo('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign')[0];
         $body = $call['body'];
         $this->assertIsArray($body);
         ksort($body);
@@ -153,11 +153,11 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_the_press_with_a_link_sends_no_secret_and_once_signed_forgets_the_token(): void
     {
         $this->holdToken();
-        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, $this->request('signed'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign', 200, $this->request('signed'));
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
 
-        $body = $this->api->callsTo('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures')[0]['body'];
+        $body = $this->api->callsTo('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign')[0]['body'];
         $this->assertIsArray($body);
         $this->assertArrayNotHasKey('secret', $body);
         $this->assertSame([], session(LinkTokens::SESSION));
@@ -173,7 +173,7 @@ final class SignatureRequestPageTest extends SigningTestCase
         $this->post('/sign/'.$this->requestId.'/signature', self::press(['nameAsSigned' => '   ']))->assertStatus(303);
         $unnamed = $this->get('/sign/'.$this->requestId)->assertOk();
 
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign'));
         $unticked->assertSeeInOrder([SignSignatureRequest::NOT_TICKED, ShowSignatureRequest::NAME_LABEL])->assertSee('value="Sample Person"', false)->assertDontSee(SignSignatureRequest::NO_NAME)->assertDontSee('data-testid="signingRefused"', false);
         $unnamed->assertSeeInOrder([ShowSignatureRequest::NAME_LABEL, SignSignatureRequest::NO_NAME])->assertDontSee(SignSignatureRequest::NOT_TICKED);
         $this->assertSame(self::SECRET, session(SigningCodes::SESSION)[$this->requestId]['secret'] ?? null, 'The code is kept.');
@@ -182,7 +182,7 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_a_new_version_draws_the_page_again_with_it_and_the_servers_words_and_keeps_the_code(): void
     {
         $this->holdCode();
-        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
         $this->scriptRequest('open', 'person', ['agreement' => ['documentId' => 'agr5ba32', 'versionNumber' => 3, 'title' => 'Sample agreement', 'body' => 'The newer text of the agreement.', 'bodyFormat' => 'plain', 'pdf' => null, 'files' => []]]);
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
@@ -197,7 +197,7 @@ final class SignatureRequestPageTest extends SigningTestCase
         $this->holdCode();
         $this->scriptRequest('open');
         $words = 'This is no longer asked of you. Nothing was signed.';
-        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign', 422, A::refusal('unknownReference', $words, ['documentId' => 'This agreement is no longer asked.']));
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
@@ -209,7 +209,7 @@ final class SignatureRequestPageTest extends SigningTestCase
     public function test_a_request_that_no_longer_works_says_the_servers_words_draws_no_form_and_forgets_the_code(): void
     {
         $this->holdCode();
-        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
+        $this->api->respond('POST', '/api/v1/signatureRequests/'.$this->requestId.'/sign', 422, A::refusal('signatureRequestRefused', 'This no longer works. Ask your instructor for a new code.'));
 
         $this->post('/sign/'.$this->requestId.'/signature', self::press())->assertStatus(303)->assertRedirect('/sign/'.$this->requestId);
         $page = $this->get('/sign/'.$this->requestId)->assertOk();

@@ -131,7 +131,7 @@ final class SessionPurchaseOperationsTest extends SessionPurchasesTestCase
         $id = (string) $started->json('purchase.id');
         $secret = (string) $started->json('secret');
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => (int) $started->json('purchase.agreements.0.versionNumber'), 'nameAsSigned' => $body['name'], 'attendee' => 0], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])
+        $this->callOperation('POST', '/api/v1/purchases/'.$id.'/signAgreement', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => (int) $started->json('purchase.agreements.0.versionNumber'), 'nameAsSigned' => $body['name'], 'attendee' => 0], ['Idempotency-Key' => 'sign-'.self::idempotencyKey()])
             ->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded')
             ->assertJsonPath('error.message', 'A parent or guardian signs this for a person under 18. You are registered all the same.');
         $this->pay($id, $secret);

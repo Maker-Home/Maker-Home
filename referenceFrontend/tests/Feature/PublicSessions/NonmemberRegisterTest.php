@@ -600,11 +600,11 @@ final class NonmemberRegisterTest extends PortalTestCase
             'name="nameAsSigned"', '>Sign</button>']);
         $this->assertStringNotContainsString(self::SECRET, $html);
 
-        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures', 200, $this->purchase(['agreements' => [self::agreement(0), self::agreement(1, true)]]));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/signAgreement', 200, $this->purchase(['agreements' => [self::agreement(0), self::agreement(1, true)]]));
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/agreements/liabc48a/versions/3/attendees/1/signature', ['idempotencyKey' => str_repeat('b', 32), 'nameAsSigned' => 'Sample Parent'])
             ->assertRedirect('http://localhost'.$this->path());
 
-        $call = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures')[0];
+        $call = $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/signAgreement')[0];
         $this->assertSame(['secret' => self::SECRET, 'documentId' => 'liabc48a', 'versionNumber' => 3, 'nameAsSigned' => 'Sample Parent', 'attendee' => 1], $call['body']);
         $this->assertSame(str_repeat('b', 32), $call['headers']['Idempotency-Key'] ?? null);
         $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1, true)], 'price' => self::price(0)]);
@@ -617,7 +617,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $this->scriptEvent(['agreementsAsked' => true]);
         $this->hold(0);
-        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement is out. Sign that one.'));
+        $this->api->respond('POST', '/api/v1/purchases/'.$this->purchaseId.'/signAgreement', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement is out. Sign that one.'));
         $path = $this->path().'/purchases/'.$this->purchaseId.'/agreements/liabc48a/versions/3/attendees/0';
 
         $this->post($path.'/signature', ['idempotencyKey' => str_repeat('b', 32), 'nameAsSigned' => 'Sample Visitor'])->assertRedirect('http://localhost'.$path);
@@ -652,7 +652,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['etag' => '"rTestTag"', 'idempotencyKey' => $this->keyOf($side)])->assertRedirect('http://localhost'.$this->path());
 
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/complete')[0]['body']);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures'));
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/signAgreement'));
     }
 
     public function test_a_purchase_that_asks_two_agreements_of_a_buyer_and_a_child_offers_each_of_each_in_turn(): void

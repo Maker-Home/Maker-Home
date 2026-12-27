@@ -592,7 +592,7 @@ final class HardwareSignatureRequestTest extends CheckInTabletTestCase
         $version = $this->app->make(TestAgreements::class)->currentVersions([$agreement])[$agreement->id];
         $body = ['secret' => (string) $made->json('secret'), 'documentId' => $agreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
 
-        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, ['Idempotency-Key' => 'sign-'.self::idempotencyKey()]);
+        return $this->callOperation('POST', '/api/v1/signatureRequests/'.$made->json('id').'/sign', $body, ['Idempotency-Key' => 'sign-'.self::idempotencyKey()]);
     }
 
     /**

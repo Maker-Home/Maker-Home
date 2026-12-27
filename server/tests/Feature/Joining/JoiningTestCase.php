@@ -151,7 +151,7 @@ abstract class JoiningTestCase extends CheckoutsTestCase
         $read = $this->callOperation('GET', '/api/v1/purchases/'.$purchaseId.'?secret='.urlencode($secret))->assertStatus(200);
         foreach ((array) $read->json('agreements') as $asked) {
             $this->assertIsArray($asked);
-            $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/agreementSignatures', [
+            $this->callOperation('POST', '/api/v1/purchases/'.$purchaseId.'/signAgreement', [
                 'secret' => $secret,
                 'documentId' => $asked['documentId'],
                 'versionNumber' => $asked['versionNumber'],

@@ -2055,7 +2055,7 @@ final readonly class ApiClient
     /**
      * Add a person to a plan that covers more than one person.
      *
-     * `POST /api/v1/memberships/{membershipId}/people`, permission members.membershipPerson.create.
+     * `POST /api/v1/memberships/{membershipId}/addPerson`, permission members.membership.addPerson.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  AddMembershipPersonRequest  $body  What the operation takes.
@@ -2069,7 +2069,7 @@ final readonly class ApiClient
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/people', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/addPerson', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -2100,7 +2100,7 @@ final readonly class ApiClient
     /**
      * Send a person on a plan their link to set up their sign-in again.
      *
-     * `POST /api/v1/memberships/{membershipId}/people/{personId}/sendSetUpLink`, permission members.membershipPerson.create.
+     * `POST /api/v1/memberships/{membershipId}/people/{personId}/sendSetUpLink`, permission members.membership.addPerson.
      *
      * @param  string  $membershipId  The membership's id.
      * @param  string  $personId  The person's id.
@@ -5843,31 +5843,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Sign an agreement a purchase asks, once the person has read its whole text on a page of its own and typed their name.
-     *
-     * `POST /api/v1/purchases/{purchaseId}/agreementSignatures`, public.
-     *
-     * @param  string  $purchaseId  The purchase's id.
-     * @param  SignPurchaseAgreementRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function signPurchaseAgreement(string $purchaseId, SignPurchaseAgreementRequest $body, ?string $idempotencyKey = null): Purchase|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/agreementSignatures', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Purchase::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Cancel a purchase that is not paid, so a seat it holds is let go at once.
      *
      * `POST /api/v1/purchases/{purchaseId}/cancel`, public.
@@ -6029,6 +6004,31 @@ final readonly class ApiClient
         $headers = [];
         $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('DELETE', strtr('/api/v1/purchases/{purchaseId}/donation', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), $query, null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Purchase::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Sign an agreement a purchase asks, once the person has read its whole text on a page of its own and typed their name.
+     *
+     * `POST /api/v1/purchases/{purchaseId}/signAgreement`, public.
+     *
+     * @param  string  $purchaseId  The purchase's id.
+     * @param  SignPurchaseAgreementRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function signPurchaseAgreement(string $purchaseId, SignPurchaseAgreementRequest $body, ?string $idempotencyKey = null): Purchase|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', strtr('/api/v1/purchases/{purchaseId}/signAgreement', ['{purchaseId}' => rawurlencode((string) $purchaseId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -10308,7 +10308,7 @@ final readonly class ApiClient
     /**
      * Sign an agreement through a signature request, with the name the person typed once they have read the agreement.
      *
-     * `POST /api/v1/signatureRequests/{signatureRequestId}/agreementSignatures`, public.
+     * `POST /api/v1/signatureRequests/{signatureRequestId}/sign`, public.
      *
      * @param  string  $signatureRequestId  The signature request's id.
      * @param  SignSignatureRequestAgreementRequest  $body  What the operation takes.
@@ -10322,7 +10322,7 @@ final readonly class ApiClient
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/signatureRequests/{signatureRequestId}/agreementSignatures', ['{signatureRequestId}' => rawurlencode((string) $signatureRequestId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/signatureRequests/{signatureRequestId}/sign', ['{signatureRequestId}' => rawurlencode((string) $signatureRequestId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

@@ -363,10 +363,7 @@ final readonly class RouteWalk
 
     /** The POSTs to a collection that answer neither 201 nor 202, each with its reason: a census that only shrinks. */
     public const array POSTS_LET_THROUGH = [
-        'addMembershipPerson' => 'It gives a child a place on the plan, or sends an adult an invitation, and answers the membership: a person\'s place is no row of an invitation, so its row waits on the project lead\'s word.',
         'receiveIncomingWebhook' => 'It answers the company that sent the call, which takes any success as received: 200, with the plugin\'s short text or an empty body.',
-        'signPurchaseAgreement' => 'It makes a signature and answers the purchase it is part of with 200. Seen and not decided (N6).',
-        'signSignatureRequestAgreement' => 'It makes a signature and answers the signature request with 200. Seen and not decided (N6).',
     ];
 
     /**

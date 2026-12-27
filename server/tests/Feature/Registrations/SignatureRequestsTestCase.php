@@ -148,7 +148,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
         $version = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
         $body = ['secret' => (string) $made->json('secret'), 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
 
-        return $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, ['Idempotency-Key' => $key ?? 'sign-'.self::idempotencyKey()]);
+        return $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$made->json('id').'/sign', $body, ['Idempotency-Key' => $key ?? 'sign-'.self::idempotencyKey()]);
     }
 
     /**

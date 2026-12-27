@@ -49,7 +49,7 @@ Route::get('/purchases/{purchaseId}', [ReadPurchase::class, '__invoke'])->middle
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
-Route::post('/purchases/{purchaseId}/agreementSignatures', [SignPurchaseAgreement::class, '__invoke'])->middleware([
+Route::post('/purchases/{purchaseId}/signAgreement', [SignPurchaseAgreement::class, '__invoke'])->middleware([
     CheckPermission::public(),
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),

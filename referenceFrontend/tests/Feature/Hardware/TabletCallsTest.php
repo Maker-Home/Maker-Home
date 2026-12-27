@@ -48,7 +48,7 @@ final class TabletCallsTest extends TestCase
             'POST '.$class.'/checkIns' => [201, CheckInTabletTest::checkInResponse(['etag' => '"r5c34b41316db831d1e7c7a235f2b1219"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])],
             'POST /checkIns/'.A::id('amyC').'/signatureRequests' => [201, CheckInTabletTest::madeRequest()],
             'GET /signatureRequests/'.$request => [200, self::signatureRequest('open')],
-            'POST /signatureRequests/'.$request.'/agreementSignatures' => [200, self::signatureRequest('signed')],
+            'POST /signatureRequests/'.$request.'/sign' => [200, self::signatureRequest('signed')],
         ];
         Http::fake(fn (SentRequest $sent): PromiseInterface => $this->respond($sent));
         $this->withSession([

@@ -219,9 +219,11 @@ members.itemWaitlistEntry.view
 members.joining.mine.create	
 members.legalName.edit	
 members.linkSession.mine.delete	
+members.membership.addPerson	
 members.membership.cancel	
 members.membership.create	
 members.membership.end	
+members.membership.mine.addPerson	
 members.membership.mine.cancel	
 members.membership.mine.reactivate	
 members.membership.mine.view	
@@ -232,9 +234,7 @@ members.membershipInvitation.mine.accept
 members.membershipInvitation.mine.decline	
 members.membershipInvitation.mine.delete	
 members.membershipInvitation.mine.view	
-members.membershipPerson.create	
 members.membershipPerson.delete	
-members.membershipPerson.mine.create	
 members.membershipPerson.mine.delete	
 members.membershipPlanChange.create	
 members.membershipPlanChange.delete	

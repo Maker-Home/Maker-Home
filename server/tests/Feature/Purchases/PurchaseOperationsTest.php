@@ -240,6 +240,6 @@ final class PurchaseOperationsTest extends PurchasesTestCase
      */
     private function sign(StartedPurchase $started, string $key, int $number): TestResponse
     {
-        return $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/agreementSignatures', ['secret' => $started->secret, 'documentId' => $key, 'versionNumber' => $number, 'nameAsSigned' => 'Sample Buyer']);
+        return $this->callOperationFromRead('POST', '/api/v1/purchases/'.$started->view->purchase->public_id.'/signAgreement', ['secret' => $started->secret, 'documentId' => $key, 'versionNumber' => $number, 'nameAsSigned' => 'Sample Buyer']);
     }
 }
