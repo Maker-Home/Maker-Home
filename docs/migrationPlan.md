@@ -379,7 +379,7 @@ For the project lead. Each gap is something this plan needed and the documents d
 
 ## 9. A worked example: the settings Tampa Hackerspace used
 
-The import is configured by settings alone, per import source, and nothing of an organization is in the code (OPS-9). This section is the one place the documents show a real account's settings: the ones Tampa Hackerspace used for its first bring on its first real host, kept as a worked example for the next organization that moves off Wild Apricot. The ids of levels and groups are the account's own, as its API gives them; the names are the account's words. No key or secret appears here.
+The import is configured by settings alone, per import source, and nothing of an organization is in the code (OPS-9). This section is the one place the documents show a real account's settings: the ones Tampa Hackerspace used for its first bring on its first real host, kept as a worked example for the next organization that moves off Wild Apricot. The ids of levels and groups are the account's own, as its API gives them. The plugin's page lists them, with the account's contact fields, after Read the account's lists is pressed. The names are the account's words. No key or secret appears here.
 
 ### 9.1 The Wild Apricot plugin's field map
 

@@ -4,7 +4,7 @@
   "capability": "importSourceInterface",
   "contractVersion": "3",
   "class": "Plugins\\WildApricot\\WildApricotImportSource",
-  "abilities": ["readsPeople", "readsMemberships", "readsPlans", "readsInvoices", "readsPayments", "readsOutlines", "readsChangesSince", "readsGroups", "readsEvents", "writesMemberships", "reportsStatus"],
+  "abilities": ["readsPeople", "readsMemberships", "readsPlans", "readsInvoices", "readsPayments", "readsOutlines", "readsChangesSince", "readsGroups", "readsEvents", "writesMemberships", "reportsStatus", "describesPage"],
   "settings": [
     {"key": "apiKey", "type": "text", "secret": true, "description": "The API key of a server application authorized on the account with the read-only access setting."},
     {"key": "writeApiKey", "type": "text", "secret": true, "description": "The API key of a second server application authorized on the account with full access, used only to write the member roll."},

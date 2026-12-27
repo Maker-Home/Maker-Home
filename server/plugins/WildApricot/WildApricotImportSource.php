@@ -9,16 +9,29 @@ use App\Contracts\Capabilities\ImportPage;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MembershipRollWriter;
+use App\Contracts\Capabilities\PluginAction;
+use App\Contracts\Capabilities\PluginActionCall;
+use App\Contracts\Capabilities\PluginActionDone;
+use App\Contracts\Capabilities\PluginActions;
+use App\Contracts\Capabilities\PluginCell;
+use App\Contracts\Capabilities\PluginColumn;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginFact;
+use App\Contracts\Capabilities\PluginFacts;
+use App\Contracts\Capabilities\PluginForm;
+use App\Contracts\Capabilities\PluginPage;
 use App\Contracts\Capabilities\PluginProblem;
 use App\Contracts\Capabilities\PluginStatus;
+use App\Contracts\Capabilities\PluginTable;
+use App\Contracts\Capabilities\PluginText;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
 use App\Contracts\Capabilities\SelfTestResult;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginCellType;
 use App\Enums\Integrations\PluginTone;
 use App\Support\Api\StandardRefusals;
 use App\Support\Imports\ImportFields;
@@ -47,8 +60,9 @@ use Psr\Log\NullLogger;
  * moment given for them is passed over and their lists are read whole; a document's moments and a
  * contact's profile moment are written in the account's own time with no offset and are read in its
  * zone, which the first page of a read asks for. Its reads change nothing at the account, and it keeps
- * nothing of a record, only the size of page of contacts it last settled on: what a record becomes is the
- * import's decision. It also writes the account's member roll, one person's record at a time, by the
+ * nothing of a record, only the size of page of contacts it last settled on and the account's lists its
+ * page's one action read, to show on its page ({@see AccountLists}): what a record becomes is the import's
+ * decision. It also writes the account's member roll, one person's record at a time, by the
  * key kept for that alone ({@see RollWriter}, MIG-42), and the core's guard refuses every such write
  * outside production before it is asked (OPS-6). Nothing is read while the field map is not set or
  * cannot be read, without a key, where the map names a field the account does not have, which would
@@ -56,7 +70,7 @@ use Psr\Log\NullLogger;
  * plugin's own test are paced to the account's documented limits and, where the setting
  * `requestsPerMinute` is set, to that ceiling over every type of request.
  */
-final readonly class WildApricotImportSource implements ImportSourceInterface, MembershipRollWriter, PluginStatus
+final readonly class WildApricotImportSource implements ImportSourceInterface, MembershipRollWriter, PluginPage, PluginStatus
 {
     /** The front of every cursor of contacts it gives, once their ids are read. */
     private const string CURSOR = 'contacts:';
@@ -106,6 +120,15 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
 
     /** The front of every cursor of events asked for by their ids. */
     private const string EVENT_ID_CURSOR = 'events-by-id:';
+
+    /** The key of the section of its page's actions. */
+    private const string ACTIONS = 'accountActions';
+
+    /** The key of its page's one action, which reads the account's lists. */
+    public const string READ_LISTS = 'readAccountLists';
+
+    /** Why the action is off, and the refusal of a press while no key is set. */
+    public const string NO_KEY = 'No API key is set.';
 
     /** The most calls one page of invoices, payments or events makes, besides a token. */
     public const int CALLS_PER_PAGE = 20;
@@ -224,6 +247,167 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
         return $map instanceof FieldMap && ! $map->readsGroups()
             ? [new PluginProblem('Certifications can\'t be brought', 'The field map names no groups field, so no member group is read and no certification is brought. Add the groups field to the field map\'s people.')]
             : [];
+    }
+
+    /**
+     * Its page, after the core's facts, from its settings and its store alone, with no call to the account:
+     * the field map as a table, each entry with whether the account has what it reads, by the lists kept
+     * where a name is no documented property; when the account's lists were read; the one action, which reads
+     * them again and is offered while the key is saved; and the account's contact fields, member groups and
+     * membership levels as last read ({@see AccountLists}).
+     *
+     * @return list<PluginText|PluginTable|PluginForm|PluginActions|PluginFacts>
+     */
+    #[\Override]
+    public function sections(): array
+    {
+        $lists = AccountLists::read($this->context->store);
+        $keySaved = $this->context->settings->text('apiKey') !== null;
+
+        return [
+            $this->describeFieldMap($lists),
+            AccountLists::describeRead($lists),
+            new PluginActions(self::ACTIONS, [
+                new PluginAction(self::READ_LISTS, AccountLists::READ_LABEL, Permission::SystemPluginSettingEdit, $keySaved, $keySaved ? null : self::NO_KEY),
+            ]),
+            AccountLists::describeContactFields($lists),
+            AccountLists::describeMemberGroups($lists),
+            AccountLists::describeMembershipLevels($lists),
+        ];
+    }
+
+    /**
+     * Read the account's contact fields, member groups and membership levels, with its currency, by the key
+     * that reads, and keep them in one write to show on its page; it changes nothing at the account. A
+     * refusal of the account is answered as it is, and nothing is kept.
+     *
+     * @param  PluginActionCall  $call  The press.
+     * @return PluginActionDone|Refusal A refusal with code `actionRefused` for an action it does not offer or
+     *                                  while no key is set; `unavailable` where the account does not answer as documented.
+     */
+    #[\Override]
+    public function invoke(PluginActionCall $call): PluginActionDone|Refusal
+    {
+        if ($call->action !== self::READ_LISTS) {
+            return new Refusal(RefusalCode::ActionRefused, 'This plugin offers no such action.', 'The Wild Apricot plugin offers readAccountLists alone.');
+        }
+        $this->begin();
+        $key = $this->context->settings->text('apiKey');
+        if ($key === null) {
+            return new Refusal(RefusalCode::ActionRefused, self::NO_KEY, 'The plugin reads nothing until its apiKey setting is set.');
+        }
+        $account = $this->api->account($key);
+        if ($account instanceof Refusal) {
+            return $account;
+        }
+        $accountId = $this->context->settings->integer('accountId');
+        $fields = $this->api->contactFields($key, $accountId);
+        if ($fields instanceof Refusal) {
+            return $fields;
+        }
+        $groups = $this->api->memberGroups($key, $accountId);
+        if ($groups instanceof Refusal) {
+            return $groups;
+        }
+        $levels = $this->api->membershipLevels($key, $accountId);
+        if ($levels instanceof Refusal) {
+            return $levels;
+        }
+        $currency = $this->api->currencyCode($key, $accountId);
+        if ($currency instanceof Refusal) {
+            return $currency;
+        }
+        $lists = AccountLists::make($this->api->readClock(), $account, $currency, $fields, $groups, $levels);
+        $lists->write($this->context->store);
+
+        return new PluginActionDone('Read '.AccountLists::describeCount($lists->counts['contactFields'], 'contact field', 'contact fields').', '
+            .AccountLists::describeCount($lists->counts['memberGroups'], 'member group', 'member groups').' and '
+            .AccountLists::describeCount($lists->counts['membershipLevels'], 'membership level', 'membership levels')." from account {$account}.");
+    }
+
+    /**
+     * The table of the field map: one row an entry, in the map's order, with its section, the import's field,
+     * where it reads from, how, and whether the account has what it reads, as Test checks it; no rows while
+     * the map is not set or does not read.
+     *
+     * @param  ?AccountLists  $lists  The account's lists kept; null for none.
+     */
+    private function describeFieldMap(?AccountLists $lists): PluginTable
+    {
+        $map = FieldMap::read($this->context->settings->text('fieldMap'));
+        $names = $lists?->listFieldNames();
+        $rows = [];
+        foreach ($map instanceof FieldMap ? $map->entries() : [] as [$section, $field, $source]) {
+            $rows[] = AccountLists::rowOf([
+                'section' => AccountLists::textOf($section),
+                'field' => AccountLists::textOf($field),
+                'readsFrom' => AccountLists::textOf(implode(', ', $source->paths)),
+                'how' => AccountLists::textOf(self::describeSource($source)),
+                'atAccount' => self::describeStanding($section, $source, $names),
+            ]);
+        }
+
+        return new PluginTable('fieldMap', [
+            new PluginColumn('section', 'Section', PluginCellType::Text),
+            new PluginColumn('field', 'Field', PluginCellType::Text),
+            new PluginColumn('readsFrom', 'Reads from', PluginCellType::Text),
+            new PluginColumn('how', 'How', PluginCellType::Text),
+            new PluginColumn('atAccount', 'At the account', PluginCellType::Status),
+        ], $rows, title: 'Field map');
+    }
+
+    /**
+     * How an entry of the field map makes the import's value of what it reads, in plain words.
+     *
+     * @param  FieldSource  $source  The entry.
+     */
+    private static function describeSource(FieldSource $source): string
+    {
+        $quoted = static fn (string $text): string => '"'.$text.'"';
+        if ($source->equals !== null) {
+            $no = $source->falseValues === null || $source->falseValues === [] ? '' : '; no where it is '.self::joinWithOr(array_map($quoted, $source->falseValues));
+
+            return 'Yes where it is '.$quoted($source->equals).$no;
+        }
+        if ($source->matches !== null) {
+            return 'Only where the whole of it has the shape '.$source->matches;
+        }
+        if ($source->values !== null) {
+            return implode(', ', array_map(static fn (string $theirs, string $ours): string => "{$theirs}: {$ours}", array_map(strval(...), array_keys($source->values)), array_values($source->values)));
+        }
+
+        return count($source->paths) === 1 ? 'As it is' : 'As they are';
+    }
+
+    /**
+     * Words joined by commas, the last two by "or".
+     *
+     * @param  list<string>  $words  The words, at least one.
+     */
+    private static function joinWithOr(array $words): string
+    {
+        $last = array_pop($words);
+
+        return $words === [] ? (string) $last : implode(', ', $words).' or '.$last;
+    }
+
+    /**
+     * Whether the account has what an entry of the field map reads: at the account where every path is, not
+     * where any is not, and not checked yet where a name is no documented property and no lists are kept.
+     *
+     * @param  string  $section  The entry's section.
+     * @param  FieldSource  $source  The entry.
+     * @param  ?list<string>  $names  The names and system codes of the account's fields kept; null for none.
+     */
+    private static function describeStanding(string $section, FieldSource $source, ?array $names): PluginCell
+    {
+        $standings = array_map(static fn (string $path): ?bool => FieldMap::isAtAccount($section, $path, $names), $source->paths);
+
+        return match (true) {
+            in_array(false, $standings, true) => PluginCell::status('Not at the account', PluginTone::Fault),
+            in_array(null, $standings, true) => PluginCell::status('Not checked yet'),
+            default => PluginCell::status('At the account', PluginTone::Good),
+        };
     }
 
     /**

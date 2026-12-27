@@ -6,6 +6,7 @@ namespace Tests\Support\Permissions\Holders;
 
 use App\Contracts\ActorContext;
 use App\Contracts\CallerIdentifier;
+use App\Contracts\Capabilities\PluginPage;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Hooks\HostResolver;
 use App\Contracts\Permissions\GrantsCache;
@@ -13,16 +14,21 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\CredentialType;
+use App\Enums\Integrations\Capability;
+use App\Enums\Integrations\PluginState;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Providers\IntegrationsServiceProvider;
 use App\Services\Audit\MigrationWindow;
+use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Audit\Actor;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicId;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\Samples\SampleSetLoader;
 use Database\Fixtures\Samples\SampleSetWords;
@@ -208,6 +214,7 @@ abstract class HolderWorldTestCase extends ApiTestCase
             new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'),
             fn (): array => $this->app->make(SampleSetLoader::class)->load(SampleSize::whole()),
         );
+        $this->useImportSource();
         HolderClock::runOn();
         $this->contract = (array) json_decode((string) file_get_contents(dirname(base_path()).'/api/openapi.json'), true, flags: JSON_THROW_ON_ERROR);
         $bodies = $this->bodies();
@@ -226,6 +233,29 @@ abstract class HolderWorldTestCase extends ApiTestCase
         }
 
         return $askers;
+    }
+
+    /**
+     * Put the installed import source in use, found by its capability, with no settings, so it reads nothing
+     * and a plugin of the world describes its page (INT-6). The world runs no scheduled run, so it starts none.
+     *
+     * @throws \LogicException When no import source is installed, or it cannot be put in use.
+     */
+    private function useImportSource(): void
+    {
+        $registry = $this->app->make(PluginRegistry::class);
+        $source = array_values(array_filter($registry->installed(), static fn (InstalledPlugin $plugin): bool => $plugin->manifest->capability === Capability::ImportSourceInterface))[0]
+            ?? throw new \LogicException('No import source is installed.');
+        if ($source->state === PluginState::InUse) {
+            return;
+        }
+        $inUse = $this->app->make(ActorContext::class)->actingAs(
+            new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'),
+            fn (): InstalledPlugin|Refusal => $this->app->make(ConnectionInterface::class)->transaction(fn (): InstalledPlugin|Refusal => $this->app->make(PluginAdministration::class)->changeState($source, PluginState::InUse)),
+        );
+        if ($inUse instanceof Refusal) {
+            throw new \LogicException("The import source could not be put in use: {$inUse->devMessage}");
+        }
     }
 
     /**
@@ -672,7 +702,10 @@ abstract class HolderWorldTestCase extends ApiTestCase
     /**
      * A parameter's candidates from the list the API gives All permissions at the path before it: its first
      * rows' ids, or their keys for a parameter that names a key. A list whose path begins the asker's own
-     * path is asked first, so a plugin of a payment path is a payment plugin.
+     * path is asked first, so a plugin of a payment path is a payment plugin. Where no list stands at the
+     * path before it, the record before that path is read, and the field named by the parameter's plural
+     * gives the keys, leaving out those of the core's own sections of a plugin's page, which no read of a
+     * section reaches (INT-6).
      *
      * @param  string  $parameter  The parameter.
      * @param  array<string, string>  $before  The values of the parameters before it.
@@ -694,6 +727,9 @@ abstract class HolderWorldTestCase extends ApiTestCase
         }
         asort($lists);
         $base = lcfirst((string) preg_replace('/(Id|Key)$/', '', $parameter));
+        if ($lists === []) {
+            return $this->listedInRecord($parameter, $base.'s', $before);
+        }
         $fields = str_ends_with($parameter, 'Key') ? ['key', $base, 'id', 'name'] : ['id', 'key', $base, 'name', 'version'];
         foreach (array_keys($lists) as $list) {
             $answer = $this->callOperationAsAdmin((string) $this->contract['paths'][$list]['get']['operationId'], $before, null);
@@ -711,6 +747,44 @@ abstract class HolderWorldTestCase extends ApiTestCase
             if ($found !== []) {
                 return $found;
             }
+        }
+
+        return [];
+    }
+
+    /**
+     * A key parameter's candidates from the record before the list it stands under, which has no read: the
+     * keys of the items of the record's field of that list's name, leaving out the core's own sections of a
+     * plugin's page.
+     *
+     * @param  string  $parameter  The parameter.
+     * @param  string  $field  The record's field that lists the items: the parameter's plural.
+     * @param  array<string, string>  $before  The values of the parameters before it.
+     * @return list<string>
+     */
+    private function listedInRecord(string $parameter, string $field, array $before): array
+    {
+        if (! str_ends_with($parameter, 'Key')) {
+            return [];
+        }
+        foreach ((array) $this->contract['paths'] as $path => $item) {
+            $at = strpos((string) $path, '/'.$field.'/{'.$parameter.'}');
+            $record = $at === false ? null : substr((string) $path, 0, $at);
+            if ($record === null || ! isset($item['get']) || ! isset($this->contract['paths'][$record]['get']) || preg_match_all('/\{(\w+)\}/', $record, $names) !== count(array_intersect($names[1], array_keys($before)))) {
+                continue;
+            }
+            $answer = $this->callOperationAsAdmin((string) $this->contract['paths'][$record]['get']['operationId'], $before, null);
+            $found = [];
+            foreach (is_array($answer[$field] ?? null) && array_is_list($answer[$field]) ? $answer[$field] : [] as $row) {
+                if (is_array($row) && is_string($row['key'] ?? null) && ! in_array($row['key'], PluginPage::CORE_KEYS, true)) {
+                    $found[] = $row['key'];
+                }
+            }
+            if (getenv('MH_HOLDERS_DEBUG') !== false) {
+                fwrite(STDERR, $parameter.' under '.$this->uri($record, $before).': '.json_encode($found)."\n");
+            }
+
+            return $found;
         }
 
         return [];

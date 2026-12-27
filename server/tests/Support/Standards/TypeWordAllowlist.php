@@ -45,6 +45,7 @@ final class TypeWordAllowlist
         'server/plugins/WildApricot/WildApricotImportSource.php',
         'server/plugins/WildApricot/Tests/RecordedAccount.php',
         'server/plugins/WildApricot/Tests/WildApricotImportSourceTest.php',
+        'server/plugins/WildApricot/Tests/WildApricotPageTest.php',
         'referenceFrontend/tests/Feature/WordsTest.php',
         'server/tests/Support/Standards/TypeWordAllowlist.php',
         'server/tests/Unit/TypeWordRuleTest.php',

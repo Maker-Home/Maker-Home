@@ -388,7 +388,7 @@ final readonly class FieldMap
         foreach ($sections as [$sources, $properties]) {
             foreach ($sources as $source) {
                 foreach ($source->paths as $path) {
-                    if (! in_array(explode('.', $path)[0], $properties, true)) {
+                    if (! self::isRead($path, $properties, [])) {
                         $unknown[] = $path;
                     }
                 }
@@ -410,14 +410,79 @@ final readonly class FieldMap
         $unknown = [];
         foreach ([...array_values($this->people), ...array_values($this->memberships), ...($this->groups === null ? [] : [$this->groups]), ...array_values($this->signatures)] as $source) {
             foreach ($source->paths as $path) {
-                $first = explode('.', $path)[0];
-                if (! in_array($first, self::PROPERTIES, true) && ! in_array($path, $fieldNames, true)) {
+                if (! self::isRead($path, self::PROPERTIES, $fieldNames)) {
                     $unknown[] = $path;
                 }
             }
         }
 
         return array_values(array_unique($unknown));
+    }
+
+    /**
+     * Each entry of the map, in order, section by section: `people`, with `groups` and each
+     * `signatures.<agreementId>` after its other entries, then `memberships`, `invoices`, `invoiceLines` and
+     * `payments`; each as its section's word, the import's field and where it comes from.
+     *
+     * @return list<array{0: string, 1: string, 2: FieldSource}>
+     */
+    public function entries(): array
+    {
+        $entries = [];
+        $people = [...$this->people, ...($this->groups === null ? [] : [ImportFields::GROUPS => $this->groups])];
+        foreach ($this->signatures as $agreementId => $source) {
+            $people[ImportFields::SIGNATURES.'.'.$agreementId] = $source;
+        }
+        $sections = ['people' => $people, 'memberships' => $this->memberships, 'invoices' => $this->invoices, 'invoiceLines' => $this->invoiceLines, 'payments' => $this->payments];
+        foreach ($sections as $section => $sources) {
+            foreach ($sources as $field => $source) {
+                $entries[] = [$section, (string) $field, $source];
+            }
+        }
+
+        return $entries;
+    }
+
+    /**
+     * Whether a path of an entry of a section reads what the account gives, as the checks of the map's
+     * names hold it: for `invoices`, `invoiceLines` and `payments`, whether its first step is a documented
+     * property of what each reads; for `people` and `memberships`, whether its first step is a documented
+     * property of a contact or the path is among the account's fields. Null where it is neither a property
+     * nor checked, since the account's fields are not given.
+     *
+     * @param  string  $section  The section's word.
+     * @param  string  $path  The path.
+     * @param  ?list<string>  $fieldNames  The names and system codes of the account's fields; null where they are not known.
+     */
+    public static function isAtAccount(string $section, string $path, ?array $fieldNames): ?bool
+    {
+        $properties = match ($section) {
+            'invoices' => self::INVOICE_PROPERTIES,
+            'invoiceLines' => self::INVOICE_LINE_PROPERTIES,
+            'payments' => self::PAYMENT_PROPERTIES,
+            default => null,
+        };
+        if ($properties !== null) {
+            return self::isRead($path, $properties, []);
+        }
+        if (self::isRead($path, self::PROPERTIES, [])) {
+            return true;
+        }
+
+        return $fieldNames === null ? null : self::isRead($path, self::PROPERTIES, $fieldNames);
+    }
+
+    /**
+     * Whether a path reads a documented property, by its first step, or one of the account's fields, by its
+     * name or system code.
+     *
+     * @param  string  $path  The path.
+     * @param  list<string>  $properties  The documented properties of what it reads.
+     * @param  list<string>  $fieldNames  The names and system codes of the account's fields; empty for a record that has none.
+     */
+    private static function isRead(string $path, array $properties, array $fieldNames): bool
+    {
+        return in_array(explode('.', $path)[0], $properties, true) || in_array($path, $fieldNames, true);
     }
 
     /**
