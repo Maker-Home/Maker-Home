@@ -328,7 +328,7 @@ messages.broadcast.delete
 messages.broadcast.edit	
 messages.broadcast.send	mailingList
 messages.broadcast.view	
-messages.chatAccount.create	
+messages.chatAccount.edit	
 messages.chatAccount.delete	
 messages.chatChannel.view	
 messages.chatTransport.view	
