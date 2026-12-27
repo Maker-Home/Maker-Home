@@ -65,7 +65,7 @@ final class SystemProcessRunnerTest extends TestCase
         $signal = sys_get_temp_dir().'/second.started';
         // The first ends only once the second has started, so it holds only where both run at once.
         $waits = 'echo "first out\n"; fwrite(STDERR, "first error\n"); $until = hrtime(true) + 20e9; while (! is_file($argv[1])) { if (hrtime(true) > $until) { exit(9); } } echo "first saw it\n"; exit(4);';
-        $starts = 'touch($argv[1]); echo getenv("MH_PROBE"), "\n"; fwrite(STDERR, "second error\n");';
+        $starts = 'touch($argv[1]); echo getenv("MH_PROBE")."\n"; fwrite(STDERR, "second error\n");';
         $ended = [];
 
         (new SystemProcessRunner(getenv()))->captureEach([
