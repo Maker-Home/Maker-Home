@@ -32,7 +32,8 @@ use Illuminate\Http\Request;
  * the switch and the boxes as they stand, with the state each was drawn in, so a switch or a box left mixed
  * changes nothing and a box drawn disabled keeps what it held. The person's choices are read again whole
  * (`listPersonNotificationPreferences`, with `readPersonTextConsent` beside it), and {@see NoticeGroups}
- * works out each notification whose choice the press changes. Each is sent as a call of its own, in the list's
+ * works out each notification whose choice the press changes, none for a group the person
+ * chooses nothing for. Each is sent as a call of its own, in the list's
  * order, with the version tag the form carries for it (`setPersonNotificationPreference`), one for each
  * choice of the group under its key, as the page drew them: saving one choice moves no other's tag. The first
  * refusal stops the rest and is drawn in the group's card; the choices saved before it stay saved, and the

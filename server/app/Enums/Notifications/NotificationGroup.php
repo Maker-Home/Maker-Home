@@ -28,4 +28,13 @@ enum NotificationGroup: string
 
     /** Sign-in links and codes asked for, a new device, a changed password, sign-in address or second factor, roles given or ended, and access cards; and to the holders of a role, second factors, roles given or ended, and summaries of integration keys. */
     case Security = 'security';
+
+    /**
+     * Whether the group is fixed: each of its notices goes on every channel the person has and none can be
+     * turned off, so the person chooses nothing for it (NTF-3, NTF-9).
+     */
+    public function isFixed(): bool
+    {
+        return $this === self::Billing;
+    }
 }

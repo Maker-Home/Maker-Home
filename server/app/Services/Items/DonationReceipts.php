@@ -18,12 +18,12 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\PaidLine;
 use App\Support\Memberships\Money;
+use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
-use App\Support\Notifications\NotificationTarget;
-use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Bus\Dispatcher;
@@ -33,9 +33,10 @@ use Psr\Log\LoggerInterface;
  * The receipt of a donation, `donation.received`, sent to the payer for each line of a donation paid in
  * full (PAY-18, MSG-2).
  *
- * It is the donation's one notice, so no notice of an item taken goes with it, and it cannot be switched
- * off, since it is about the person's own money (NTF-3); the notifier sends nothing twice for one line. A
- * recurring donation's receipt, while the donation runs, carries the one sentence that says how it is
+ * It is the donation's one notice, so no notice of an item taken goes with it, and, in the Billing group, it
+ * cannot be switched off and goes on every channel the payer has, whatever they chose, by email at the
+ * address they sign in with as well, where their messages go to another (NTF-3, NTF-9); the notifier sends
+ * nothing twice for one line. A recurring donation's receipt, while the donation runs, carries the one sentence that says how it is
  * stopped ({@see RecurringItemStopSentences}), true for whoever pays it, at the end of a wording that
  * leaves it out, and it holds no link that signs anybody in. The treasurer replaces the starting words on
  * the notifications page.
@@ -73,6 +74,7 @@ final readonly class DonationReceipts
      * @param  MembershipDays  $days  Today, the day a gift is paid.
      * @param  Dispatcher  $jobs  Pushes the job that sends it.
      * @param  LoggerInterface  $log  Notes what was not sent, by the line's id alone.
+     * @param  PersonOfHook  $person  Tells the payer at each of their addresses.
      */
     public function __construct(
         private Notifier $notifier,
@@ -83,6 +85,7 @@ final readonly class DonationReceipts
         private MembershipDays $days,
         private Dispatcher $jobs,
         private LoggerInterface $log,
+        private PersonOfHook $person,
     ) {}
 
     /**
@@ -103,7 +106,7 @@ final readonly class DonationReceipts
             group: NotificationGroup::Billing,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
-            everywhere: false,
+            everywhere: true,
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: self::SAMPLES,
@@ -135,6 +138,8 @@ final readonly class DonationReceipts
      *              what was paid.
      *
      * @throws \LogicException Inside a transaction, as the notifier says.
+     * @throws MessageNotYetSent When a transport could not take a message to one of the payer's addresses
+     *                           now; the others are sent all the same.
      */
     public function send(string $lineId, string $day): bool
     {
@@ -155,7 +160,17 @@ final readonly class DonationReceipts
             'day' => $day,
         ];
         $parameters[self::STOP] = $this->stopSentence($line, $payer);
-        $this->notifier->send(self::RECEIVED, new NotificationTarget(Recipient::person($payer), $parameters), self::RECEIVED.'.'.$lineId);
+        $waiting = null;
+        foreach ($this->person->of($payer, $parameters) as $target) {
+            try {
+                $this->notifier->send(self::RECEIVED, $target, self::RECEIVED.'.'.$lineId);
+            } catch (MessageNotYetSent $notYet) {
+                $waiting ??= $notYet;
+            }
+        }
+        if ($waiting !== null) {
+            throw $waiting;
+        }
 
         return true;
     }

@@ -26,9 +26,9 @@ use Psr\Log\LoggerInterface;
  * PAY-29, SEC-32, MSG-8): the payer, with what is owed, for what, what to do, and the case's own link,
  * which is made here, as the message is sent, by the worker that sends it. The link's secret goes into
  * the message's secret parameter and nowhere else: never a job's payload, a hook, the log or the
- * message's record. A case whose link cannot be made is told nothing. A notice to the payer of a payment
- * being recovered goes, by email, to the address they sign in with as well, where their messages go to
- * another, as {@see PersonOfHook} tells a person, with the same link (NTF-9).
+ * message's record. A case whose link cannot be made is told nothing. Every notice about a case goes, by
+ * email, to the address the person signs in with as well, where their messages go to another, as
+ * {@see PersonOfHook} tells a person, the payer's with the same link (NTF-9).
  */
 final readonly class RecoveryTargets
 {
@@ -38,7 +38,7 @@ final readonly class RecoveryTargets
      * @param  SettingsReader  $settings  The organization's name.
      * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  LoggerInterface  $log  The log.
-     * @param  PersonOfHook  $person  Tells the payer at each of their addresses.
+     * @param  PersonOfHook  $person  Tells a person at each of their addresses.
      */
     public function __construct(
         private RecoveryReader $reader,
@@ -89,14 +89,15 @@ final readonly class RecoveryTargets
     }
 
     /**
-     * One person told of a case with no link: a person on the plan who is not its payer, or the payer
-     * asked to come back.
+     * One person told of a case with no link, at each of their addresses: a person on the plan who is not
+     * its payer, or the payer asked to come back.
      *
      * @param  array<string, string>  $more  More plain values.
+     * @return list<NotificationTarget>
      */
-    public function withoutLink(RecoveryCase $case, Person $person, array $more = []): NotificationTarget
+    public function withoutLink(RecoveryCase $case, Person $person, array $more = []): array
     {
-        return new NotificationTarget(Recipient::person($person), [...$this->values($this->reader->view($case), $person), ...$more]);
+        return $this->person->of($person, [...$this->values($this->reader->view($case), $person), ...$more]);
     }
 
     /**

@@ -17,16 +17,12 @@ use App\Models\Recovery\RecoveryCase;
 use App\Services\Billing\BillingNotices;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
-use App\Services\Ledger\LedgerNotices;
 use App\Services\Notifications\CatalogueNotifier;
 use App\Services\Notifications\SuppressionListService;
 use App\Services\Recovery\RecoveryNotices;
 use App\Services\Recovery\RecoveryReminders;
 use App\Support\Billing\CardExpiringReason;
 use App\Support\Billing\NoSavedMethodReason;
-use App\Support\Notifications\NotificationCatalogue;
-use App\Support\Notifications\NotificationTarget;
-use App\Support\Notifications\Recipient;
 use App\Support\People\UpdateDetailsRequest;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
@@ -40,9 +36,9 @@ use Tests\Support\Notifications\ScriptedReason;
 use Tests\Support\Notifications\TransportOutbox;
 
 /**
- * The notices about a person's own payments that go to both of their addresses: a failed payment's notices and a saved
- * card's reach a confirmed second address beside the sign-in address, an unconfirmed one is sent none, and a receipt
- * goes to the address for messages alone (NTF-9, MEM-21, MSG-6).
+ * The notices of the Billing group go to both of a person's addresses: a failed payment's notices, a saved card's and
+ * the others about their money reach a confirmed second address beside the sign-in address, and an unconfirmed one is
+ * sent none (NTF-9, MEM-21, MSG-6).
  */
 final class PaymentNoticesToBothAddressesTest extends RecoveryTestCase
 {
@@ -135,21 +131,18 @@ final class PaymentNoticesToBothAddressesTest extends RecoveryTestCase
         $this->assertSame([$key], $this->keysSentTo($second));
     }
 
-    public function test_a_receipt_and_a_notice_about_money_that_is_not_one_of_the_four_go_to_the_address_for_messages_alone(): void
+    public function test_a_notice_about_money_that_is_not_about_a_payment_due_reaches_both_addresses_as_well(): void
     {
         $payer = $this->people->person();
         $signIn = $this->signIn($payer);
         $second = $this->second($payer, true);
 
         $this->asJob(function () use ($payer): void {
-            $entry = $this->app->make(NotificationCatalogue::class)->find(LedgerNotices::PAYMENT_RECEIVED);
-            $this->assertNotNull($entry);
-            $this->app->make(Notifier::class)->send($entry->key, new NotificationTarget(Recipient::person($payer), [...$entry->samples, 'name' => $payer->display_name]), $this->ids->next()->value);
             $this->assertTrue($this->app->make(BillingNotices::class)->send(BillingNotices::NO_SAVED_METHOD, $payer->public_id, CarbonImmutable::now()->addDays(10)->format('Y-m-d')));
         });
 
-        $this->assertSame([LedgerNotices::PAYMENT_RECEIVED, BillingNotices::NO_SAVED_METHOD], $this->keysSentTo($second));
-        $this->assertSame([], $this->keysSentTo($signIn));
+        $this->assertSame([BillingNotices::NO_SAVED_METHOD], $this->keysSentTo($second));
+        $this->assertSame([BillingNotices::NO_SAVED_METHOD], $this->keysSentTo($signIn), 'Every notice of the Billing group reaches the sign-in address too.');
     }
 
     public function test_a_payer_with_no_sign_in_address_is_told_as_before(): void

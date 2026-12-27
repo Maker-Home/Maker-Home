@@ -18,10 +18,10 @@ use App\Support\Permissions\StartingRoles;
 
 /**
  * The notices of reimbursement requests (PAY-74 to PAY-77, NTF-1, NTF-3): the treasurer's role,
- * which works the list Reimbursements, is told of each new request, which it can turn off; the person who asked
- * is told when theirs is approved, with the amount and the way, declined, with the reason, or voided, with the
- * reason, each about their own money, so none of the three can be turned off; a person finds them among the
- * notices of billing and their account. Nothing is told on a withdraw, and the person is told nothing on asking.
+ * which works the list Reimbursements, is told of each new request; the person who asked is told when theirs is
+ * approved, with the amount and the way, declined, with the reason, or voided, with the reason. Each is in
+ * the Billing group, so none can be turned off and each goes on every channel the person has, whatever they
+ * chose (NTF-3, NTF-9). Nothing is told on a withdraw, and the person is told nothing on asking.
  * None carries a secret.
  */
 final readonly class ReimbursementRequestNotices
@@ -65,8 +65,8 @@ final readonly class ReimbursementRequestNotices
                 audience: Audience::Role,
                 group: NotificationGroup::Billing,
                 channels: [Channel::Email, Channel::ChatDirectMessage],
-                canBeTurnedOff: true,
-                everywhere: false,
+                canBeTurnedOff: false,
+                everywhere: true,
                 timing: Timing::AtOnce,
                 defaults: [
                     Wording::long('{person} asked for a reimbursement', 'Hello {name}. {person} asked to be paid back for something bought for {organization}. Find it under Reimbursements: {record}'),
@@ -104,7 +104,7 @@ final readonly class ReimbursementRequestNotices
             group: NotificationGroup::Billing,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
-            everywhere: false,
+            everywhere: true,
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),

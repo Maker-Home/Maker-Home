@@ -21,7 +21,8 @@ use Psr\Log\LoggerInterface;
 /**
  * Who a notification to a role tells (NTF-1, NTF-5, SEC-59, P13): everyone who holds
  * one of the roles the entry names when the hook is worked but the person who caused it, each at every
- * address they have, filled with their own name and the name of the person the hook is about, as
+ * address they have, and, for a notice that goes everywhere, by email at the address they sign in with as well, where
+ * their messages go to another, filled with their own name and the name of the person the hook is about, as
  * `personId` or, for a key, `madeByPersonId` names them, or else of the person who caused it, for a hook
  * about a record that is no person's, such as an outgoing webhook. A person whose record was merged into
  * another by the time the hook is worked is named as the person kept (MEM-14); one who cannot be found at
@@ -58,6 +59,7 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
      * @param  RecordNames  $names  What the record the hook is about is called.
      * @param  LoggerInterface  $log  Where a notice that reaches nobody is reported.
      * @param  ChannelChoice  $channels  Whether a person can be reached.
+     * @param  PersonOfHook  $person  Tells a holder at each of their addresses, for a notice that goes everywhere.
      */
     public function __construct(
         private NotificationRoles $roles,
@@ -66,6 +68,7 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
         private RecordNames $names,
         private LoggerInterface $log,
         private ChannelChoice $channels,
+        private PersonOfHook $person,
     ) {}
 
     /**
@@ -176,7 +179,8 @@ final readonly class RoleHoldersOfEntry implements NotificationReceivers
             if ($record !== null) {
                 $values[self::RECORD] = $record;
             }
-            $targets[] = new NotificationTarget(Recipient::person($person), $values);
+            // A notice that goes everywhere reaches the address they sign in with as well (NTF-9).
+            array_push($targets, ...($entry->everywhere ? $this->person->of($person, $values) : [new NotificationTarget(Recipient::person($person), $values)]));
         }
 
         return $targets;

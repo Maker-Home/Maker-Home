@@ -106,15 +106,15 @@ final readonly class RecoveryNotices
             self::entry(self::PAYMENT_FAILED, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
                 'A payment to {organization} did not go through',
                 'Hello {name}. Your payment of {amount} for {what} did not go through. {whatToDo} You can pay it here: {payLink}',
-                '{organization}: your payment of {amount} for {what} did not go through. Pay it here: {payLink}', ['payLink'], everywhere: true),
+                '{organization}: your payment of {amount} for {what} did not go through. Pay it here: {payLink}', ['payLink']),
             self::entry(self::PAYMENT_PROBLEM, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage, Channel::Text], RecoveryCaseStillOpen::class,
                 'Your payment to {organization} is still due',
                 'Hello {name}. Your payment of {amount} for {what} is still due. {whatToDo} You can pay it here: {payLink}',
-                '{organization}: your payment of {amount} for {what} is still due. Pay it here: {payLink}', ['payLink'], everywhere: true),
+                '{organization}: your payment of {amount} for {what} is still due. Pay it here: {payLink}', ['payLink']),
             self::entry(self::FINAL_NOTICE, Audience::Payer, [Channel::Email, Channel::ChatDirectMessage, Channel::Text], RecoveryCaseStillOpen::class,
                 'Access with {organization} ends on {endsOn}',
                 'Hello {name}. Your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. You can pay it here: {payLink}',
-                '{organization}: your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. Pay it here: {payLink}', ['payLink'], everywhere: true),
+                '{organization}: your payment of {amount} for {what} is still due, and access ends on {endsOn} unless it is paid. Pay it here: {payLink}', ['payLink']),
             self::entry(self::FINAL_NOTICE_HOUSEHOLD, Audience::Person, [Channel::Email, Channel::ChatDirectMessage], RecoveryCaseStillOpen::class,
                 'Access with {organization} ends on {endsOn}',
                 'Hello {name}. A payment for {what} is still due, and the access it gives ends on {endsOn} unless it is paid. The person who pays for it has been told how to pay.',
@@ -218,7 +218,8 @@ final readonly class RecoveryNotices
     }
 
     /**
-     * One notice, about the person's own money, that may not be switched off.
+     * One notice, about the person's own money, in the Billing group: it may not be switched off and goes on
+     * every channel the person has, whatever they chose (NTF-3, NTF-9).
      *
      * @param  Audience  $audience  Who it tells.
      * @param  list<Channel>  $channels  Its channels.
@@ -227,9 +228,8 @@ final readonly class RecoveryNotices
      * @param  string  $long  Its long words.
      * @param  string  $short  Its short words.
      * @param  list<string>  $secrets  The parameters that are secret, as a link that pays.
-     * @param  bool  $everywhere  Whether it goes on every channel the person has, whatever they chose (NTF-9).
      */
-    private static function entry(string $key, Audience $audience, array $channels, string $reason, string $subject, string $long, string $short, array $secrets, bool $everywhere = false): NotificationEntry
+    private static function entry(string $key, Audience $audience, array $channels, string $reason, string $subject, string $long, string $short, array $secrets): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$long.' '.$short, $named);
@@ -243,7 +243,7 @@ final readonly class RecoveryNotices
             group: NotificationGroup::Billing,
             channels: $channels,
             canBeTurnedOff: false,
-            everywhere: $everywhere,
+            everywhere: true,
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $long), Wording::short($short)],
             samples: $samples,

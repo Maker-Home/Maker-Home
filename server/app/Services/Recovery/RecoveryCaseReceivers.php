@@ -13,7 +13,7 @@ use App\Support\PublicId;
 /**
  * Who a step of a case's sequence tells (PAY-23, PAY-24, PAY-29, NTF-4, NTF-9): the case's
  * payer, at the address their messages go to and, by email, at the address they sign in with where that is
- * another; the come-back after a lapse, which is not about a payment due, where their messages go alone.
+ * another.
  * A sequence is about a case, or, once a hold of the case is released or has passed its day, about that
  * hold, which names the case. A step of a case that is not followed up now, recovered, ended or held, tells nobody, so its
  * sequence stops there. A step that carries the case's link has it made now, by the worker that sends the
@@ -49,7 +49,7 @@ final readonly class RecoveryCaseReceivers implements SequenceReceivers
                 return [];
             }
 
-            return [$this->targets->withoutLink($case, $this->reader->payerOf($case), ['address' => $this->targets->frontend()->to(RecoveryNotices::COME_BACK_PATH)])];
+            return $this->targets->withoutLink($case, $this->reader->payerOf($case), ['address' => $this->targets->frontend()->to(RecoveryNotices::COME_BACK_PATH)]);
         }
         if (! RecoveryNotices::carriesLink($sequence->key) || ! $this->reader->isFollowedUp($case)) {
             return [];

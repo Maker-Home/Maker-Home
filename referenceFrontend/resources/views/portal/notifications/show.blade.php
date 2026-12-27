@@ -7,7 +7,9 @@
     ($chat, null while none is on): ticked, clear or half ticked where its notifications disagree, ticked and
     disabled where clearing it would leave a notification that must reach the person with none, and Text
     disabled until they agree to texts ($textable); and a note of those that go by every way whatever is
-    chosen. The switch and each box send the form as they change (data-mh-send-on-change), with the state
+    chosen. A group the person chooses nothing for, each of its notifications going by every way they have and none
+    to be turned off ($group->fixed), draws no form: its card says so, and that a text goes only about a payment
+    problem to a person who agreed to texts. The switch and each box send the form as they change (data-mh-send-on-change), with the state
     each was drawn in, and redraw the groups in place, one part (ShowNotifications::GROUPS,
     App\Http\Controllers\Portal\Notifications\ChangeNotificationGroup);
     with script off a Save sends it. The card is the group's whole control: no notification is listed or set
@@ -47,78 +49,96 @@
             @if ($refusal !== null)
                 <x-refusal :refusal="$refusal" />
             @endif
-            <form method="post" action="{{ route('portal.notifications.groups.change', ['group' => $group->group->value]) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Notifications\ShowNotifications::GROUPS }}" data-testid="noticeGroupForm">
-                @csrf
-                @method('put')
-                @foreach ($group->preferences as $choice)
-                    <x-record-tag :of="$choice->notificationKey" :etag="\App\Support\Admin\RecordTags::forForm(request(), $group->form(), $choice->etag, $choice->notificationKey)" />
-                @endforeach
-                <div class="row g-4">
-                    <div class="col-12 col-lg-4">
-                        <fieldset class="mb-0">
-                            <legend class="form-label float-none">Optional notifications</legend>
-                            @if ($group->switch === null)
-                                <input type="hidden" name="{{ ChangeNotificationGroup::DRAWN_SWITCH_FIELD }}" value="none">
-                                <x-status tone="success" data-testid="noticeGroupAlwaysOn">Always on</x-status>
-                                <div class="form-hint mt-1">None of these can be turned off. Each is about your membership, so it always reaches you one way.</div>
-                            @else
-                                @php
-                                    $others = $total - $group->switchable;
-                                    $hint = SystemWords::number($group->switchable).' of '.SystemWords::number($total).' can be turned off.'
-                                        .($others > 0 ? ' The other '.SystemWords::number($others).' are about your membership and always reach you one way.' : '')
-                                        .($group->switch === NoticeGroups::MIXED ? ' '.SystemWords::number($group->switchedOn).' of them are on now. Turn this on or off to set them all.' : '');
-                                @endphp
-                                <input type="hidden" name="{{ ChangeNotificationGroup::DRAWN_SWITCH_FIELD }}" value="{{ $group->switch }}">
-                                <x-field type="switch" :id="$part.'-optional'" :field="ChangeNotificationGroup::SWITCH_FIELD" :value="ChangeNotificationGroup::ON"
-                                         label="Send the ones you may turn off" :checked="$group->switch === NoticeGroups::ON" :mixed="$group->switch === NoticeGroups::MIXED"
-                                         :hint="$hint" testid="noticeGroupSwitch" data-mh-send-on-change />
-                            @endif
-                        </fieldset>
-                    </div>
-                    <div class="col-12 col-lg-4">
-                        <fieldset class="mb-0">
-                            <legend class="form-label float-none">Send by</legend>
-                            @foreach ($group->channels as $box)
-                                @php
-                                    $value = $box->channel->value;
-                                    $words = NoticeWords::channel($box->channel, $chat);
-                                    $needsConsent = $box->channel === Channel::Text && ! $textable;
-                                    $drawn = $needsConsent ? NoticeGroups::KEEP : $box->state;
-                                    $notes = [];
-                                    if ($needsConsent) {
-                                        $notes[] = 'Agree to texts below first.';
-                                    } elseif ($box->locked) {
-                                        $notes[] = 'Some of these must reach you one way. Tick another way first to stop this one.';
-                                    } elseif ($box->state === NoticeGroups::MIXED) {
-                                        $notes[] = 'Mixed: some of these go this way and some do not. Tick or clear this to set every one.';
-                                    }
-                                    if ($box->alone > 0) {
-                                        $notes[] = SystemWords::number($box->alone).' of these go by '.($box->channel === Channel::ChatDirectMessage ? $words : mb_strtolower($words)).' alone, whatever you tick.';
-                                    }
-                                @endphp
-                                <input type="hidden" name="{{ ChangeNotificationGroup::DRAWN_CHANNELS_FIELD }}[{{ $value }}]" value="{{ $drawn }}">
-                                @if ($box->locked && ! $needsConsent)
-                                    <input type="hidden" name="{{ ChangeNotificationGroup::CHANNELS_FIELD }}[]" value="{{ $value }}">
-                                @endif
-                                <x-field type="checkbox" :id="$part.'-channel-'.$value" :field="ChangeNotificationGroup::CHANNELS_FIELD" :name="ChangeNotificationGroup::CHANNELS_FIELD.'[]'" :value="$value"
-                                         :label="$words" :checked="$box->state === NoticeGroups::ON && ! $needsConsent" :mixed="$box->state === NoticeGroups::MIXED && ! $needsConsent"
-                                         :disabled="$needsConsent || $box->locked" :hint="$notes === [] ? null : implode(' ', $notes)" testid="noticeGroupChannel" data-mh-send-on-change />
-                            @endforeach
-                        </fieldset>
-                    </div>
-                    @if ($group->everywhere > 0)
+            @if ($group->fixed)
+                @php
+                    $ways = [];
+                    foreach ($group->channels as $box) {
+                        if ($box->channel === Channel::Email) {
+                            $ways[] = 'by email';
+                        } elseif ($box->channel === Channel::ChatDirectMessage) {
+                            $ways[] = 'by '.NoticeWords::channel($box->channel, $chat).' where your account is linked';
+                        }
+                    }
+                    $fixedWords = 'There is nothing to choose here. Each of these always reaches you by every way you have: '.implode(' and ', $ways).'.'
+                        .' Email goes to both your addresses where you keep a separate one for messages.'
+                        .($group->channel(Channel::Text->value) !== null ? ' A text is sent only about a payment problem, and only if you agreed to texts.' : '');
+                @endphp
+                <x-status tone="success" data-testid="noticeGroupAlwaysOn">Always on</x-status>
+                <p class="mt-2 mb-0" data-testid="noticeGroupFixed">{{ $fixedWords }}</p>
+            @else
+                <form method="post" action="{{ route('portal.notifications.groups.change', ['group' => $group->group->value]) }}" data-mh-target="{{ \App\Http\Controllers\Portal\Notifications\ShowNotifications::GROUPS }}" data-testid="noticeGroupForm">
+                    @csrf
+                    @method('put')
+                    @foreach ($group->preferences as $choice)
+                        <x-record-tag :of="$choice->notificationKey" :etag="\App\Support\Admin\RecordTags::forForm(request(), $group->form(), $choice->etag, $choice->notificationKey)" />
+                    @endforeach
+                    <div class="row g-4">
                         <div class="col-12 col-lg-4">
-                            <p class="form-label mb-1">Note</p>
-                            <p class="mb-0" data-testid="noticeGroupNote">{{ SystemWords::number($group->everywhere) }} of these go by every way you have, whatever you tick, and by email to both your addresses where you keep a separate one for messages.</p>
+                            <fieldset class="mb-0">
+                                <legend class="form-label float-none">Optional notifications</legend>
+                                @if ($group->switch === null)
+                                    <input type="hidden" name="{{ ChangeNotificationGroup::DRAWN_SWITCH_FIELD }}" value="none">
+                                    <x-status tone="success" data-testid="noticeGroupAlwaysOn">Always on</x-status>
+                                    <div class="form-hint mt-1">None of these can be turned off. Each is about your membership, so it always reaches you one way.</div>
+                                @else
+                                    @php
+                                        $others = $total - $group->switchable;
+                                        $hint = SystemWords::number($group->switchable).' of '.SystemWords::number($total).' can be turned off.'
+                                            .($others > 0 ? ' The other '.SystemWords::number($others).' are about your membership and always reach you one way.' : '')
+                                            .($group->switch === NoticeGroups::MIXED ? ' '.SystemWords::number($group->switchedOn).' of them are on now. Turn this on or off to set them all.' : '');
+                                    @endphp
+                                    <input type="hidden" name="{{ ChangeNotificationGroup::DRAWN_SWITCH_FIELD }}" value="{{ $group->switch }}">
+                                    <x-field type="switch" :id="$part.'-optional'" :field="ChangeNotificationGroup::SWITCH_FIELD" :value="ChangeNotificationGroup::ON"
+                                             label="Send the ones you may turn off" :checked="$group->switch === NoticeGroups::ON" :mixed="$group->switch === NoticeGroups::MIXED"
+                                             :hint="$hint" testid="noticeGroupSwitch" data-mh-send-on-change />
+                                @endif
+                            </fieldset>
                         </div>
-                    @endif
-                </div>
-                <noscript>
-                    <div class="mt-3">
-                        <x-button variant="primary" :of="NoticeWords::groupTitle($group->group)" testid="noticeGroupSave">Save</x-button>
+                        <div class="col-12 col-lg-4">
+                            <fieldset class="mb-0">
+                                <legend class="form-label float-none">Send by</legend>
+                                @foreach ($group->channels as $box)
+                                    @php
+                                        $value = $box->channel->value;
+                                        $words = NoticeWords::channel($box->channel, $chat);
+                                        $needsConsent = $box->channel === Channel::Text && ! $textable;
+                                        $drawn = $needsConsent ? NoticeGroups::KEEP : $box->state;
+                                        $notes = [];
+                                        if ($needsConsent) {
+                                            $notes[] = 'Agree to texts below first.';
+                                        } elseif ($box->locked) {
+                                            $notes[] = 'Some of these must reach you one way. Tick another way first to stop this one.';
+                                        } elseif ($box->state === NoticeGroups::MIXED) {
+                                            $notes[] = 'Mixed: some of these go this way and some do not. Tick or clear this to set every one.';
+                                        }
+                                        if ($box->alone > 0) {
+                                            $notes[] = SystemWords::number($box->alone).' of these go by '.($box->channel === Channel::ChatDirectMessage ? $words : mb_strtolower($words)).' alone, whatever you tick.';
+                                        }
+                                    @endphp
+                                    <input type="hidden" name="{{ ChangeNotificationGroup::DRAWN_CHANNELS_FIELD }}[{{ $value }}]" value="{{ $drawn }}">
+                                    @if ($box->locked && ! $needsConsent)
+                                        <input type="hidden" name="{{ ChangeNotificationGroup::CHANNELS_FIELD }}[]" value="{{ $value }}">
+                                    @endif
+                                    <x-field type="checkbox" :id="$part.'-channel-'.$value" :field="ChangeNotificationGroup::CHANNELS_FIELD" :name="ChangeNotificationGroup::CHANNELS_FIELD.'[]'" :value="$value"
+                                             :label="$words" :checked="$box->state === NoticeGroups::ON && ! $needsConsent" :mixed="$box->state === NoticeGroups::MIXED && ! $needsConsent"
+                                             :disabled="$needsConsent || $box->locked" :hint="$notes === [] ? null : implode(' ', $notes)" testid="noticeGroupChannel" data-mh-send-on-change />
+                                @endforeach
+                            </fieldset>
+                        </div>
+                        @if ($group->everywhere > 0)
+                            <div class="col-12 col-lg-4">
+                                <p class="form-label mb-1">Note</p>
+                                <p class="mb-0" data-testid="noticeGroupNote">{{ SystemWords::number($group->everywhere) }} of these go by every way you have, whatever you tick, and by email to both your addresses where you keep a separate one for messages.</p>
+                            </div>
+                        @endif
                     </div>
-                </noscript>
-            </form>
+                    <noscript>
+                        <div class="mt-3">
+                            <x-button variant="primary" :of="NoticeWords::groupTitle($group->group)" testid="noticeGroupSave">Save</x-button>
+                        </div>
+                    </noscript>
+                </form>
+            @endif
         </x-card>
     @endforeach
     </div>

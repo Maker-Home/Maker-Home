@@ -35,9 +35,9 @@ use Tests\Support\Notifications\ScriptedReason;
 use Tests\Support\Notifications\ScriptedSequenceReceivers;
 
 /**
- * The four notices about a person's own payments go on every channel the person has whatever they chose: a payment that
- * failed, a saved card about to expire, one that has expired, and a dispute (NTF-9, NTF-3, NTF-4, PAY-20, PAY-23,
- * MSG-6).
+ * The notices of the Billing group go on every channel the person has whatever they chose, a payment that failed, a
+ * saved card about to expire, one that has expired, a dispute and a receipt among them (NTF-9, NTF-3, NTF-4, PAY-20,
+ * PAY-23, MSG-6).
  */
 final class PaymentNoticesEverywhereTest extends NotificationChoicesTestCase
 {
@@ -142,7 +142,7 @@ final class PaymentNoticesEverywhereTest extends NotificationChoicesTestCase
         $this->assertSame([['email', $this->emailOf($person)], ['chat', $account]], $this->carried());
     }
 
-    public function test_a_receipt_still_goes_by_the_person_s_choice_alone(): void
+    public function test_a_receipt_goes_on_every_channel_the_person_has_whatever_they_chose(): void
     {
         $this->transport();
         $chat = $this->transport(['carriesChat']);
@@ -152,7 +152,7 @@ final class PaymentNoticesEverywhereTest extends NotificationChoicesTestCase
 
         $this->send(LedgerNotices::PAYMENT_RECEIVED, $person);
 
-        $this->assertSame([['chat', $account]], $this->carried());
+        $this->assertSame([['email', $this->emailOf($person)], ['chat', $account]], $this->carried(), 'Every notice of the Billing group goes everywhere, whatever the stored choice says.');
     }
 
     public function test_each_step_of_a_case_goes_on_every_channel_once_a_text_only_where_the_step_names_it_and_none_once_its_reason_ends(): void

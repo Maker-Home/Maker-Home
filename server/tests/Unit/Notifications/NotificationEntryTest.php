@@ -58,6 +58,8 @@ final class NotificationEntryTest extends TestCase
             'a notice to the person with no group' => [static fn (): NotificationEntry => self::entry(group: null)],
             'a notice to a role with no group' => [static fn (): NotificationEntry => self::entry(audience: Audience::Role, group: null)],
             'a link asked for that is not always enabled' => [static fn (): NotificationEntry => self::entry(askedFor: true)],
+            'a notice of a fixed group that can be turned off' => [static fn (): NotificationEntry => self::entry(group: NotificationGroup::Billing, everywhere: true)],
+            'a notice of a fixed group that does not go everywhere' => [static fn (): NotificationEntry => self::entry(group: NotificationGroup::Billing, canBeTurnedOff: false)],
         ];
     }
 
@@ -200,6 +202,8 @@ final class NotificationEntryTest extends TestCase
      * @param  list<string>  $alwaysCarried  The values every message of it carries.
      * @param  ?NotificationGroup  $group  The group a person finds it under.
      * @param  bool  $askedFor  Whether it is a link a person asked for.
+     * @param  bool  $canBeTurnedOff  Whether a person may switch it off.
+     * @param  bool  $everywhere  Whether it goes on every channel the person has.
      */
     private static function entry(
         string $key = 'test.notice',
@@ -215,6 +219,8 @@ final class NotificationEntryTest extends TestCase
         array $alwaysCarried = [],
         ?NotificationGroup $group = NotificationGroup::MembershipAndAccount,
         bool $askedFor = false,
+        bool $canBeTurnedOff = true,
+        bool $everywhere = false,
     ): NotificationEntry {
         return new NotificationEntry(
             key: $key,
@@ -223,8 +229,8 @@ final class NotificationEntryTest extends TestCase
             audience: $audience,
             group: $group,
             channels: $channels,
-            canBeTurnedOff: true,
-            everywhere: false,
+            canBeTurnedOff: $canBeTurnedOff,
+            everywhere: $everywhere,
             timing: $timing,
             defaults: $defaults ?? [Wording::long('S {name}', 'B {name}'), Wording::short('B {name}')],
             samples: $samples,

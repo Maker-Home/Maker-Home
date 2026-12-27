@@ -52,7 +52,7 @@ A notification is sent in the worker that handles the hook, outside any transact
 
 The message is recorded before it is sent, and handed over under a lock the record holds. The record's public id is the idempotency key the transport is given, so a run that is cut off and started again hands the same message over once (MSG-8).
 
-Falling back is a property of the notice, not of the channel. A notice a person may switch off goes only where they chose and the step names, and if that fails it stops. A notice they may not switch off is never silent while any channel can reach them: it goes on the first chosen channel that works, then on the step's own channels, then on the notification's others, in that order (NTF-3). A text is the one channel never widened into: it goes only where the step names text, since a text wakes people (MSG-9, NTF-7). The security notices and the four payment notices of NTF-9 skip the choice and go on every channel the person has, each address held to the suppression list by itself, because the channel a person chose may be the one an intruder reads, or the address they stopped reading.
+Falling back is a property of the notice, not of the channel. A notice a person may switch off goes only where they chose and the step names, and if that fails it stops. A notice they may not switch off is never silent while any channel can reach them: it goes on the first chosen channel that works, then on the step's own channels, then on the notification's others, in that order (NTF-3). A text is the one channel never widened into: it goes only where the step names text, since a text wakes people (MSG-9, NTF-7). The security notices of NTF-9 and every notice of the Billing group skip the choice and go on every channel the person has, each address held to the suppression list by itself, because the channel a person chose may be the one an intruder reads, or the address they stopped reading.
 
 ### Sequences
 
@@ -64,7 +64,7 @@ A notice to admins goes to a role or a channel, never to a named person (NTF-5, 
 
 ## What a person chooses
 
-A person chooses by group, not by notification (NTF-3): Billing, Membership and account, Classes and events, Teaching, Security. The groups are declared by the parts that own the notices, so a new notification lands in a group without a migration. The choice is kept for each notification of the group all the same, which lets a group's box show as half ticked when its notifications differ.
+A person chooses by group, not by notification (NTF-3): Billing, Membership and account, Classes and events, Teaching, Security. The groups are declared by the parts that own the notices, so a new notification lands in a group without a migration. The choice is kept for each notification of the group all the same, which lets a group's box show as half ticked when its notifications differ. Billing is fixed: the catalogue refuses a notice of it that can be switched off or that does not go everywhere, so its card on the Notifications page has nothing to choose (POR-9), and a choice stored for one of its notices is never read.
 
 A text needs more than a choice (MSG-9). The number is confirmed first, by a six-digit code texted to it and typed back, the one text that goes to an unconfirmed number and the one sent at any hour; then the person agrees to texts under the wording in force, and the consent keeps that wording's version, so a changed wording asks again. A reply of STOP withdraws the consent inside the transport's own report, before the next message is handed over.
 

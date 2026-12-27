@@ -10,7 +10,8 @@ use App\ApiClient\NotificationPreference;
 /**
  * One group of a person's notifications as the Notifications page draws it (NTF-3, POR-9): its
  * notifications in key order, the one switch of those the person may turn off, where it has any, and its
- * channels, each with its state ({@see NoticeGroups}).
+ * channels, each with its state ({@see NoticeGroups}); or, for a group the person chooses nothing for, none
+ * of these is drawn.
  */
 final readonly class NoticeGroup
 {
@@ -22,6 +23,8 @@ final readonly class NoticeGroup
      * @param  int  $switchedOn  How many of those are on.
      * @param  list<NoticeGroupChannel>  $channels  Each channel its notifications may go on, in the order email, chat, text.
      * @param  int  $everywhere  How many of its notifications go by every way the person has, whatever is chosen.
+     * @param  bool  $fixed  Whether the person chooses nothing for it: every one of its notifications goes by every
+     *                       way they have and none can be turned off (NTF-3, NTF-9).
      */
     public function __construct(
         public NotificationGroup $group,
@@ -31,6 +34,7 @@ final readonly class NoticeGroup
         public int $switchedOn,
         public array $channels,
         public int $everywhere,
+        public bool $fixed,
     ) {}
 
     /**

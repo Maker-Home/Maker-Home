@@ -21,12 +21,12 @@ use Tests\Support\FakeActorContext;
 
 /**
  * Where the one decider of channels meets the parts that send through it: a person's choice of email alone holds for
- * every step of a sequence but one that tells of a failed payment, and a message to an address that is no person's goes
- * by email only (NTF-3, NTF-6, NTF-9, PAY-23, MSG-3).
+ * no step of recovery's sequences, each a notice of the Billing group, and a message to an address that is no person's
+ * goes by email only (NTF-3, NTF-6, NTF-9, PAY-23, MSG-3).
  */
 final class JoinedChannelsTest extends NotificationsTestCase
 {
-    public function test_a_person_who_chose_email_alone_gets_every_step_of_recovery_by_email_but_a_failed_payment_s_on_every_channel(): void
+    public function test_a_person_who_chose_email_alone_gets_every_step_of_recovery_on_every_channel(): void
     {
         $plugin = $this->transport(['carriesEmail', 'carriesChat']);
         $person = $this->knownPerson();
@@ -53,10 +53,9 @@ final class JoinedChannelsTest extends NotificationsTestCase
         }
 
         $this->assertNotSame([], $reached);
-        $this->assertContains(true, array_column($reached, 2), 'Some step tells of a payment that failed.');
-        $this->assertContains(false, array_column($reached, 2), 'Some step does not.');
         foreach ($reached as $step => [$together, $first, $everywhere]) {
-            $this->assertSame($everywhere ? [Channel::Email, Channel::ChatDirectMessage] : [Channel::Email], $together, $everywhere ? "The step {$step} goes on every channel the person has." : "The step {$step} goes by email alone.");
+            $this->assertTrue($everywhere, "The step {$step} is a notice of the Billing group.");
+            $this->assertSame([Channel::Email, Channel::ChatDirectMessage], $together, "The step {$step} goes on every channel the person has.");
             $this->assertSame(Channel::Email, $first, "The step {$step} is tried by email first.");
         }
     }

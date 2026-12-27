@@ -99,9 +99,10 @@ final readonly class NotificationEntry
      *                                   twice, wording naming a parameter it has no value for or with a
      *                                   subject its version does not take, a
      *                                   personal notice on a destination, a hook with no receivers, a
-     *                                   timing nothing carries out, which is a decent hour, or a notice to
-     *                                   people with no group, or a link a person asked for that is not
-     *                                   always enabled.
+     *                                   timing nothing carries out, which is a decent hour, a notice to
+     *                                   people with no group, a notice of a fixed group that can be
+     *                                   turned off or does not go everywhere, or a link a person asked
+     *                                   for that is not always enabled.
      */
     public function __construct(
         public string $key,
@@ -187,6 +188,9 @@ final readonly class NotificationEntry
             throw new \InvalidArgumentException("The notification {$key} tells people, so it declares the group a person finds it under.");
         }
         $this->group = $audience->isPersonal() ? $group : null;
+        if ($this->group?->isFixed() === true && ($canBeTurnedOff || ! $everywhere)) {
+            throw new \InvalidArgumentException("The notification {$key} is in the group {$this->group->value}, which is fixed, so it goes everywhere and cannot be turned off.");
+        }
     }
 
     /**

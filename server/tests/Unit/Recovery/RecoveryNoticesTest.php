@@ -52,7 +52,7 @@ final class RecoveryNoticesTest extends TestCase
             group: NotificationGroup::Billing,
             channels: [Channel::Email, Channel::Text],
             canBeTurnedOff: false,
-            everywhere: false,
+            everywhere: true,
             timing: Timing::AtOnce,
             defaults: [Wording::long('About {name}', 'Hello {name}.'), Wording::short('Hello {name}.')],
             samples: ['name' => 'Sample Person'],

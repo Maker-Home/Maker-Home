@@ -18,7 +18,9 @@ use App\ApiClient\NotificationPreference;
  * each notification of the group whose choice it changes: nothing for one that goes one way alone and must
  * reach the person; none for one that may be turned off under a switch turned off; and otherwise the channels
  * it goes on now that are not cleared, in the person's order, then those newly ticked that it may use, in its
- * own order. A notification just switched on starts from its own channels. Text is written only for a person
+ * own order. A notification just switched on starts from its own channels. A group whose every notification goes
+ * by every way the person has and none can be turned off is fixed, as the server's preferences say and never by its
+ * name, and a press on it writes nothing. Text is written only for a person
  * who may be texted. A notification that must reach the person and would be left with none keeps its first
  * channel, which a locked box already prevents. A box left mixed, or drawn disabled for want of consent,
  * changes nothing.
@@ -95,7 +97,7 @@ final class NoticeGroups
         $to = static fn (Channel $channel): string => $boxes[$channel->value] ?? self::KEEP;
         $usable = static fn (Channel $channel): bool => $channel !== Channel::Text || $textable;
         $changes = [];
-        foreach ($group->preferences as $preference) {
+        foreach ($group->fixed ? [] : $group->preferences as $preference) {
             $own = self::channelsOf($preference->channels);
             if (! $preference->canBeTurnedOff && count($own) === 1) {
                 continue;
@@ -162,6 +164,7 @@ final class NoticeGroups
             $on,
             $channels,
             count(array_filter($preferences, static fn (NotificationPreference $preference): bool => $preference->everywhere)),
+            array_filter($preferences, static fn (NotificationPreference $preference): bool => ! $preference->everywhere || $preference->canBeTurnedOff) === [],
         );
     }
 

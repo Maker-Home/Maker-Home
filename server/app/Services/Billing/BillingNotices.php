@@ -23,8 +23,6 @@ use App\Support\FrontendPaths;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
-use App\Support\Notifications\NotificationTarget;
-use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
@@ -35,11 +33,10 @@ use App\Support\System\SystemSettings;
  * that has expired, with the next day something would be charged to it and the way to save another; and a
  * payer who holds no saved method that can be charged, with the way to save one. Each is sent by a job the
  * announcer pushes once, and checks its reason when it is sent: a renewal that will not fall on that day
- * after all, a card that is not the saved one now, and a payer who saved a method meanwhile, tell nothing. None
- * may be switched off, since each is about the person's own money (NTF-3), and the two about a card go on
- * every channel the payer has, whatever they chose, since missing one costs them their membership (NTF-9),
- * and so are told as {@see PersonOfHook} tells a person: by email at the address they sign in with as well,
- * where their messages go to another. The other two go where the payer's messages go.
+ * after all, a card that is not the saved one now, and a payer who saved a method meanwhile, tell nothing. Each is in
+ * the Billing group, so none may be switched off and each goes on every channel the payer has, whatever
+ * they chose (NTF-3, NTF-9), told as {@see PersonOfHook} tells a person: by email at the address they sign
+ * in with as well, where their messages go to another.
  */
 final readonly class BillingNotices
 {
@@ -65,7 +62,7 @@ final readonly class BillingNotices
      * @param  PaymentMethods  $methods  The saved card.
      * @param  SettingsReader  $settings  The organization's name.
      * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
-     * @param  PersonOfHook  $person  Tells the payer of a card at each of their addresses.
+     * @param  PersonOfHook  $person  Tells the payer at each of their addresses.
      */
     public function __construct(
         private Notifier $notifier,
@@ -88,9 +85,9 @@ final readonly class BillingNotices
             self::entry(self::RENEWAL_COMING, 'Your membership with {organization} renews soon', RenewalComingReason::class,
                 'Hello {name}. Your {plan} membership with {organization} renews on {renewsOn}, and {amount} will be charged then.'),
             self::entry(self::CARD_EXPIRING, 'Your saved card expires before your renewal', CardExpiringReason::class,
-                'Hello {name}. The card ending {lastFour} that {organization} charges expires before your next renewal on {renewsOn}. You can save another at {payAt}.', everywhere: true),
+                'Hello {name}. The card ending {lastFour} that {organization} charges expires before your next renewal on {renewsOn}. You can save another at {payAt}.'),
             self::entry(self::CARD_EXPIRED, 'Your saved card has expired', CardExpiringReason::class,
-                'Hello {name}. The card ending {lastFour} that {organization} charges has expired, so your next payment on {renewsOn} cannot be charged to it. You can save another at {payAt}.', everywhere: true),
+                'Hello {name}. The card ending {lastFour} that {organization} charges has expired, so your next payment on {renewsOn} cannot be charged to it. You can save another at {payAt}.'),
             self::entry(self::NO_SAVED_METHOD, 'Save a payment method before your renewal', NoSavedMethodReason::class,
                 'Hello {name}. Your next renewal with {organization} is on {renewsOn}, and there is no saved payment method to charge it to. You can save one at {payAt}.'),
         ];
@@ -127,11 +124,8 @@ final readonly class BillingNotices
             'subjectId' => $subjectId,
             ...$parameters,
         ];
-        $targets = in_array($key, [self::CARD_EXPIRING, self::CARD_EXPIRED], true)
-            ? $this->person->of($payer, $parameters)
-            : [new NotificationTarget(Recipient::person($payer), $parameters)];
         $waiting = null;
-        foreach ($targets as $target) {
+        foreach ($this->person->of($payer, $parameters) as $target) {
             try {
                 $this->notifier->send($key, $target, $key.'.'.$subjectId.'.'.$renewsOn);
             } catch (MessageNotYetSent $notYet) {
@@ -207,15 +201,15 @@ final readonly class BillingNotices
     }
 
     /**
-     * One notice to a payer, by email or a direct chat message, which a person cannot switch off.
+     * One notice to a payer, by email and a direct chat message, on every channel the payer has, which a
+     * person cannot switch off (NTF-3, NTF-9).
      *
      * @param  string  $key  Its key.
      * @param  string  $subject  The email's subject.
      * @param  class-string<RenewalComingReason|CardExpiringReason|NoSavedMethodReason>  $reason  Its reason check.
      * @param  string  $body  Its words.
-     * @param  bool  $everywhere  Whether it goes on every channel the payer has, whatever they chose (NTF-9).
      */
-    private static function entry(string $key, string $subject, string $reason, string $body, bool $everywhere = false): NotificationEntry
+    private static function entry(string $key, string $subject, string $reason, string $body): NotificationEntry
     {
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
@@ -228,7 +222,7 @@ final readonly class BillingNotices
             group: NotificationGroup::Billing,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
-            everywhere: $everywhere,
+            everywhere: true,
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: array_intersect_key(self::SAMPLES, array_flip($named[1])),

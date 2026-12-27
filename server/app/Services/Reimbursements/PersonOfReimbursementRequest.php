@@ -10,18 +10,18 @@ use App\Enums\Reimbursements\ReimbursementMethod;
 use App\Enums\Reimbursements\ReimbursementRequestEnd;
 use App\Models\People\Person;
 use App\Services\Notifications\NoticeValues;
+use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Services\SignInPages\FrontendHome;
 use App\Support\FrontendLinks;
 use App\Support\FrontendPaths;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Notifications\NotificationEntry;
-use App\Support\Notifications\NotificationTarget;
-use App\Support\Notifications\Recipient;
 
 /**
  * Who is told that their reimbursement request was approved, declined or voided (PAY-76,
- * PAY-77, NTF-1): the person of the request the hook names, by the channels they chose, with what it was for
+ * PAY-77, NTF-1): the person of the request the hook names, at each of their addresses as {@see PersonOfHook} tells
+ * a person, with what it was for
  * and, for an approval, the amount approved, the way it reaches them and the link to their Billing, or, for a
  * decline or a void, the treasurer's reason. Nobody is told where the request does not stand as the hook says.
  */
@@ -49,11 +49,13 @@ final readonly class PersonOfReimbursementRequest implements NotificationReceive
      * @param  ReimbursementRequestReader  $reader  The request, the line that voids its line and the void of its credit.
      * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  NoticeValues  $values  The values every notice to a person is filled with.
+     * @param  PersonOfHook  $person  Tells the person at each of their addresses.
      */
     public function __construct(
         private ReimbursementRequestReader $reader,
         private FrontendHome $frontendHome,
         private NoticeValues $values,
+        private PersonOfHook $person,
     ) {}
 
     /**
@@ -96,6 +98,6 @@ final readonly class PersonOfReimbursementRequest implements NotificationReceive
             $values[self::REASON] = (string) ($lineVoid->reason ?? $creditVoid->reason ?? $request->end_reason);
         }
 
-        return [new NotificationTarget(Recipient::person($person), [...$this->values->of($person, $hook), ...$values])];
+        return $this->person->of($person, [...$this->values->of($person, $hook), ...$values]);
     }
 }

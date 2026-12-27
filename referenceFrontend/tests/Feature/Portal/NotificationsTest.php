@@ -242,8 +242,8 @@ final class NotificationsTest extends PortalTestCase
             self::preference('events.signReminder', ['email', 'chatDirectMessage'], []),
             self::preference('events.registered', ['email', 'chatDirectMessage'], ['email'], false),
             self::preference('events.purchaseConfirmed', ['email'], ['email'], false),
-            self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email', 'chatDirectMessage'], false, 'billing', true),
-            self::preference('payment.received', ['email', 'chatDirectMessage'], ['chatDirectMessage'], false, 'billing'),
+            self::preference('security.secondFactorReset', ['email', 'chatDirectMessage'], ['email', 'chatDirectMessage'], false, 'security', true),
+            self::preference('security.passwordChanged', ['email', 'chatDirectMessage'], ['chatDirectMessage'], false, 'security'),
         ]));
         $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
 
@@ -255,10 +255,37 @@ final class NotificationsTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#id="noticeGroupClassesAndEvents-channel-email"[^>]*checked[^>]*disabled#', $classes, 'Clearing email would leave a notice that must reach the person with none.');
         $this->assertStringContainsString('<input type="hidden" name="channels[]" value="email">', $classes, 'The locked box is still sent.');
         $this->assertStringContainsString('1 of these go by email alone, whatever you tick.', $classes);
-        $billing = substr($html, 0, (int) strpos($html, 'id="noticeGroupClassesAndEventsTitle"'));
-        $this->assertStringContainsString('data-testid="noticeGroupAlwaysOn">Always on</span>', $billing);
-        $this->assertMatchesRegularExpression('#id="noticeGroupBilling-channel-email"[^>]*data-mh-mixed#', $billing, 'One goes by email and one does not.');
-        $this->assertStringContainsString('1 of these go by every way you have', $billing);
+        $security = substr($html, (int) strpos($html, 'id="noticeGroupSecurityTitle"'));
+        $this->assertStringContainsString('data-testid="noticeGroupAlwaysOn">Always on</span>', $security);
+        $this->assertMatchesRegularExpression('#id="noticeGroupSecurity-channel-email"[^>]*data-mh-mixed#', $security, 'One goes by email and one does not.');
+        $this->assertStringContainsString('1 of these go by every way you have', $security);
+    }
+
+    public function test_a_group_whose_every_notice_goes_everywhere_and_none_can_be_turned_off_draws_no_form_and_says_how_they_reach_the_person(): void
+    {
+        $this->api->respond('GET', '/api/v1/organization', 200, ['etag' => '"ra62450c182c016df3a72a27061e51dc8"', ...A::organization('UTC'), 'chatTransportName' => 'Slack']);
+        $this->signInAsMember();
+        $this->scriptFixedGroup();
+
+        $html = (string) $this->get('/portal/notifications')->assertOk()->getContent();
+
+        $billing = substr($html, 0, (int) strpos($html, 'id="noticeGroupSecurityTitle"'));
+        $this->assertStringContainsString('id="noticeGroupBillingTitle"', $billing, 'The card of the group is drawn.');
+        $this->assertStringContainsString('There is nothing to choose here. Each of these always reaches you by every way you have: by email and by Slack direct message where your account is linked. Email goes to both your addresses where you keep a separate one for messages. A text is sent only about a payment problem, and only if you agreed to texts.', $billing);
+        $this->assertStringNotContainsString('noticeGroupForm', $billing, 'No form, so no switch and no box to choose with.');
+        $this->assertStringNotContainsString('noticeGroupChannel', $billing);
+        $this->assertStringContainsString('data-testid="noticeGroupForm"', substr($html, strlen($billing)), 'A group with something to choose still draws its form.');
+    }
+
+    public function test_a_press_on_a_group_that_has_nothing_to_choose_sends_no_choice(): void
+    {
+        $this->signInAsMember();
+        $this->scriptFixedGroup();
+
+        $this->call('PUT', '/portal/notifications/groups/billing', ['channels' => ['email'], 'drawnChannels' => ['email' => 'on', 'chatDirectMessage' => 'on']], [], [], InPlace::pressed(ShowNotifications::GROUPS, url('/portal/notifications')))
+            ->assertNoContent();
+
+        $this->assertSame([], array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] === 'PUT')));
     }
 
     public function test_a_press_on_a_group_sets_each_choice_it_changes_by_a_call_of_its_own_with_its_tag_and_redraws_the_group(): void
@@ -321,6 +348,20 @@ final class NotificationsTest extends PortalTestCase
             self::preference('billing.cardExpired', ['email', 'chatDirectMessage'], ['email'], false, 'billing'),
         ];
         $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list(array_map(static fn (array $row, int $at): array => [...$row, 'etag' => self::tag($at + 11)], $rows, array_keys($rows))));
+        $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
+    }
+
+    /**
+     * The person's choices with a group whose every notice goes by every way they have and none can be turned off, as
+     * the server gives Billing, beside a group with something to choose.
+     */
+    private function scriptFixedGroup(): void
+    {
+        $this->api->respond('GET', $this->person().'/notificationPreferences', 200, A::list([
+            self::preference('payment.received', ['email', 'chatDirectMessage'], ['email'], false, 'billing', true),
+            self::preference('recovery.paymentProblem', ['email', 'chatDirectMessage', 'text'], ['chatDirectMessage'], false, 'billing', true),
+            self::preference('security.passwordChanged', ['email', 'chatDirectMessage'], ['email'], false, 'security'),
+        ]));
         $this->api->respond('GET', $this->person().'/textConsent', 200, self::consent(false));
     }
 

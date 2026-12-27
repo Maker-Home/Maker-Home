@@ -197,7 +197,7 @@ final readonly class RecoveryMoments
 
     /**
      * Send the final notice of a membership's case where its grace ends within the setting's days: to the
-     * payer with the case's link, at each of their addresses (NTF-9), and to everyone else on the plan that day without it. While the setting
+     * payer with the case's link, at each of their addresses (NTF-9), and to everyone else on the plan that day without it, at each of theirs. While the setting
      * asks for it and the hours are decent, the payer's notice names the text channel too, so it goes by
      * text where the one decider allows. The others on the plan are sent theirs even where the payer's
      * waits for a transport, and the moment is then left unclaimed for the next run. The notifier sends
@@ -240,10 +240,12 @@ final readonly class RecoveryMoments
             if ($person->id === $payerKey) {
                 continue;
             }
-            try {
-                $this->notifier->send(RecoveryNotices::FINAL_NOTICE_HOUSEHOLD, $this->targets->withoutLink($case, $person, ['endsOn' => $endsOn]), $origin);
-            } catch (MessageNotYetSent) {
-                $waiting = true;
+            foreach ($this->targets->withoutLink($case, $person, ['endsOn' => $endsOn]) as $target) {
+                try {
+                    $this->notifier->send(RecoveryNotices::FINAL_NOTICE_HOUSEHOLD, $target, $origin);
+                } catch (MessageNotYetSent) {
+                    $waiting = true;
+                }
             }
         }
         if ($waiting) {

@@ -18,15 +18,15 @@ use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
 use App\Models\Ledger\Refund;
 use App\Models\People\Person;
+use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Services\SignInPages\FrontendHome;
 use App\Support\FrontendLinks;
 use App\Support\FrontendPaths;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Ledger\LedgerReferences;
 use App\Support\Memberships\Money;
+use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
-use App\Support\Notifications\NotificationTarget;
-use App\Support\Notifications\Recipient;
 use App\Support\Notifications\Wording;
 use App\Support\System\SystemSettings;
 
@@ -38,8 +38,10 @@ use App\Support\System\SystemSettings;
  * no payment, as a purchase their credit covers is, the same receipt saying it was paid with their credit,
  * with the invoice's reference; an invoice raised here and not paid in that transaction,
  * with its reference and the way to pay; a refund made; and a payment of which some could be applied to
- * nothing, with why and what becomes of the rest. None may be switched off, since each is about the
- * person's own money (NTF-3), and none is sent for a row an import brought.
+ * nothing, with why and what becomes of the rest. Each is in the Billing group, so none may be switched
+ * off and each goes on every channel the payer has, whatever they chose, told as {@see PersonOfHook} tells
+ * a person: by email at the address they sign in with as well, where their messages go to another (NTF-3,
+ * NTF-9). None is sent for a row an import brought.
  *
  * The invoice's notice checks its reason when it is sent: an invoice paid by then, in the transaction that
  * raised it or since, tells nothing. The notice of a payment not applied works out what becomes of the rest
@@ -79,6 +81,7 @@ final readonly class LedgerNotices
      * @param  FrontendHome  $frontendHome  The first-party frontend on file, whose origin a link is made from.
      * @param  RefundsUnderWay  $underWay  Whether the system's refund of a payment's credit is under way.
      * @param  ReceiptSentences  $sentences  What a payment's receipt says about each type of line it paid.
+     * @param  PersonOfHook  $person  Tells the payer at each of their addresses.
      */
     public function __construct(
         private Notifier $notifier,
@@ -87,6 +90,7 @@ final readonly class LedgerNotices
         private FrontendHome $frontendHome,
         private RefundsUnderWay $underWay,
         private ReceiptSentences $sentences,
+        private PersonOfHook $person,
     ) {}
 
     /**
@@ -120,6 +124,8 @@ final readonly class LedgerNotices
      *              or a payment that left no credit awaiting a decision.
      *
      * @throws \LogicException For a key that is not one of the five, or a transaction open.
+     * @throws MessageNotYetSent When a transport could not take a message to one of the payer's addresses
+     *                           now; the others are sent all the same.
      */
     public function send(string $key, string $recordId): bool
     {
@@ -136,7 +142,17 @@ final readonly class LedgerNotices
         }
         [$payer, $parameters, $origin] = $values + [2 => $key.'.'.$recordId];
         $parameters = ['name' => $payer->display_name, 'organization' => $this->settings->text(SystemSettings::ORGANIZATION_NAME), ...$parameters];
-        $this->notifier->send($key, new NotificationTarget(Recipient::person($payer), $parameters), $origin);
+        $waiting = null;
+        foreach ($this->person->of($payer, $parameters) as $target) {
+            try {
+                $this->notifier->send($key, $target, $origin);
+            } catch (MessageNotYetSent $notYet) {
+                $waiting ??= $notYet;
+            }
+        }
+        if ($waiting !== null) {
+            throw $waiting;
+        }
 
         return true;
     }
@@ -286,7 +302,7 @@ final readonly class LedgerNotices
     }
 
     /**
-     * One notice to a payer, by email or a direct chat message.
+     * One notice to a payer, by email and a direct chat message, on every channel the payer has (NTF-9).
      *
      * @param  string  $key  Its key.
      * @param  string  $subject  Its email's subject.
@@ -308,7 +324,7 @@ final readonly class LedgerNotices
             group: NotificationGroup::Billing,
             channels: [Channel::Email, Channel::ChatDirectMessage],
             canBeTurnedOff: false,
-            everywhere: false,
+            everywhere: true,
             timing: Timing::AtOnce,
             defaults: [Wording::long($subject, $body), Wording::short($body)],
             samples: $samples,

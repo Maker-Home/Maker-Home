@@ -254,9 +254,8 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
         $this->voidRequest($approved, $treasurer)->assertStatus(200);
 
         $this->assertSame(['treasurer'], $this->notice('reimbursementRequest.created')->startingRoleKeys);
-        $this->assertTrue($this->notice('reimbursementRequest.created')->canBeTurnedOff);
-        foreach (['approved', 'declined', 'voided'] as $answer) {
-            $this->assertFalse($this->notice('reimbursementRequest.'.$answer)->canBeTurnedOff, "The {$answer} notice is about the person's own money.");
+        foreach (['created', 'approved', 'declined', 'voided'] as $notice) {
+            $this->assertFalse($this->notice('reimbursementRequest.'.$notice)->canBeTurnedOff, "The {$notice} notice is in the Billing group, which is fixed.");
         }
         $receivers = $this->app->make(PersonOfReimbursementRequest::class);
         $credited = $this->asked(null, $teacher, 900, 'credit');
