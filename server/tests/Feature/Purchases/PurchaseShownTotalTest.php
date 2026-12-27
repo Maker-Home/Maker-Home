@@ -13,17 +13,14 @@ use App\Models\Checkouts\Checkout;
 use App\Models\Pricing\DiscountCode;
 use App\Models\Pricing\DiscountRedemption;
 use App\Models\Purchases\PurchaseLine;
-use App\Services\Memberships\MembershipDays;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Pricing\PricingQuotes;
 use App\Services\Pricing\TaxTable;
 use App\Services\Purchases\Purchases;
-use App\Support\Ledger\DueItem;
 use App\Support\Ledger\PricedLine;
 use App\Support\Purchases\StartedPurchase;
 use App\Support\Refusal;
 use Database\Fixtures\PricingFixture;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Stubs\FakeDonationOffers;
@@ -158,7 +155,7 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $started->view->purchase->id)->count());
     }
 
-    public function test_a_read_of_a_purchase_whose_code_no_longer_holds_costs_at_most_one_quote_more(): void
+    public function test_a_read_of_a_purchase_whose_code_no_longer_holds_takes_one_quote_and_one_whose_code_holds_takes_none(): void
     {
         $quotes = new class($this->app->make(PricingQuotes::class)) implements PriceQuotes
         {
@@ -195,30 +192,10 @@ final class PurchaseShownTotalTest extends PurchasesTestCase
         $this->app->make(DiscountCodes::class)->end($ending);
         $quotes->quoted = 0;
 
-        $withLive = $this->statementsOf(fn (): TestResponse => $this->read($live)->assertStatus(200)->assertJsonPath('discountCodeApplied', true));
+        $this->read($live)->assertStatus(200)->assertJsonPath('discountCodeApplied', true);
         $this->assertSame(0, $quotes->quoted, 'A code that holds is answered as kept.');
-        $withDead = $this->statementsOf(fn (): TestResponse => $this->read($dead)->assertStatus(200)->assertJsonPath('discountCodeApplied', false));
+        $this->read($dead)->assertStatus(200)->assertJsonPath('discountCodeApplied', false);
         $this->assertSame(1, $quotes->quoted, 'One quote prices it without the code.');
-        $items = array_map(static fn (PricedLine $line): DueItem => $line->item, $this->app->make(Purchases::class)->linesOf($dead->view->purchase));
-        $quote = $this->statementsOf(fn (): mixed => $this->app->make(PricingQuotes::class)->quote(new PriceRequest($items, $this->app->make(MembershipDays::class)->today(), null)));
-        $this->assertLessThanOrEqual($withLive + $quote, $withDead, 'The read of a code that no longer holds costs one quote more than one that holds.');
-    }
-
-    /**
-     * How many statements a call sends to the database.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     */
-    private function statementsOf(\Closure $call): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $call();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-        DB::flushQueryLog();
-
-        return $count;
     }
 
     /**

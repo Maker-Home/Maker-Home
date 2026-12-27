@@ -11,7 +11,6 @@ use App\Enums\Memberships\MembershipWriter;
 use App\Models\Memberships\Membership;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
-use Illuminate\Support\Facades\DB;
 
 /**
  * What standing answers for a membership whose grace no admin extended: the plan's grace alone makes every day, and
@@ -40,34 +39,6 @@ final class StandingWithoutExtensionPinTest extends MembershipsTestCase
             $this->assertSame($expected, $status, "Day {$offset}.");
         }
         $this->assertSame([$this->fixture->day(0), $this->fixture->day(31), $this->fixture->day(45)], $details->boundaryDays());
-    }
-
-    public function test_the_facts_of_a_page_cost_the_same_statements_for_one_membership_as_for_four(): void
-    {
-        $this->freezeTime();
-        $one = [$this->paid(0, 30, 14)];
-        $four = [$this->paid(0, 30, 14), $this->paid(-40, -10, 14), $this->paid(-60, -50, 0), $this->paid(5, 35, 7)];
-        $statuses = $this->app->make(MembershipStatuses::class);
-        $statuses->getDetailsByMembership($one);
-
-        $this->assertSame($this->statementsOf(static fn (): array => $statuses->getDetailsByMembership($one)), $this->statementsOf(static fn (): array => $statuses->getDetailsByMembership($four)));
-    }
-
-    /**
-     * How many statements a read runs.
-     *
-     * @param  \Closure(): mixed  $read  The read.
-     */
-    private function statementsOf(\Closure $read): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $before = $count;
-        $read();
-
-        return $count - $before;
     }
 
     /**

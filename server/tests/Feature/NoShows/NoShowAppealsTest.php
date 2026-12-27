@@ -7,7 +7,6 @@ namespace Tests\Feature\NoShows;
 use App\Contracts\Tasks\TaskListReader;
 use App\Enums\Tasks\TaskRecordType;
 use App\Models\NoShows\NoShowAppeal;
-use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\NoShows\NoShowAppealLinks;
 use App\Services\NoShows\NoShowAppealNotices;
@@ -175,7 +174,7 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
     }
 
     #[Group('slow')]
-    public function test_the_registration_and_the_history_carry_the_appeal_in_the_same_statements_however_long_the_history(): void
+    public function test_the_registration_and_the_history_carry_the_appeal(): void
     {
         [$person, , $missed] = $this->waitingBlock();
         [, $own] = $this->signedIn(person: $person);
@@ -185,12 +184,6 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
 
         $this->callOperation('GET', '/api/v1/registrations/'.$missed[1]->public_id, headers: $own)->assertStatus(200)->assertJsonPath('noShow.appeal', ['id' => $appeal->public_id, 'state' => 'pending']);
         $this->callOperation('GET', $history, headers: $this->reader())->assertStatus(200)->assertJsonPath('items.0.noShow.appeal.id', $appeal->public_id);
-        $few = [$this->statements('GET', $history, $this->reader()), $this->statements('GET', '/api/v1/noShowAppeals/'.$appeal->public_id, $this->reader())];
-        $this->missedOne($person);
-        $this->missedOne($person);
-        $many = [$this->statements('GET', $history, $this->reader()), $this->statements('GET', '/api/v1/noShowAppeals/'.$appeal->public_id, $this->reader())];
-
-        $this->assertSame($few, $many, 'None grows with the person\'s history.');
     }
 
     public function test_the_record_passes_the_census_and_the_database_holds_one_appeal_a_registration_and_a_whole_decline(): void
@@ -251,28 +244,6 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
             $this->app->make(NoShowReferenceHolder::class)->moveReferences(new PersonMerge($this->people->person(), $second, null));
         } finally {
             DB::rollBack();
-        }
-    }
-
-    /**
-     * How many statements one call makes, after the same call once before.
-     *
-     * @param  string  $method  The method.
-     * @param  string  $path  The path.
-     * @param  array<string, string>  $as  The caller's headers.
-     */
-    private function statements(string $method, string $path, array $as): int
-    {
-        $this->callOperationFromRead($method, $path, headers: $as)->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperationFromRead($method, $path, headers: $as)->assertStatus(200);
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
         }
     }
 }

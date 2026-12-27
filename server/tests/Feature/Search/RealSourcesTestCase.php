@@ -14,8 +14,6 @@ use App\Services\Sessions\SessionsSearchSource;
 use App\Support\Search\SearchDocument;
 use App\Support\Search\SearchSources;
 use Database\Fixtures\SessionFixture;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
@@ -32,12 +30,6 @@ abstract class RealSourcesTestCase extends SearchTestCase
     protected SetUpForSessions $ground;
 
     protected SessionFixture $sessionFixture;
-
-    /** How many statements were counted; null until the first count starts listening. */
-    private ?int $counted = null;
-
-    /** Whether statements are being counted now. */
-    private bool $counting = false;
 
     #[\Override]
     protected function setUp(): void
@@ -172,33 +164,5 @@ abstract class RealSourcesTestCase extends SearchTestCase
     {
         $this->assertSame([], $this->foundIn($words, $caller, $group), "Nothing of {$group->value} is found by {$words}.");
         $this->assertSame(['items' => [], 'nextCursor' => null, 'previousCursor' => null], ApiTestCase::withoutTags($this->lines($group, $words, $caller)->assertStatus(200)->json()));
-    }
-
-    /**
-     * How many statements reach the database while something runs, and what it gave.
-     *
-     * @template T
-     *
-     * @param  \Closure(): T  $run  What runs.
-     * @return array{0: int, 1: T}
-     */
-    protected function statements(\Closure $run): array
-    {
-        if ($this->counted === null) {
-            DB::listen(function (QueryExecuted $query): void {
-                if ($this->counted !== null && $this->counting) {
-                    $this->counted++;
-                }
-            });
-        }
-        $this->counted = 0;
-        $this->counting = true;
-        try {
-            $given = $run();
-        } finally {
-            $this->counting = false;
-        }
-
-        return [(int) $this->counted, $given];
     }
 }

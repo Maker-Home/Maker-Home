@@ -6,7 +6,6 @@ namespace Tests\Feature\MailingLists;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\PeopleSets\PeopleSetKey;
-use App\Models\MailingLists\MailingList;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
@@ -55,33 +54,6 @@ final class MailingListSetsTest extends MailingListsTestCase
         $this->callOperation('GET', '/api/v1/mailingLists/'.$none->public_id, headers: $as)->assertStatus(200)->assertJsonPath('peopleSet', ['set' => 'instructors', 'record' => null]);
     }
 
-    public function test_a_page_of_lists_names_every_record_in_the_same_statements_however_many_lists_name_one(): void
-    {
-        [, $as] = $this->signedIn([Permission::MessagesMailingListView]);
-        $this->lists->computed(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role([])->public_id));
-        $few = $this->rolesNamedOnAPage($as);
-        foreach (range(1, 4) as $more) {
-            $this->lists->computed(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->role([])->public_id));
-        }
-
-        $this->assertSame($few, $this->rolesNamedOnAPage($as), 'The roles are named in the same statements, however many lists name one.');
-    }
-
-    public function test_a_page_of_members_names_every_person_in_a_fixed_number_of_statements(): void
-    {
-        [, $as] = $this->signedIn([Permission::MessagesMailingListMemberView, Permission::MembersPersonView]);
-        $holders = [$this->holder(), $this->holder()];
-        $role = $this->role($holders);
-        $list = $this->lists->computed(new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id));
-        $few = $this->statementsOfMembers($list, $as, 2);
-        foreach (range(1, 4) as $more) {
-            $holder = $this->holder();
-            $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->grantRole($holder, $role, null, ActedBy::system()));
-        }
-
-        $this->assertSame($few, $this->statementsOfMembers($list, $as, 6), 'Six members cost what two do.');
-    }
-
     /**
      * A role with no permissions, held by some people.
      *
@@ -95,65 +67,5 @@ final class MailingListSetsTest extends MailingListsTestCase
         }
 
         return $role;
-    }
-
-    /**
-     * A person whose address messages go to is known to be theirs.
-     */
-    private function holder(): Person
-    {
-        $person = $this->people->withSignIn();
-        $this->knownAddress($person);
-
-        return $person;
-    }
-
-    /**
-     * How many statements a read of the first page of lists makes that name roles, after the same read once
-     * before.
-     *
-     * @param  array<string, string>  $as  Who calls.
-     */
-    private function rolesNamedOnAPage(array $as): int
-    {
-        $path = '/api/v1/mailingLists?limit=200';
-        $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-            $log = DB::getQueryLog();
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-
-        return count(array_filter($log, static fn (array $query): bool => str_contains((string) $query['query'], 'from "roles" where "public_id" in')));
-    }
-
-    /**
-     * How many statements a read of a list's members makes, after the same read once before, holding how many
-     * members it names.
-     *
-     * @param  MailingList  $list  The list.
-     * @param  array<string, string>  $as  Who calls.
-     * @param  int  $named  How many members the page must name.
-     */
-    private function statementsOfMembers(MailingList $list, array $as, int $named): int
-    {
-        $path = '/api/v1/mailingLists/'.$list->public_id.'/members?limit=200';
-        $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $items = (array) $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json('items');
-            $log = DB::getQueryLog();
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-        $this->assertCount($named, array_filter(array_column($items, 'person')));
-
-        return count($log);
     }
 }

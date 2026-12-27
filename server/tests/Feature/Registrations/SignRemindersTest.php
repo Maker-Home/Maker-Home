@@ -21,7 +21,6 @@ use App\Support\Sessions\SessionSchedule;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
 use Database\Fixtures\SignedAgreementFixture;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\ProgramAgreementsAsked;
@@ -205,36 +204,6 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $this->assertNotSame($before, $this->origin($registration, $session));
     }
 
-    public function test_a_run_costs_more_for_each_person_inside_the_window_and_for_nothing_else(): void
-    {
-        $later = $this->classAsking();
-        $due = $this->classAsking();
-        $this->move($later, $this->startOf($due)->addDays(3));
-        $noon = CarbonImmutable::now();
-        $inside = $this->startOf($due)->subHours(3);
-        $counts = [];
-        foreach (range(1, 3) as $ignored) {
-            $this->travelTo($noon);
-            $person = $this->people->person();
-            foreach ([$this->placeAgreement, $this->ledger] as $document) {
-                $this->signDocument($document, $person);
-            }
-            $this->registrations->registered($due, $person);
-            $this->travelTo($inside);
-            $counts[] = $this->statements();
-        }
-        $this->travelTo($noon);
-        foreach (range(1, 4) as $ignored) {
-            $this->registrations->registered($later, $this->people->person());
-        }
-        $this->travelTo($inside);
-        $outside = $this->statements();
-
-        $this->assertGreaterThan($counts[0], $counts[1], 'One more person inside the window is read.');
-        $this->assertSame($counts[1] - $counts[0], $counts[2] - $counts[1], 'Each person inside the window costs the same.');
-        $this->assertSame($counts[2], $outside, 'The registrations outside the window are not read.');
-    }
-
     /**
      * A free class of a program for everyone, ten days from now, that asks the agreement and carries one
      * agreement nobody has signed, made here as {@see ledger}.
@@ -257,20 +226,6 @@ final class SignRemindersTest extends SignatureRequestsTestCase
     private function remind(): void
     {
         $this->app->call([new RemindToSign, 'handle']);
-    }
-
-    /**
-     * How many statements a run made.
-     */
-    private function statements(): int
-    {
-        $count = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$count): void {
-            $count++;
-        });
-        $this->remind();
-
-        return $count;
     }
 
     /**

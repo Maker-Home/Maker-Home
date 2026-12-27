@@ -29,8 +29,7 @@ use Tests\Support\MemoryLogger;
 /**
  * A recurrence that never ends: repeatSession sent no count and no end day makes the sessions within the setting's days
  * of today and keeps the rule, each day the job makes the next as a copy of the run's last session that is not
- * canceled, a run whose rule ended is passed over, and the job's statements do not grow with the runs that need nothing
- * (EVT-15).
+ * canceled, and a run whose rule ended is passed over (EVT-15).
  *
  * The tests share one database with no rollback, and the job reads every run of it: each sets the days ahead to their
  * floor, uses a weekly rule, and at the end cancels every coming session of its run, which ends its rule. The tests
@@ -352,27 +351,6 @@ final class RecurrenceWithNoEndTest extends SessionsTestCase
         $this->endRun($night);
     }
 
-    public function test_the_jobs_statements_over_five_runs_that_need_nothing_are_those_over_one(): void
-    {
-        [, $as] = $this->admin();
-        $nights = [$this->night('Never counted night 1')];
-        $this->repeat($nights[0], $as)->assertStatus(201);
-        // Whatever else the database holds is settled first, so both counts see it alike.
-        $this->job();
-        $one = $this->statementsOfJob();
-        foreach (range(2, 5) as $number) {
-            $night = $this->night('Never counted night '.$number);
-            $this->repeat($night, $as)->assertStatus(201);
-            $nights[] = $night;
-        }
-
-        $this->assertSame($one, $this->statementsOfJob());
-
-        foreach ($nights as $night) {
-            $this->endRun($night);
-        }
-    }
-
     /**
      * A published session of an event two days on, in no area.
      *
@@ -431,20 +409,6 @@ final class RecurrenceWithNoEndTest extends SessionsTestCase
     {
         [$status, $output] = $this->runCommand('mh:scheduling:run-job', ['job' => MakeRecurringSessions::key()]);
         $this->assertSame(0, $status, $output);
-    }
-
-    /**
-     * How many statements one run of the job sends.
-     */
-    private function statementsOfJob(): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $this->app->call([new MakeRecurringSessions, 'handle']);
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

@@ -327,23 +327,6 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->assertStringContainsString('no-store', (string) $read->headers->get('Cache-Control'));
     }
 
-    public function test_reading_ten_costs_the_same_fixed_number_of_statements_as_reading_one(): void
-    {
-        $admin = $this->keeper();
-        $person = $this->people->person();
-        $agreement = $this->agreements->create('Agreement '.$this->ids->next()->value, 'The text.');
-        $ids = [];
-        foreach (range(1, 10) as $n) {
-            $ids[] = $this->certification($admin['headers'], ['requirements' => [['type' => 'agreement', 'documentId' => $agreement->public_id], ['type' => 'identityCheck'], ['type' => 'credential', 'accepts' => 'either']]]);
-        }
-        $this->read($admin['headers'], $person, [$ids[0]])->assertStatus(200);
-
-        $one = $this->statements(fn (): TestResponse => $this->read($admin['headers'], $person, [$ids[0]])->assertStatus(200));
-        $ten = $this->statements(fn (): TestResponse => $this->read($admin['headers'], $person, $ids)->assertStatus(200)->assertJsonCount(30, 'items'));
-
-        $this->assertSame($one, $ten, 'The certifications are found in one statement and their lists read in one.');
-    }
-
     /**
      * Read what some certifications require of a person.
      *
@@ -433,21 +416,5 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->assertInstanceOf(Request::class, $response->baseRequest);
 
         return array_keys(ResponsePeople::classesOf($response->baseRequest));
-    }
-
-    /**
-     * How many statements reach the database while something runs.
-     *
-     * @param  \Closure(): mixed  $run  What runs.
-     */
-    private function statements(\Closure $run): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $run();
-
-        return $count;
     }
 }

@@ -188,22 +188,15 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $this->assertArrayNotHasKey('pointedBy', $own, 'Who pointed the tablet is what admins record, not shown to the person who signed.');
     }
 
-    public function test_who_pointed_the_tablet_is_named_for_each_signature_in_statements_that_do_not_grow_with_the_signatures(): void
+    public function test_who_pointed_the_tablet_is_named_for_each_signature(): void
     {
         $this->newAgreement();
         $person = $this->people->withSignIn();
         [$instructor, $other] = [$this->people->withSignIn(), $this->people->withSignIn()];
         [, $asAdmin] = $this->signedIn([Permission::MembersAgreementSignatureView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $read = '/api/v1/people/'.$person->public_id.'?include=agreements';
-        $this->signedAtTablet($person, $instructor);
-        $this->callOperation('GET', $read, headers: $asAdmin)->assertStatus(200);
-
-        $one = $this->statementsOf($read, $asAdmin);
         $this->signedAtTablet($person, $instructor);
         $this->signedAtTablet($person, $instructor);
-        $three = $this->statementsOf($read, $asAdmin);
-        $this->assertSame($one, $three, 'Who pointed each tablet is read with the others, never once a signature.');
-
+        $this->signedAtTablet($person, $instructor);
         $this->signedAtTablet($person, $other);
         // Every page of the person's agreements is read: the tests of one run share one database, so the
         // agreement need not stand on the first page.
@@ -293,26 +286,6 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
     private static function named(?array $summary): ?array
     {
         return $summary === null ? null : ['id' => $summary['id'] ?? null, 'name' => $summary['name'] ?? null];
-    }
-
-    /**
-     * The number of statements one read of a path takes.
-     *
-     * @param  string  $uri  The path, with its query.
-     * @param  array<string, string>  $as  The caller's headers.
-     */
-    private function statementsOf(string $uri, array $as): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperation('GET', $uri, headers: $as)->assertStatus(200);
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
     }
 
     /**

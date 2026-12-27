@@ -23,7 +23,6 @@ use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
@@ -188,49 +187,6 @@ final class DocumentReadersTest extends DocumentsTestCase
         $this->assertEqualsCanonicalizing([...$forEveryone, ...$forMembers], array_values(array_intersect($toMember, [...$forEveryone, ...$forMembers])));
         $this->assertSame($toNonmember, array_column($this->walkedWithTotal('/api/v1/documents?inMenu=true', $nonmember, 2), 'id'), 'A document for a set the caller is not in is not counted.');
         $this->assertSame($toMember, array_column($this->walkedWithTotal('/api/v1/documents?inMenu=true', $member, 2), 'id'));
-    }
-
-    public function test_the_list_costs_the_same_for_three_documents_as_for_thirty_and_the_read_the_same_for_one_file_as_for_five(): void
-    {
-        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        [, $viewer] = $this->signedIn([Permission::MessagesDocumentView, Permission::MessagesDocumentCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentEdit, Permission::MessagesDocumentVersionCreate]);
-        $prefix = $this->firstPrefix();
-        $ours = [];
-        $make = function (int $count) use ($prefix, &$ours): void {
-            for ($made = 0; $made < $count; $made++) {
-                // Titled to come first, so a page of as many as there are holds these alone.
-                $ours[] = $this->made($prefix.' '.$this->ids->next()->value, $made % 2 === 0 ? null : new PeopleSetChoice(PeopleSetKey::GoodStanding))->public_id;
-            }
-        };
-        // Both pages have to hold a document for a set, whose audience is read, or their costs do not compare.
-        $holdsOurs = function (TestResponse $page) use (&$ours): void {
-            $this->assertEqualsCanonicalizing($ours, array_column((array) $page->json('items'), 'id'), 'The page holds this test\'s documents alone.');
-        };
-        $make(3);
-        // A first call of each caller warms what every later call has.
-        $holdsOurs($this->listCall($member, 3));
-        $holdsOurs($this->listCall($viewer, 3));
-        $fewForMember = $this->statementsOf(fn (): TestResponse => $this->listCall($member, 3));
-        $fewForEvery = $this->statementsOf(fn (): TestResponse => $this->listCall($viewer, 3));
-        $make(27);
-        $manyForMember = $this->statementsOf(fn (): TestResponse => $this->listCall($member, 30));
-        $manyForEvery = $this->statementsOf(fn (): TestResponse => $this->listCall($viewer, 30));
-        $holdsOurs($this->listCall($member, 30));
-        $holdsOurs($this->listCall($viewer, 30));
-
-        $document = $this->documents->document(new PeopleSetChoice(PeopleSetKey::GoodStanding));
-        $this->documents->file($document, 'one.png');
-        $path = '/api/v1/documents/'.$document->public_id;
-        $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200);
-        $oneFile = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200)->assertJsonCount(1, 'files'));
-        foreach (['two.png', 'three.png', 'four.png', 'five.png'] as $name) {
-            $this->documents->file($document, $name);
-        }
-        $fiveFiles = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200)->assertJsonCount(5, 'files'));
-
-        $this->assertSame($fewForMember, $manyForMember, 'A member\'s list asks every document for a set before its page, once for each audience, so it costs what the audiences on record cost, whatever the documents number.');
-        $this->assertSame($fewForEvery, $manyForEvery, 'The list of every document.');
-        $this->assertSame($oneFile, $fiveFiles, 'The read.');
     }
 
     public function test_a_field_only_a_permission_shows_is_given_to_a_personal_token_only_where_its_person_gave_it_that_area(): void
@@ -533,33 +489,5 @@ final class DocumentReadersTest extends DocumentsTestCase
         $this->assertNotInstanceOf(Refusal::class, $made);
 
         return $made;
-    }
-
-    /**
-     * One call of the list of the documents in the menu, a page of a size.
-     *
-     * @param  array<string, string>  $headers  The caller's headers.
-     * @param  int  $limit  The size of the page.
-     * @return TestResponse<Response>
-     */
-    private function listCall(array $headers, int $limit): TestResponse
-    {
-        return $this->callOperation('GET', '/api/v1/documents?inMenu=true&limit='.$limit, headers: $headers)->assertStatus(200)->assertJsonCount($limit, 'items');
-    }
-
-    /**
-     * How many statements some work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

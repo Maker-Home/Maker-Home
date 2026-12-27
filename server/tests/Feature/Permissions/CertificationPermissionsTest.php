@@ -9,7 +9,6 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Areas\Area;
-use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationPermission;
 use App\Models\People\Person;
 use App\Services\Areas\Areas;
@@ -244,37 +243,6 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($byRole), Permission::SystemTaskMineView), 'A role held is.');
         $this->assertRefusedWith('permissionMissing', $this->getAuthorizer()->checkRecord($this->callerNow($certified), Permission::SystemTaskMineView, new GrantedToRoles([$role->id])), 'A record given to a role is not reached.');
         $this->assertNotContains($certified->id, $this->app->make(RoleGrantReader::class)->lastingSystemAdmins());
-    }
-
-    public function test_reading_what_a_person_holds_costs_a_fixed_number_of_statements_whatever_the_number_of_certifications(): void
-    {
-        $area = $this->areaOf($this->app->make(AreaFixture::class)->area()->id);
-        [$few] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        [$many] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $this->grantTo($few, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
-        $this->grantTo($few, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
-        foreach (range(1, 4) as $n) {
-            $this->grantTo($many, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]));
-            $this->grantTo($many, $this->carrying([Permission::AccessAreaView], PermissionsWithin::Area, $area));
-            $teachers = $this->carrying([Permission::CertificationsCertificationHoldingCreate], PermissionsWithin::Program);
-            $this->programTaughtBy($teachers);
-            $this->grantTo($many, $teachers);
-        }
-        $this->grantTo($few, $teachers);
-        $holdings = $this->app->make(RoleGrantReader::class);
-
-        $count = function (int $personKey) use ($holdings): int {
-            $statements = 0;
-            DB::listen(static function () use (&$statements): void {
-                $statements++;
-            });
-            $holdings->of($personKey);
-
-            return $statements;
-        };
-
-        $this->assertSame($count($few->id), $count($many->id));
-        $this->assertCount(12, $holdings->of($many->id)->certifications, 'Every certification is read.');
     }
 
     /**

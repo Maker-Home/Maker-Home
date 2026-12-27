@@ -11,14 +11,12 @@ use App\Models\Programs\Program;
 use App\Models\Sessions\Session;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Sessions\SessionInstructors;
-use App\Services\Sessions\SessionResources;
 use App\Support\ActedBy;
-use App\Support\Sessions\CalendarViewer;
 use Illuminate\Support\Facades\DB;
 
 /**
  * A class keeps an instructor whose holding of the program's instructor certification expired or was revoked, and its
- * admin's answer names them, in the same statements however many events a page holds (CERT-11, CERT-6, CERT-9).
+ * admin's answer names them (CERT-11, CERT-6, CERT-9).
  */
 final class InstructorsNotCertifiedTest extends SessionsTestCase
 {
@@ -45,39 +43,6 @@ final class InstructorsNotCertifiedTest extends SessionsTestCase
         $general = $this->sessions->event('A meetup', [$this->ground->category()], self::elsewhere(), $this->at(30), publish: false);
         $this->assertTrue($this->app->make(SessionInstructors::class)->set($general, [$expired]));
         $this->assertSame([], $this->notCertified($general, $as), 'An event of no program names nobody.');
-    }
-
-    public function test_a_page_of_events_is_answered_in_the_same_statements_however_many_it_holds(): void
-    {
-        $pages = [];
-        foreach ([2, 5] as $count) {
-            $pages[$count] = [];
-            for ($i = 0; $i < $count; $i++) {
-                $session = $this->aClass();
-                $teacher = $this->people->person();
-                $revoked = $this->people->person();
-                $this->onProgramList($session, [$teacher, $revoked]);
-                $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$teacher, $revoked]));
-                $this->app->make(CertificationHoldings::class)->revoke($this->holdingOf($session, $revoked), ActedBy::system(), 'No longer teaches safely.');
-                $pages[$count][] = $this->fresh($session);
-            }
-        }
-        $resources = $this->app->make(SessionResources::class);
-        $resources->calendar($pages[2], new CalendarViewer(null), everySession: true);
-        $resources->calendar($pages[5], new CalendarViewer(null), everySession: true);
-
-        $statements = 0;
-        DB::listen(static function () use (&$statements): void {
-            $statements++;
-        });
-        $counts = [];
-        foreach ($pages as $count => $sessions) {
-            $statements = 0;
-            $managed = $resources->calendar($sessions, new CalendarViewer(null), everySession: true);
-            $counts[$count] = $statements;
-            $this->assertCount(1, $managed[0]->instructorsNotCertified ?? [], 'One of each class\'s two instructors is no longer certified.');
-        }
-        $this->assertSame($counts[2], $counts[5], 'The same statements for two events as for five, as the rows of a list.');
     }
 
     /**

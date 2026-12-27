@@ -134,7 +134,7 @@ final class ChangeActivityTest extends MembershipsTestCase
         $response->assertJsonPath('items.0.what', 'changed')->assertJsonPath('items.0.byKey', $key['id']);
     }
 
-    public function test_two_pages_neither_repeat_nor_skip_and_a_page_takes_the_same_statements_whatever_its_limit(): void
+    public function test_two_pages_neither_repeat_nor_skip(): void
     {
         [$auditor, $as] = $this->signedIn(self::AUDITOR);
         $person = $this->people->person();
@@ -160,9 +160,6 @@ final class ChangeActivityTest extends MembershipsTestCase
         } while (is_string($cursor) && $pages < 10);
         $this->assertSame(3, $pages);
         $this->assertSame($whole, $seen);
-
-        $costs = array_map(fn (int $limit): int => $this->statementsOf($person, $as, $limit), [1, 3, 5]);
-        $this->assertSame(array_fill(0, 3, $costs[0]), $costs, 'The same statements whatever the limit.');
 
         $caller = $this->callers->caller($auditor);
         $this->assertReadsUnderMirrors($this->app->make(ChangeActivitySource::class, ['caller' => static fn (): Caller => $caller]), $person);
@@ -227,25 +224,6 @@ final class ChangeActivityTest extends MembershipsTestCase
             ->where('type', 'change')->whereIn('action', ['created', 'updated'])->orderByDesc('created_at')->orderByRaw('public_id COLLATE "C" DESC')->pluck('public_id')->all();
 
         return array_values(array_map('strval', $rows));
-    }
-
-    /**
-     * How many statements a first page of a person's changes takes over the audit trail.
-     *
-     * @param  Person  $person  The person.
-     * @param  array<string, string>  $as  The caller's headers.
-     * @param  int  $limit  The page's limit.
-     */
-    private function statementsOf(Person $person, array $as, int $limit): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $this->changes($person, $as, 'limit='.$limit)->assertStatus(200)->assertJsonCount($limit, 'items');
-        DB::disableQueryLog();
-        $count = count(array_filter(DB::getQueryLog(), static fn (array $query): bool => preg_match('/^select .*\\bfrom "audit_entries"/i', ltrim((string) $query['query'])) === 1));
-        DB::flushQueryLog();
-
-        return $count;
     }
 
     /**

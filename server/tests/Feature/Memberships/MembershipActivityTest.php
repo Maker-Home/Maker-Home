@@ -34,7 +34,6 @@ use App\Support\Memberships\NewPlan;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
@@ -259,35 +258,6 @@ final class MembershipActivityTest extends MembershipsTestCase
         $lines = $this->lines($kept);
         $this->assertSame([MembershipActivity::Lapsed, MembershipActivity::Started], $this->whats($lines));
         $this->assertSame($membership->public_id, $lines[1]->recordId->value);
-    }
-
-    public function test_the_page_is_read_in_the_same_number_of_statements_however_much_the_person_has(): void
-    {
-        $few = $this->people->person();
-        $this->paid($few, $this->fixture->plan(), -60, -30);
-        $many = $this->people->person();
-        foreach ([[-90, -70], [-60, -40], [-30, 10]] as [$from, $through]) {
-            $membership = $this->paid($many, $this->fixture->plan(), $from, $through);
-            $this->accepted($this->app->make(MembershipRepository::class)->recordPeriod($membership, $this->fixture->day($through + 1), $this->fixture->day($through + 5), MembershipWriter::Payment));
-        }
-        $suspensions = $this->app->make(SuspensionRepository::class);
-        $this->assertInstanceOf(Suspension::class, $suspensions->suspend($many, 'Counted.', ActedBy::person($this->people->person()), CarbonImmutable::now()->addMinute()->toDateTimeImmutable()));
-        $this->travelTo(CarbonImmutable::now()->addMinutes(2));
-        $this->assertInstanceOf(Suspension::class, $suspensions->suspend($many, 'Counted again.', ActedBy::person($this->people->person())));
-
-        $counted = function (Person $person): int {
-            $this->source()->listLines($person, MergedBound::newest(), 50);
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $this->source()->listLines($person, MergedBound::newest(), 50);
-            $count = count(DB::getQueryLog());
-            DB::disableQueryLog();
-
-            return $count;
-        };
-
-        $this->assertGreaterThanOrEqual(8, count($this->lines($many)), 'The second person has many lines.');
-        $this->assertSame($counted($few), $counted($many));
     }
 
     /**

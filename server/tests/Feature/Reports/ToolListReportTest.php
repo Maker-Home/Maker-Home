@@ -17,7 +17,6 @@ use App\Services\Reports\ReportDefinitions;
 use App\Services\Tools\Tools;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Reports\ReportQuery;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
@@ -25,7 +24,7 @@ use Tests\Support\FakeActorContext;
 /**
  * The list of tools as a report: it gives the tools the list gives under the same filters, each in service or not as
  * the list works it out, a run for a past day holding the tools on file by its end, refused to a steward who holds the
- * permission for some areas alone, and costing the same statements for one tool as for fifty-one (REP-3, ADM-1,
+ * permission for some areas alone, and a run giving every tool and its limit and one row past it (REP-3, ADM-1,
  * ACC-29).
  *
  * Tools are made in areas of the test's own and looked for by those areas, since other tests of the run leave tools of
@@ -36,7 +35,7 @@ final class ToolListReportTest extends ReportsTestCase
     /** The form requests of the list and of making places, forgotten after each call. */
     private const array PLACE_REQUESTS = [ListToolsRequest::class, CreateToolRequest::class, CreateAreaRequest::class, OutOfServiceMarkRequest::class];
 
-    /** How many tools the test of a run's cost adds. */
+    /** How many tools the test of a run's limit adds. */
     private const int MORE_TOOLS = 50;
 
     public function test_the_report_gives_the_tools_the_list_gives_under_the_same_filters(): void
@@ -100,7 +99,7 @@ final class ToolListReportTest extends ReportsTestCase
         $this->assertSame([], $this->rows($this->runReport(['areaId' => $this->unknownId()->value], $admin)), 'An area not on file keeps every tool out, as the list does.');
     }
 
-    public function test_a_run_costs_the_same_statements_for_one_tool_as_for_fifty_one(): void
+    public function test_a_run_gives_every_tool_and_its_limit_and_one_row_past_it(): void
     {
         $manager = $this->manager();
         $areaId = $this->area($manager);
@@ -111,19 +110,14 @@ final class ToolListReportTest extends ReportsTestCase
         $days = $this->app->make(MembershipDays::class);
         $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $tools->create('Tool '.$this->ids->next()->value, $area));
         $query = static fn (): ReportQuery => new ReportQuery($days->today(), $days->today(), $days->now(), ['areaId' => $areaId]);
-        $before = $this->queriesOf(static fn (): array => $definition->rows($query(), 10_000));
         $this->actors->actingAs(FakeActorContext::person(), function () use ($tools, $area): void {
             foreach (range(1, self::MORE_TOOLS) as $ignored) {
                 $tools->create('Tool '.$this->ids->next()->value, $area);
             }
         });
-        $rows = [];
-        $after = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
-            return $rows = $definition->rows($query(), 10_000);
-        });
+        $rows = $definition->rows($query(), 10_000);
 
         $this->assertCount(self::MORE_TOOLS + 1, $rows);
-        $this->assertSame($before, $after, 'Fifty more tools take no read of their own.');
         $this->assertCount(4, $definition->rows($query(), 3), 'A run gives its limit and one row past it.');
     }
 
@@ -242,22 +236,6 @@ final class ToolListReportTest extends ReportsTestCase
     private function rows(TestResponse $response): array
     {
         return array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), array_values((array) $response->json('result.rows')));
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function queriesOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

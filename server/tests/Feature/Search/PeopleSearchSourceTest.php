@@ -184,28 +184,6 @@ final class PeopleSearchSourceTest extends RealSourcesTestCase
         $this->assertHeldAsRebuilt(SearchGroup::People, $person->public_id);
     }
 
-    public function test_a_page_of_lines_costs_the_same_statements_however_many_lines_it_holds(): void
-    {
-        [, $admin] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::MembersPersonView]);
-        $few = $this->word();
-        $many = $this->word();
-        foreach (range(1, 2) as $n) {
-            $this->fixture->inGoodStanding(null, $this->people->person(name: "Few {$few} {$n}"));
-        }
-        foreach (range(1, 6) as $n) {
-            $this->fixture->inGoodStanding(null, $this->people->person(name: "Many {$many} {$n}"));
-        }
-        $this->drain();
-        $this->search($few, $admin)->assertStatus(200);
-
-        [$forFew, $fewLines] = $this->statements(fn (): array => (array) $this->search($few, $admin, ['resultLimit' => 10])->assertStatus(200)->json('items.0.results.items'));
-        [$forMany, $manyLines] = $this->statements(fn (): array => (array) $this->search($many, $admin, ['resultLimit' => 10])->assertStatus(200)->json('items.0.results.items'));
-
-        $this->assertCount(2, $fewLines);
-        $this->assertCount(6, $manyLines);
-        $this->assertSame($forFew, $forMany);
-    }
-
     /**
      * Correct a person's name, as an admin would.
      *

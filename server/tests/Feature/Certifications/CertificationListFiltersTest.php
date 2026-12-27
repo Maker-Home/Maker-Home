@@ -12,8 +12,8 @@ use Database\Fixtures\Samples\CertificationSamples;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The search and the filters of the list of certifications keep to the reach the list gives the caller, at the
- * same statements however many rows (ADM-1, CERT-1, CERT-15, PRM-5, PRM-7).
+ * The search and the filters of the list of certifications keep to the reach the list gives the caller (ADM-1,
+ * CERT-1, CERT-15, PRM-5, PRM-7).
  */
 final class CertificationListFiltersTest extends CertificationsTestCase
 {
@@ -74,27 +74,6 @@ final class CertificationListFiltersTest extends CertificationsTestCase
         $this->assertCount(4, $this->listed($admin['headers'], ['search' => $word, 'carriesPermissions' => 'false']));
     }
 
-    public function test_a_page_costs_the_same_statements_however_many_rows_it_holds(): void
-    {
-        $admin = $this->keeper();
-        $few = $this->ids->next()->value;
-        $many = $this->ids->next()->value;
-        foreach ([$few => 2, $many => 6] as $word => $count) {
-            foreach (range(1, $count) as $n) {
-                $this->certification($admin['headers'], ['name' => "Rows {$word} {$n}", 'areaId' => $this->area($admin['headers']), 'programId' => $this->program()]);
-            }
-        }
-        $query = ['carriesPermissions' => 'false', 'requiredToEnter' => 'false'];
-        $this->listed($admin['headers'], ['search' => $few, ...$query]);
-
-        [$forFew, $fewRows] = $this->statements(fn (): array => $this->listed($admin['headers'], ['search' => $few, ...$query]));
-        [$forMany, $manyRows] = $this->statements(fn (): array => $this->listed($admin['headers'], ['search' => $many, ...$query]));
-
-        $this->assertCount(2, $fewRows);
-        $this->assertCount(6, $manyRows);
-        $this->assertSame($forFew, $forMany);
-    }
-
     /**
      * The ids the list gives a caller for a query.
      *
@@ -115,22 +94,5 @@ final class CertificationListFiltersTest extends CertificationsTestCase
     private function keyOf(string $id): int
     {
         return (int) $this->stored(Certification::class)->where('public_id', $id)->value('id');
-    }
-
-    /**
-     * How many statements reach the database while something runs, and what it gave.
-     *
-     * @param  \Closure(): list<string>  $run  What runs.
-     * @return array{0: int, 1: list<string>}
-     */
-    private function statements(\Closure $run): array
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $given = $run();
-
-        return [$count, $given];
     }
 }

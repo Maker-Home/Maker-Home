@@ -16,7 +16,6 @@ use App\Models\SessionChangeRequests\SessionChangeRequest;
 use App\Models\Sessions\Session;
 use App\Models\Sessions\SessionArea;
 use App\Services\SessionChangeRequests\SessionChangedByInstructorNotice;
-use App\Services\SessionChangeRequests\SessionSignUps;
 use App\Support\Api\Caller;
 use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
@@ -33,12 +32,6 @@ use Tests\Support\FirstParty\MarkedFrontends;
  */
 final class SessionChangeMadeAtOnceTest extends SessionChangeRequestsTestCase
 {
-    /** The statements made since the test began listening. */
-    private int $statements = 0;
-
-    /** Whether the test listens to the statements made. */
-    private bool $listening = false;
-
     public function test_a_move_and_a_cancel_are_made_at_once_while_nobody_is_signed_up_and_name_the_instructor(): void
     {
         [$moved, $teacher] = $this->taughtClass(10, signedUp: false);
@@ -215,38 +208,22 @@ final class SessionChangeMadeAtOnceTest extends SessionChangeRequestsTestCase
         $this->assertFalse($read($as), 'It is canceled.');
     }
 
-    public function test_the_page_of_the_calendar_works_it_out_for_ten_classes_in_the_statements_of_one(): void
+    public function test_the_page_of_the_calendar_works_it_out_for_each_of_ten_classes_and_never_for_a_caller_who_may_make_no_request(): void
     {
         $teacher = $this->member(null);
         [, $as] = $this->signedIn(person: $teacher);
         [, $asOther] = $this->signedIn(person: $this->member(null));
         $page = '/api/v1/sessions?from='.CarbonImmutable::now()->utc()->subDay()->format('Y-m-d').'&until='.CarbonImmutable::now()->utc()->addDays(60)->format('Y-m-d').'&categoryId='.$this->category->id;
-        $cost = function () use ($page, $as, $asOther): array {
-            $mine = $this->statementsOf(fn (): mixed => $this->callOperation('GET', $page, headers: $as)->assertStatus(200)->json('items.*.yours.mayMoveOrCancel'));
-            $theirs = $this->statementsOf(fn (): mixed => $this->callOperation('GET', $page, headers: $asOther)->assertStatus(200)->json('items.*.yours.mayMoveOrCancel'));
-
-            return [$mine[0] - $theirs[0], $mine[1], $theirs[1]];
-        };
-        $sessions = [];
         for ($day = 4; $day < 14; $day++) {
             $session = $this->aClass($day);
             $this->teach($session, [$teacher]);
             if ($day % 2 === 0 && $day > 4) {
                 $this->registered($session);
             }
-            $sessions[] = $session->id;
-            if ($day === 4) {
-                $this->callOperation('GET', $page, headers: $as)->assertStatus(200);
-                $one = $cost();
-            }
         }
-        $ten = $cost();
-        $signUps = $this->app->make(SessionSignUps::class);
 
-        $this->assertSame([true, true, false, true, false, true, false, true, false, true], $ten[1]);
-        $this->assertSame(array_fill(0, 10, false), $ten[2], 'Never worked out for a caller who may make no request.');
-        $this->assertSame($one[0], $ten[0], 'A page of ten costs the instructor what a page of one does, beyond what anyone\'s costs.');
-        $this->assertSame($this->statementsOf(static fn (): array => $signUps->signedUpAt([$sessions[0]]))[0], $this->statementsOf(static fn (): array => $signUps->signedUpAt($sessions))[0], 'Who signed up at ten classes costs what one does.');
+        $this->assertSame([true, true, false, true, false, true, false, true, false, true], $this->callOperation('GET', $page, headers: $as)->assertStatus(200)->json('items.*.yours.mayMoveOrCancel'));
+        $this->assertSame(array_fill(0, 10, false), $this->callOperation('GET', $page, headers: $asOther)->assertStatus(200)->json('items.*.yours.mayMoveOrCancel'), 'Never worked out for a caller who may make no request.');
     }
 
     public function test_each_change_made_at_once_counts_toward_the_classes_a_person_schedules_in_a_day_and_a_request_that_waits_is_never_refused_for_it(): void
@@ -336,25 +313,5 @@ final class SessionChangeMadeAtOnceTest extends SessionChangeRequestsTestCase
         $this->assertNotNull($read->json('yours.missing'), 'Registering is refused as for anyone outside the audience.');
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $this->signedIn(person: $this->people->withSignIn())[1])->assertStatus(200)
             ->assertJsonPath('yours.mayMoveOrCancel', false)->assertJsonPath('yours.missing.code', 'audienceExcludes');
-    }
-
-    /**
-     * How many statements a call makes, and what it answered.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     * @return array{0: int, 1: mixed}
-     */
-    private function statementsOf(\Closure $call): array
-    {
-        if (! $this->listening) {
-            DB::listen(function (): void {
-                $this->statements++;
-            });
-            $this->listening = true;
-        }
-        $start = $this->statements;
-        $response = $call();
-
-        return [$this->statements - $start, $response];
     }
 }

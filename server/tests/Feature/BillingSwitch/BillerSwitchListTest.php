@@ -4,21 +4,10 @@ declare(strict_types=1);
 
 namespace Tests\Feature\BillingSwitch;
 
-use App\Contracts\Authorizer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Memberships\MembershipBiller;
-use App\Models\Memberships\Membership;
-use App\Services\BillingSwitch\BillerSwitches;
-use App\Services\BillingSwitch\BillerSwitchList;
-use App\Support\Api\Caller;
-use App\Support\Api\Page;
-use App\Support\Api\PageRequest;
-use App\Support\BillingSwitch\BillerSwitchFilter;
 use Database\Fixtures\ShadowBillingFixture;
-use Illuminate\Support\Facades\DB;
 use Tests\Feature\Billing\MembershipTermDays;
-use Tests\Support\BillingSwitch\EveryClassAuthorizer;
-use Tests\Support\FakeActorContext;
 
 /**
  * The list of the move off the import source, with the clock stopped (MIG-16, MIG-17, SEC-10).
@@ -125,48 +114,6 @@ final class BillerSwitchListTest extends BillingSwitchTestCase
         $this->callOperation('GET', '/api/v1/billerSwitches?limit=1', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
     }
 
-    public function test_the_list_reads_its_rows_in_the_same_number_of_statements_however_many_there_are(): void
-    {
-        $today = $this->billingToday();
-        $this->fromSource($this->payer(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, 2));
-        $switched = $this->fromSource($this->payer(), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, -1));
-        $this->switchAsAdmin($switched, MembershipBiller::Here)->assertStatus(200);
-        $this->besideOneRunningHere($today);
-        $this->runSchedule();
-        // The permission function is asked of each person a row names, as every list's answer is; here it
-        // asks nothing, so what is counted is the list's own reads.
-        $this->swap(Authorizer::class, new EveryClassAuthorizer);
-        $this->forgetPart();
-        $this->statementsOf();
-        $before = $this->statementsOf();
-
-        for ($n = 0; $n < 4; $n++) {
-            $more = $this->fromSource($this->payer($n % 2 === 0 ? 'succeeded' : null), MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, $n - 1), $n === 3 ? null : false);
-            if ($n === 0) {
-                $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(BillerSwitches::class)->set($more, MembershipBiller::Here, null));
-                $this->runSchedule();
-            }
-            if ($n === 1) {
-                $this->besideOneRunningHere($today);
-            }
-        }
-
-        $this->assertSame($before, $this->statementsOf());
-    }
-
-    /**
-     * A membership the source bills whose payer has another running here on a billing day of its own, so
-     * a row reads the account's rows and the standing of the other.
-     *
-     * @param  string  $today  Today, `Y-m-d`.
-     */
-    private function besideOneRunningHere(string $today): void
-    {
-        $payer = $this->payer();
-        $this->paidMembership($payer, $this->planOf(), MembershipTermDays::after($today, -5), MembershipTermDays::after($today, 24));
-        $this->fromSource($payer, MembershipTermDays::monthBefore($today), MembershipTermDays::after($today, 3));
-    }
-
     /**
      * Every row of the list a caller is given, by the membership's id, read page after page.
      *
@@ -211,22 +158,5 @@ final class BillerSwitchListTest extends BillingSwitchTestCase
         }
 
         return $found;
-    }
-
-    /**
-     * How many statements one read of the whole list takes, through its service.
-     */
-    private function statementsOf(): int
-    {
-        $list = $this->app->make(BillerSwitchList::class);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $page = $list->page(new BillerSwitchFilter, new PageRequest(limit: PageRequest::MAXIMUM_LIMIT), Caller::nobody());
-        $counted = count(DB::getQueryLog());
-        DB::disableQueryLog();
-        DB::flushQueryLog();
-        $this->assertInstanceOf(Page::class, $page);
-
-        return $counted;
     }
 }

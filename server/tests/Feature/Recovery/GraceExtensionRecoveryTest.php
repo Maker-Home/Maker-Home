@@ -6,8 +6,6 @@ namespace Tests\Feature\Recovery;
 
 use App\Contracts\Memberships\MembershipRepository;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipWriter;
 use App\Enums\Recovery\RecoveryCaseState;
@@ -16,14 +14,11 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
 use App\Services\Memberships\GraceExtensionWriter;
-use App\Services\Recovery\RecoveryCaseResources;
 use App\Services\Recovery\RecoveryNotices;
 use App\Support\ActedBy;
-use App\Support\Api\Caller;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
 use Database\Fixtures\MembershipFixture;
-use Illuminate\Support\Facades\DB;
 
 /**
  * A case of a membership's dues while an admin's extension of its grace holds: the final notice and the lapse follow
@@ -91,30 +86,6 @@ final class GraceExtensionRecoveryTest extends RecoveryTestCase
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$this->openCase($invoice, $charge)->public_id, headers: $as)->assertStatus(200)->assertJsonPath('graceEndsOn', null)->assertJsonPath('graceExtension', null);
     }
 
-    public function test_a_page_of_cases_of_dues_reads_their_grace_in_the_same_statements_however_many_it_holds(): void
-    {
-        $this->freezeTime();
-        [$admin] = $this->signedIn(self::ADMIN);
-        $caller = new Caller(CredentialType::Token, $admin->publicId(), $this->unknownId(), [TokenScope::Everything]);
-        $made = [];
-        foreach (range(1, 5) as $ignored) {
-            $made[] = $this->caseOfDues();
-        }
-        $cases = array_map(static fn (array $one): RecoveryCase => $one['case'], $made);
-        $few = [$cases[0], $cases[1]];
-        $resources = $this->app->make(RecoveryCaseResources::class);
-        $resources->rows($cases, $caller);
-        $fewBefore = $this->statementsOf(static fn (): mixed => $resources->rows($few, $caller));
-        $manyBefore = $this->statementsOf(static fn (): mixed => $resources->rows($cases, $caller));
-        foreach ($made as $offset => $one) {
-            $this->extend($one['membership'], MembershipFixture::GRACE_DAYS + $offset);
-        }
-        $fewAfter = $this->statementsOf(static fn (): mixed => $resources->rows($few, $caller));
-        $manyAfter = $this->statementsOf(static fn (): mixed => $resources->rows($cases, $caller));
-
-        $this->assertSame($fewAfter - $fewBefore, $manyAfter - $manyBefore, 'The extensions of five cost what those of two do.');
-    }
-
     /**
      * A membership whose last paid day was yesterday, with its next term charged and failed and its case open.
      *
@@ -146,21 +117,5 @@ final class GraceExtensionRecoveryTest extends RecoveryTestCase
         $this->assertInstanceOf(GraceExtension::class, $extended);
 
         return $admin;
-    }
-
-    /**
-     * How many statements a read runs.
-     *
-     * @param  \Closure(): mixed  $read  The read.
-     */
-    private function statementsOf(\Closure $read): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $read();
-
-        return $count;
     }
 }

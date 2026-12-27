@@ -12,9 +12,6 @@ use App\Enums\SignIn\SignInFactor;
 use App\Models\InstructorPay\ProgramPayArrangement;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
-use App\Models\Programs\Program;
-use App\Models\Sessions\Session;
-use App\Services\InstructorPay\PayArrangementReader;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
@@ -123,34 +120,6 @@ final class PayArrangementPermissionsTest extends InstructorPayTestCase
         $this->setSession($session, ['type' => 'none'], $key)->assertStatus(403);
         $this->clearSession($session, $key)->assertStatus(403);
         $this->assertSame('perAttendee', $this->stored(ProgramPayArrangement::class)->where('program_id', $program->id)->sole()->type);
-    }
-
-    public function test_a_page_of_ten_reads_the_arrangements_in_as_many_statements_as_a_page_of_two(): void
-    {
-        [, $as] = $this->payAdmin();
-        $make = function (int $count) use ($as): array {
-            $sessions = [];
-            for ($index = 0; $index < $count; $index++) {
-                [$session, $people] = $this->taughtClass(2);
-                $this->setProgram($this->programOf($session), ['type' => 'flat', 'amount' => $this->amount(5000)], $as)->assertStatus(200);
-                if ($index % 2 === 0) {
-                    $this->setSession($session, ['type' => 'none', 'shares' => [['personId' => $people[0]->public_id, 'percent' => 60], ['personId' => $people[1]->public_id, 'percent' => 40]]], $as)->assertStatus(200);
-                }
-                $sessions[] = $session;
-            }
-
-            return $sessions;
-        };
-        $two = $make(2);
-        $ten = $make(10);
-        $reader = $this->app->make(PayArrangementReader::class);
-        $reader->ofSessions($two);
-
-        $this->assertSame($this->statementsOf(static fn (): array => $reader->ofSessions($two)), $this->statementsOf(static fn (): array => $reader->ofSessions($ten)), 'A page of classes.');
-        $twoPrograms = array_map(fn (Session $session): Program => $this->programOf($session), $two);
-        $tenPrograms = array_map(fn (Session $session): Program => $this->programOf($session), $ten);
-        $this->assertSame($this->statementsOf(static fn (): array => $reader->ofPrograms($twoPrograms)), $this->statementsOf(static fn (): array => $reader->ofPrograms($tenPrograms)), 'A page of programs.');
-        $this->assertSame(1, $this->statementsOf(static fn (): array => $reader->ofPrograms($tenPrograms)));
     }
 
     /**

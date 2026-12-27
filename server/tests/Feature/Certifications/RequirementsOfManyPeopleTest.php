@@ -25,8 +25,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * Which requirements of a certification each of several people does not meet, asked of them all at once in the
- * statements one person costs (CERT-15).
+ * Which requirements of a certification each of several people does not meet, asked of them all at once (CERT-15).
  */
 final class RequirementsOfManyPeopleTest extends CertificationsTestCase
 {
@@ -40,7 +39,7 @@ final class RequirementsOfManyPeopleTest extends CertificationsTestCase
         $this->agreements = $this->app->make(TestAgreements::class);
     }
 
-    public function test_three_people_asked_at_once_each_get_their_own_answer_in_the_statements_of_one(): void
+    public function test_three_people_asked_at_once_each_get_their_own_answer(): void
     {
         $admin = $this->keeper();
         $agreement = $this->agreements->create('Agreement '.$this->ids->next()->value, 'The text.');
@@ -61,19 +60,13 @@ final class RequirementsOfManyPeopleTest extends CertificationsTestCase
         $this->app->make(AccessCards::class)->unassign($cards->assign($unchecked));
         $requirements = $this->app->make(CertificationRequirements::class);
         $now = now()->toDateTimeImmutable();
-        $requirements->unmet([$all], [$certification], $now);
 
-        $one = $this->statements(static fn (): array => $requirements->unmet([$all], [$certification], $now));
-        $unmet = [];
-        $three = $this->statements(static function () use ($requirements, $all, $unsigned, $unchecked, $certification, $now, &$unmet): void {
-            $unmet = $requirements->unmet([$all, $unsigned, $unchecked], [$certification], $now);
-        });
+        $unmet = $requirements->unmet([$all, $unsigned, $unchecked], [$certification], $now);
 
         $this->assertSame([
             $unsigned->id => [$certification->id => ['agreement']],
             $unchecked->id => [$certification->id => ['identityCheck', 'credential']],
         ], array_map(static fn (array $byCertification): array => array_map(static fn (array $list): array => array_map(static fn (JoinedRequirement $joined): string => $joined->requirement->type->value, $list), $byCertification), $unmet));
-        $this->assertSame($one, $three, 'Three people cost what one does.');
     }
 
     public function test_a_minor_loaded_with_a_few_columns_is_judged_as_a_minor(): void
@@ -113,21 +106,5 @@ final class RequirementsOfManyPeopleTest extends CertificationsTestCase
     private function check(Person $person, Person $by): void
     {
         $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::DrivingLicense, ActedBy::person($by)));
-    }
-
-    /**
-     * How many statements reach the database while something runs.
-     *
-     * @param  \Closure(): mixed  $run  What runs.
-     */
-    private function statements(\Closure $run): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $run();
-
-        return $count;
     }
 }

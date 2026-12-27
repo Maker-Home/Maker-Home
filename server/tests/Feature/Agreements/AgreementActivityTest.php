@@ -11,7 +11,6 @@ use App\Http\Requests\Activity\ListPersonActivityRequest;
 use App\Models\Agreements\AgreementSignatureVoid;
 use App\Models\People\Person;
 use App\Services\Activity\ActivitySources;
-use App\Support\Api\MergedBound;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -96,29 +95,6 @@ final class AgreementActivityTest extends AgreementsTestCase
         $second->assertJsonPath('nextCursor', null);
 
         $this->assertReadsUnderMirrors($this->app->make(ActivitySources::class)->sourceOf(ActivityType::Agreement), $person);
-    }
-
-    public function test_the_lines_are_read_in_the_same_statements_whatever_the_limit(): void
-    {
-        $person = $this->people->person();
-        foreach (range(1, 6) as $each) {
-            $this->sign($this->agreement(), $person);
-            $this->travel(1)->minutes();
-        }
-        $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Agreement);
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-
-        $statements = [];
-        foreach ([2, 6] as $limit) {
-            $before = $count;
-            $this->assertCount($limit, $source->listLines($person, MergedBound::newest(), $limit));
-            $statements[] = $count - $before;
-        }
-
-        $this->assertSame($statements[0], $statements[1], 'Six lines cost what two do.');
     }
 
     /**

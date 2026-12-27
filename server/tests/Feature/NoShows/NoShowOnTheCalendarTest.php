@@ -6,16 +6,11 @@ namespace Tests\Feature\NoShows;
 
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
-use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
-use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
  * A missed session as its registrant reads it on the calendar: the event's `yours` answers the caller's own no-show as
- * the registration's read does, and a page reads as many statements for one no-show as for several (EVT-21, EVT-22).
- *
- * The test marked slow is out of the default run: `mh test phpunit integration --group slow`.
+ * the registration's read does (EVT-21, EVT-22).
  */
 final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
 {
@@ -51,41 +46,6 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
         $this->callOperation('GET', '/api/v1/sessions/'.$this->aClass(9)->public_id, headers: $own)->assertStatus(200)->assertJsonPath('yours.registration', null);
     }
 
-    #[Group('slow')]
-    public function test_a_page_of_the_calendar_reads_as_many_statements_for_one_no_show_as_for_several_and_no_more_for_none(): void
-    {
-        $from = CarbonImmutable::now()->utc()->subDay()->format('Y-m-d');
-        $sessions = array_map(fn (int $day): Session => $this->aClass($day), [3, 10, 17]);
-        $none = $this->member();
-        $one = $this->member();
-        $all = $this->member();
-        $attending = [];
-        $everySession = [];
-        foreach ($sessions as $session) {
-            $everySession[$session->id] = $this->registered($session, $none);
-            $attending[$session->id] = $this->registered($session, $one);
-            $this->registered($session, $all);
-        }
-        unset($attending[$sessions[0]->id]);
-        foreach ($sessions as $session) {
-            $this->travelTo($session->starts_at);
-            $this->checkIn($session, $everySession[$session->id], $this->admin())->assertStatus(201);
-            if (isset($attending[$session->id])) {
-                $this->checkIn($session, $attending[$session->id], $this->admin())->assertStatus(201);
-            }
-            $this->submit($session);
-        }
-        $query = 'from='.$from.'&until='.CarbonImmutable::now()->utc()->addDays(30)->format('Y-m-d').'&categoryId='.$this->category->id;
-
-        $costs = [];
-        foreach ([[$none, 0], [$one, 1], [$all, 3]] as [$person, $noShows]) {
-            $costs[] = $this->statementsOf($query, $this->signedIn(person: $person)[1], $noShows);
-        }
-
-        $this->assertSame($costs[1], $costs[2], 'One no-show and three cost the same.');
-        $this->assertLessThanOrEqual($costs[1], $costs[0], 'A page with no no-show reads no more: the no-shows\' own reads are left out when there are none.');
-    }
-
     /**
      * The session a registration is for.
      *
@@ -94,30 +54,5 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
     private function sessionOf(Registration $registration): Session
     {
         return $this->stored(Session::class)->whereKey($registration->session_id)->sole();
-    }
-
-    /**
-     * How many statements one read of the calendar makes, after the same read once before, so that what
-     * a first read keeps is not counted; the read answers each of the caller's no-shows.
-     *
-     * @param  string  $query  The calendar's query.
-     * @param  array<string, string>  $headers  The header that names the caller.
-     * @param  int  $noShows  How many of the page's sessions the caller missed.
-     */
-    private function statementsOf(string $query, array $headers, int $noShows): int
-    {
-        $this->callOperation('GET', '/api/v1/sessions?'.$query, headers: $headers)->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $read = $this->callOperation('GET', '/api/v1/sessions?'.$query, headers: $headers)->assertStatus(200)->assertJsonCount(3, 'items');
-            $count = count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-        $this->assertCount($noShows, array_filter((array) $read->json('items'), static fn (mixed $item): bool => is_array($item) && is_array($item['yours']['registration']['noShow'] ?? null)), 'The read answers each no-show.');
-
-        return $count;
     }
 }

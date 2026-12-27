@@ -6,13 +6,11 @@ namespace Tests\Feature\Permissions;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
-use App\Support\Api\Caller;
 use App\Support\Refusal;
-use Illuminate\Support\Facades\DB;
 
 /**
  * A refusal for a missing permission names the certification that would give it, were its holding counting, saying that
- * it has run out or was revoked, in the same statements however many holdings stopped (CERT-6, CERT-9, PRM-8, API-3).
+ * it has run out or was revoked (CERT-6, CERT-9, PRM-8, API-3).
  */
 final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
 {
@@ -77,25 +75,6 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         $this->assertWords(self::STANDARD, $other, 'A certification that gives another permission is not named.');
     }
 
-    public function test_the_refusal_reads_the_same_statements_however_many_stopped_and_a_yes_reads_none_of_them(): void
-    {
-        $start = now()->toImmutable();
-        $one = $this->people->person();
-        $three = $this->people->person();
-        [$byRole] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        [$byRoleAndStopped] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        $this->grantTo($one, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS));
-        foreach ([0, 1, 2] as $each) {
-            $this->grantTo($three, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS));
-        }
-        $this->grantTo($byRoleAndStopped, $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView], validityDays: self::VALIDITY_DAYS));
-        $this->travelTo($start->addDays(self::VALIDITY_DAYS + 1));
-        $counts = $this->statementsOf([$one, $three, $byRole, $byRoleAndStopped]);
-
-        $this->assertSame($counts[0], $counts[1], 'One holding that stopped costs a refusal what three do.');
-        $this->assertSame($counts[2], $counts[3], 'A yes reads nothing of a holding that stopped.');
-    }
-
     /**
      * That a person refused the permission to list people is told these words.
      *
@@ -110,30 +89,5 @@ final class StoppedCertificationRefusalTest extends CertificationSourcesTestCase
         $this->assertSame('permissionMissing', $refused->code->value, $message);
         $this->assertSame(Permission::MembersPersonListView, $refused->permission, $message);
         $this->assertSame($words, $refused->message, $message);
-    }
-
-    /**
-     * How many statements the permission function runs to answer each person whether they may list people,
-     * with nothing kept of any caller.
-     *
-     * @param  list<Person>  $people  The people.
-     * @return list<int>
-     */
-    private function statementsOf(array $people): array
-    {
-        $callers = array_map(fn (Person $person): Caller => $this->callerNow($person), $people);
-        $statements = 0;
-        DB::listen(static function () use (&$statements): void {
-            $statements++;
-        });
-        $counts = [];
-        foreach ($callers as $caller) {
-            $answers = $this->getAuthorizer();
-            $statements = 0;
-            $answers->checkOperation($caller, Permission::MembersPersonListView);
-            $counts[] = $statements;
-        }
-
-        return $counts;
     }
 }

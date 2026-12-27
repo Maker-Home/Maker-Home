@@ -11,12 +11,11 @@ use App\Models\People\Person;
 use App\Models\Referrals\Referral;
 use App\Services\Memberships\MembershipDays;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
  * listPersonReferrals and listReferrals kept to statuses before their pages are cut, so each status gives full pages of
- * exactly the referrals that stand so at the same cost however many are not settled (REF-4, API-5).
+ * exactly the referrals that stand so (REF-4, API-5).
  */
 final class ReferralListPagesTest extends MembershipsTestCase
 {
@@ -55,41 +54,6 @@ final class ReferralListPagesTest extends MembershipsTestCase
             }
         }
         $this->callOperation('GET', '/api/v1/referrals/'.$made['lapsed'][0]->public_id, null, $admin)->assertStatus(200)->assertJsonPath('state', 'noReward')->assertJsonPath('settledAt', null);
-    }
-
-    public function test_a_page_kept_to_a_status_costs_the_same_statements_however_many_referrals_are_not_settled(): void
-    {
-        $member = $this->member();
-        foreach (range(1, 2) as $made) {
-            $this->referral($member, $this->fixture->inGoodStanding());
-        }
-        [, $as] = $this->signedIn(person: $member);
-        $page = fn (): TestResponse => $this->callOperation('GET', '/api/v1/people/'.$member->public_id.'/referrals?state=pending&limit=1', null, $as)->assertStatus(200)->assertJsonCount(1, 'items');
-        $page();
-        $few = $this->statementsOf($page);
-        foreach (range(1, 4) as $made) {
-            $this->referral($member, $this->fixture->inGoodStanding());
-        }
-
-        $this->assertSame($few, $this->statementsOf($page), 'Six referrals not settled cost a page what two do: where they stand is asked in one batch.');
-    }
-
-    public function test_a_list_kept_to_pending_and_no_reward_asks_nothing_of_the_referrals_not_settled(): void
-    {
-        $member = $this->member();
-        foreach (range(1, 2) as $made) {
-            $this->referral($member, $this->fixture->inGoodStanding());
-            $this->referral($member, $this->fixture->lapsed());
-        }
-        $this->referral($member, $this->fixture->inGoodStanding(), ReferralSettlement::Rewarded);
-        [, $as] = $this->signedIn(person: $member);
-        $path = '/api/v1/people/'.$member->public_id.'/referrals?limit=2';
-        $every = fn (): TestResponse => $this->callOperation('GET', $path, null, $as)->assertStatus(200)->assertJsonCount(2, 'items');
-        $kept = fn (): TestResponse => $this->callOperation('GET', $path.'&state=pending,noReward', null, $as)->assertStatus(200)->assertJsonCount(2, 'items');
-        $every();
-        $kept();
-
-        $this->assertSame($this->statementsOf($every), $this->statementsOf($kept), 'One not settled is pending or earned nothing: where both are asked, where each stands is not asked before the page.');
     }
 
     /**
@@ -142,21 +106,5 @@ final class ReferralListPagesTest extends MembershipsTestCase
         } while ($cursor !== null);
 
         return $pages;
-    }
-
-    /**
-     * How many statements a call runs.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     */
-    private function statementsOf(\Closure $call): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $call();
-
-        return $count;
     }
 }

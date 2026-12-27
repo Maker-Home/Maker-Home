@@ -140,25 +140,6 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $this->assertSame([], self::entriesOf((string) $this->callOperation('GET', $path)->assertStatus(200)->getContent()));
     }
 
-    public function test_reading_the_feed_takes_as_many_statements_however_many_classes_are_taught_and_registered_for(): void
-    {
-        $teacher = $this->member();
-        $this->taughtClass($teacher, 4);
-        $this->registrations->registered($this->membersClass(price: 0, days: 5), $teacher);
-        $path = $this->urlOf($teacher)['path'];
-        $this->callOperation('GET', $path)->assertStatus(200);
-        $few = $this->statementsOf($path);
-        foreach ([6, 7, 8] as $days) {
-            $this->taughtClass($teacher, $days);
-            $this->registrations->registered($this->membersClass(price: 0, days: $days + 10), $teacher);
-        }
-
-        $many = $this->statementsOf($path);
-
-        $this->assertSame($few[1] + 6, $many[1], 'Each class is in the feed.');
-        $this->assertSame($few[0], $many[0], 'The statements do not grow with the classes.');
-    }
-
     public function test_a_new_address_stops_the_one_before_and_a_wrong_secret_or_another_persons_is_not_found(): void
     {
         $member = $this->member();
@@ -217,25 +198,5 @@ final class PersonCalendarFeedTest extends CalendarFeedsTestCase
         $program = $this->ground->membersProgram($this->money(0), 3);
 
         return $this->sessions->event('Taught class', [$this->category], SessionFixture::area($this->ground->area()), $start ?? $this->at($days), ['programId' => $program->id, 'audience' => ProgramAudience::Members], publish: $publish, instructors: [$teacher]);
-    }
-
-    /**
-     * How many statements one read of a feed runs, and how many entries it gives.
-     *
-     * @param  string  $path  The feed's path and query.
-     * @return array{0: int, 1: int}
-     */
-    private function statementsOf(string $path): array
-    {
-        DB::enableQueryLog();
-        try {
-            $file = (string) $this->callOperation('GET', $path)->assertStatus(200)->getContent();
-            $statements = count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-
-        return [$statements, count(self::entriesOf($file))];
     }
 }

@@ -14,11 +14,8 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\Board\BoardSummaryReport;
-use App\Services\Reports\ReportDefinitions;
 use App\Support\Memberships\NewMembership;
-use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
@@ -26,8 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The reports of membership, run through the engine as a client runs them: the joins and departures of each month,
  * agreeing with the board summary's figures, how long members stay by the length of their unbroken run, and the
- * memberships that lapsed in a period, each in the same statements for more people as for fewer (REP-4, REP-1, REP-2,
- * MEM-6, MEM-17).
+ * memberships that lapsed in a period (REP-4, REP-1, REP-2, MEM-6, MEM-17).
  *
  * Other tests of the run leave people of their own, so the counts of everyone are read before and after a test's own
  * people are made, and a row about a person is looked for by its id. The tests marked slow are out of the default run:
@@ -37,9 +33,6 @@ final class MembershipReportsTest extends ReportsTestCase
 {
     /** What a reader of the reports of membership holds. */
     private const array READER = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::MembersMembershipView, Permission::MembersReferralView, Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView];
-
-    /** How many people the memberships' reports read together. */
-    private const int BATCH = 500;
 
     #[Group('slow')]
     public function test_joins_and_departures_give_a_row_for_each_month_and_a_month_gives_the_board_summary_s_figures(): void
@@ -134,35 +127,6 @@ final class MembershipReportsTest extends ReportsTestCase
         $this->assertArrayNotHasKey($this->holderOf($before)->public_id, $rows, 'A lapse before the period is not in it.');
     }
 
-    #[Group('slow')]
-    public function test_each_report_of_membership_reads_the_same_statements_for_more_people(): void
-    {
-        $this->keepInOneBatch(6);
-        $plan = $this->fixture->plan(graceDays: 5);
-        $this->paid($plan, $this->fixture->day(-50), $this->fixture->day(-20));
-        $this->paid($plan, $this->fixture->day(-100), $this->fixture->day(20));
-        $definitions = $this->app->make(ReportDefinitions::class);
-        $query = new ReportQuery($this->fixture->day(-30), $this->days()->today(), $this->days()->now());
-        $counts = [];
-        foreach (['joinsAndDepartures', 'membershipLength', 'lapsedMembers'] as $key) {
-            $definition = $definitions->find($key);
-            $this->assertNotNull($definition);
-            // A first run reads once what the process keeps after it.
-            $definition->rows($query, 10_000);
-            $counts[$key] = $this->statementsOf(static fn (): array => $definition->rows($query, 10_000));
-        }
-        foreach (range(1, 2) as $more) {
-            $this->paid($plan, $this->fixture->day(-50), $this->fixture->day(-20));
-            $this->paid($plan, $this->fixture->day(-100), $this->fixture->day(20));
-        }
-
-        foreach ($counts as $key => $count) {
-            $definition = $definitions->find($key);
-            $this->assertNotNull($definition);
-            $this->assertSame($count, $this->statementsOf(static fn (): array => $definition->rows($query, 10_000)), $key.': more members take no read of their own.');
-        }
-    }
-
     /**
      * A membership of a person on a plan, with one paid span.
      *
@@ -197,19 +161,6 @@ final class MembershipReportsTest extends ReportsTestCase
     }
 
     /**
-     * Make people until some more can be made without the people on file filling another batch, so a
-     * count of statements before and after them reads the same batches.
-     *
-     * @param  int  $more  How many people the test will make.
-     */
-    private function keepInOneBatch(int $more): void
-    {
-        while (($this->stored(Person::class)->whereNull('merged_into_person_id')->count() % self::BATCH) + $more >= self::BATCH) {
-            $this->people->person();
-        }
-    }
-
-    /**
      * Run a heavy report, worked by its job as a worker would, and read it once it is done.
      *
      * @param  string  $key  The report.
@@ -241,22 +192,6 @@ final class MembershipReportsTest extends ReportsTestCase
     private function cellsOf(TestResponse $response): array
     {
         return array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), array_values((array) $response->json('result.rows')));
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

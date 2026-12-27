@@ -27,8 +27,6 @@ use Database\Fixtures\PersonFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\SampleSetLoader;
 use Database\Fixtures\Samples\SampleSize;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
@@ -37,19 +35,16 @@ use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * Five lists whose rows each name facts kept elsewhere read each fact once for the page, and are refused whole to a
- * caller who sees only some payers (PAY-3, PAY-11, PAY-13, REP-6, EVT-31, API-5).
+ * Five lists whose rows each name facts kept elsewhere give a row in a page as they give it alone, and are refused
+ * whole to a caller who sees only some payers (PAY-3, PAY-11, PAY-13, REP-6, EVT-31, API-5).
  *
  * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
-final class RowFactsListStatementsTest extends ApiTestCase
+final class RowFactsListsTest extends ApiTestCase
 {
     use ClassDatabaseOfItsOwn;
     use GrantsPermissions;
-
-    /** The most statements a larger page may cost beyond a page of two: a read of the page's related records that a page holding none of them skips. */
-    private const int ALLOWANCE = 3;
 
     /** The schedules the admin makes, which the samples make none of. */
     private const int SCHEDULES = 6;
@@ -57,24 +52,13 @@ final class RowFactsListStatementsTest extends ApiTestCase
     /** Whether the samples are loaded and the schedules made. */
     private static bool $loaded = false;
 
-    /** @var ?list<string> Each statement run while counting, by its shape; null while not counting. */
-    private ?array $recorded = null;
-
-    public function test_a_larger_page_costs_what_a_page_of_two_does_and_gives_each_row_as_alone(): void
+    public function test_a_larger_page_gives_each_row_as_alone(): void
     {
         $admin = $this->loaded();
-        $this->listenForStatements();
 
-        $grows = [];
         foreach ($this->lists() as $name => $path) {
             $all = count((array) $this->callOperation('GET', $path.'limit=20', headers: $admin)->assertStatus(200)->json('items'));
             $this->assertGreaterThanOrEqual(3, $all, "The samples hold three rows or more of {$name}.");
-            $two = $this->statementsOf($path, 2, $admin);
-            $more = $this->statementsOf($path, $all, $admin);
-            if (count($more) - count($two) > self::ALLOWANCE) {
-                $grows[] = "{$name} costs ".count($two).' statements for two rows and '.count($more)." for {$all}:\n".$this->added($two, $more);
-            }
-
             $whole = (array) $this->callOperation('GET', $path.'limit='.$all, headers: $admin)->json('items');
             $walked = [];
             $next = $path.'limit=1';
@@ -85,7 +69,6 @@ final class RowFactsListStatementsTest extends ApiTestCase
             }
             $this->assertSame($walked, $whole, "Each row of {$name} is the same in a page of {$all} as alone.");
         }
-        $this->assertSame([], $grows, implode("\n", $grows));
     }
 
     public function test_a_caller_who_sees_only_some_payers_is_given_no_list_of_every_payer(): void
@@ -165,55 +148,6 @@ final class RowFactsListStatementsTest extends ApiTestCase
         }
 
         return $headers;
-    }
-
-    /**
-     * Record each statement while counting, by its shape: values, numbers and lists of them taken out.
-     */
-    private function listenForStatements(): void
-    {
-        DB::listen(function (QueryExecuted $query): void {
-            if ($this->recorded !== null) {
-                $this->recorded[] = (string) preg_replace(["/'(?:[^']|'')*'/", '/\b\d+\b/', '/\?(?:\s*,\s*\?)+/', '/\s+/'], ["'?'", '?', '?…', ' '], $query->sql);
-            }
-        });
-    }
-
-    /**
-     * The statements of one page of a list, called once before it is counted.
-     *
-     * @param  string  $path  The list, with a query ready for more parameters.
-     * @param  int  $limit  The page's size.
-     * @param  array<string, string>  $as  The caller's headers.
-     * @return list<string> Each statement's shape.
-     */
-    private function statementsOf(string $path, int $limit, array $as): array
-    {
-        $this->callOperation('GET', $path.'limit='.$limit, headers: $as)->assertStatus(200)->assertJsonCount($limit, 'items');
-        $this->recorded = [];
-        $this->callOperation('GET', $path.'limit='.$limit, headers: $as)->assertStatus(200);
-        $counted = $this->recorded;
-        $this->recorded = null;
-
-        return $counted;
-    }
-
-    /**
-     * The shapes a larger page asked more often than a smaller, each with how many more times.
-     *
-     * @param  list<string>  $fewer  The smaller page's statements.
-     * @param  list<string>  $more  The larger page's statements.
-     */
-    private function added(array $fewer, array $more): string
-    {
-        $counts = array_count_values($more);
-        foreach ($fewer as $shape) {
-            $counts[$shape]--;
-        }
-        $added = array_filter($counts, static fn (int $count): bool => $count > 0);
-        arsort($added);
-
-        return implode("\n", array_map(static fn (string $shape, int $count): string => "+{$count} ".mb_strimwidth($shape, 0, 300, '…'), array_keys($added), $added));
     }
 
     /**

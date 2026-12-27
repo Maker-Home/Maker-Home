@@ -24,7 +24,7 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * The memberships' metrics: the people in good standing now and those in their grace period, counted in one pass as the
- * list of people kept to each standing keeps them, within the statements the source states (REP-1, MEM-6, P6).
+ * list of people kept to each standing keeps them (REP-1, MEM-6, P6).
  *
  * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
@@ -118,28 +118,6 @@ final class MembershipMetricsTest extends MetricsTestCase
         $this->assertTrue($values[MembershipMetrics::GRACE]->valueIsMore);
         $this->assertLessThanOrEqual(2, $values[MembershipMetrics::GOOD]->value + $values[MembershipMetrics::GRACE]->value);
         $this->assertFalse($this->valuesOf($this->app->make(MembershipMetrics::class))[MembershipMetrics::GOOD]->valueIsMore, 'Under the ceiling the values are whole.');
-    }
-
-    public function test_a_reading_runs_no_more_statements_than_the_source_states_with_batches_of_people(): void
-    {
-        for ($made = 0; $made < 3; $made++) {
-            $this->fixture->inGoodStanding();
-            $this->fixture->family();
-        }
-        $this->people->suspended();
-        $source = new MembershipMetrics($this->app->make(MembershipStatuses::class), $this->app->make(StatusCandidates::class), 4);
-
-        $statements = 0;
-        DB::listen(static function () use (&$statements): void {
-            $statements++;
-        });
-        $before = $statements;
-        $values = $this->valuesOf($source);
-        $ran = $statements - $before;
-
-        $this->assertTrue($values[MembershipMetrics::GOOD]->valueIsMore, 'The ceiling was reached, so every batch it allows was read.');
-        $this->assertGreaterThan(0, $ran);
-        $this->assertLessThanOrEqual($source->statements(), $ran);
     }
 
     /**

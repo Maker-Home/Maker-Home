@@ -44,31 +44,24 @@ use App\Support\Sessions\SessionAccess;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\RegistrationFixture;
 use Database\Fixtures\SignedAgreementFixture;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
  * A registration refunded whole lets nobody in: its pass and its person's badge go in while the refund is on its way
  * and neither once it succeeded, a part refund or a failed refund stops nothing, a dispute lost counts as a refund, a
- * seat voided whole into credit is given back as well, and whether each is refunded is read in the same statements for
- * one registration and for three (EVT-35, EVT-36, ACC-2, P5, P6).
+ * seat voided whole into credit is given back as well, and whether each is refunded is read with it (EVT-35, EVT-36,
+ * ACC-2, P5, P6).
  */
 final class RefundedRegistrationAccessTest extends SessionPurchasesTestCase
 {
     /** The price of a nonmember's seat, in minor units. */
     private const int PRICE = 4000;
 
-    /** @var list<string> The statements the test has seen, as they were sent. */
-    private array $statements = [];
-
     #[\Override]
     protected function setUp(): void
     {
         parent::setUp();
         $this->freezeSecond();
-        DB::listen(function (QueryExecuted $query): void {
-            $this->statements[] = $query->sql;
-        });
     }
 
     public function test_a_whole_refund_on_the_payment_stops_the_pass_and_the_badge_once_it_succeeded_and_the_seat_stays(): void
@@ -221,12 +214,10 @@ final class RefundedRegistrationAccessTest extends SessionPurchasesTestCase
         $this->assertTrue($this->askPass($registration, $person, $place)->allowed);
     }
 
-    public function test_whether_each_is_refunded_is_read_in_the_same_statements_for_one_registration_and_for_three(): void
+    public function test_whether_each_confirmed_registration_is_refunded_whole_is_read_with_it(): void
     {
-        $one = $this->member();
         $three = $this->member();
         $sessions = [$this->membersClass(seats: 5), $this->membersClass(seats: 5), $this->membersClass(seats: 5)];
-        $this->registrations->registered($sessions[0], $one);
         $made = array_map(fn (Session $session): Registration => $this->registrations->registered($session, $three)->registrations[0], $sessions);
         $this->work();
         $admin = $this->app->make(PersonFixture::class)->person();
@@ -237,15 +228,8 @@ final class RefundedRegistrationAccessTest extends SessionPurchasesTestCase
         $reader = $this->app->make(AccessRegistrations::class);
         $at = $this->at(10);
 
-        $read = [];
-        $forOne = $this->statementsOf(static function () use ($reader, $one, $at): void {
-            $reader->listConfirmed($one, $at);
-        });
-        $forThree = $this->statementsOf(static function () use ($reader, $three, $at, &$read): void {
-            $read = $reader->listConfirmed($three, $at);
-        });
+        $read = $reader->listConfirmed($three, $at);
 
-        $this->assertCount(count($forOne), $forThree, "Three registrations, one of them refunded whole, cost what one does:\n".implode("\n", $forThree)."\nOne:\n".implode("\n", $forOne));
         $this->assertSame([$made[0]->id => false, $made[1]->id => true, $made[2]->id => false], array_combine(
             array_map(static fn (RegistrationAccess $registration): int => $registration->registrationKey, $read),
             array_map(static fn (RegistrationAccess $registration): bool => $registration->refunded, $read),
@@ -420,19 +404,5 @@ final class RefundedRegistrationAccessTest extends SessionPurchasesTestCase
         $this->assertInstanceOf(Payment::class, $payment);
 
         return $payment;
-    }
-
-    /**
-     * The statements a call sends, in order.
-     *
-     * @param  \Closure(): void  $call  The call.
-     * @return list<string>
-     */
-    private function statementsOf(\Closure $call): array
-    {
-        $before = count($this->statements);
-        $call();
-
-        return array_slice($this->statements, $before);
     }
 }

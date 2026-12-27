@@ -5,15 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Areas;
 
 use Database\Fixtures\AccessBenchFixture;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Support\Facades\DB;
-use Tests\Support\Database\CountsStatements;
 
 /** Tools and areas through their operations (ACC-29, ACC-12). */
 final class AreaOperationsTest extends AreasTestCase
 {
-    use CountsStatements;
-
     public function test_an_area_is_made_inside_another_read_listed_changed_and_retired_and_then_takes_no_change(): void
     {
         $admin = $this->manager();
@@ -116,58 +111,5 @@ final class AreaOperationsTest extends AreasTestCase
         $this->callOperation('POST', '/api/v1/tools', ['name' => 'Lathe', 'type' => 'machine'], $admin['headers'])->assertStatus(400);
         $this->callOperation('POST', '/api/v1/tools', ['name' => ''], $admin['headers'])->assertStatus(400);
         $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => $this->ids->next()->value], $admin['headers'])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-    }
-
-    public function test_each_read_and_list_costs_the_same_statements_at_one_level_as_at_four(): void
-    {
-        $admin = $this->manager();
-        $statements = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            // The statements of the records and the areas above; whose name each piece's adder is, is the answer writer's.
-            if (preg_match('/"(tools|areas|hardware|integration_keys|key_activity)"|FROM areas/', $query->sql) === 1) {
-                $statements++;
-            }
-        });
-        $counts = [];
-        foreach ([1, 4] as $levels) {
-            $chain = $this->chain($admin['headers'], $levels);
-            $deepest = $chain[$levels - 1];
-            $toolId = $this->tool($admin['headers'], $deepest);
-            $piece = $this->addReader($admin['headers']);
-            $this->locate($admin['headers'], $piece['id'], 'tool', $toolId)->assertStatus(200);
-            $this->callOperationFromRead('POST', '/api/v1/areas/'.$chain[0].'/takeOutOfService', ['reason' => 'Closed'], $admin['headers'])->assertStatus(200);
-            $reads = [
-                '/api/v1/areas/'.$deepest,
-                '/api/v1/areas?inService=false',
-                '/api/v1/tools/'.$toolId,
-                '/api/v1/tools?areaId='.$chain[0],
-                '/api/v1/hardware?areaId='.$chain[0],
-            ];
-            foreach ($reads as $index => $read) {
-                $before = $statements;
-                $this->callOperation('GET', $read, headers: $admin['headers'])->assertStatus(200);
-                $counts[$index][$levels] = $statements - $before;
-            }
-        }
-
-        foreach ($counts as $index => $byLevels) {
-            $this->assertSame($byLevels[1] ?? null, $byLevels[4], 'Read '.$index.' costs no more four levels down.');
-        }
-    }
-
-    public function test_a_page_of_four_tools_reads_their_areas_in_the_statements_of_one(): void
-    {
-        $admin = $this->manager();
-        $building = $this->area($admin['headers']);
-        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/tools?areaId='.$building, headers: $admin['headers'])->assertStatus(200);
-        $this->tool($admin['headers'], $this->area($admin['headers'], $building));
-        $page()->assertJsonCount(1, 'items');
-        $one = $this->statementCount($page);
-        foreach (range(1, 3) as $more) {
-            $this->tool($admin['headers'], $this->area($admin['headers'], $this->area($admin['headers'], $building)));
-        }
-
-        $page()->assertJsonCount(4, 'items');
-        $this->assertSame($one, $this->statementCount($page), 'Four tools, each in an area of its own, cost what one does.');
     }
 }

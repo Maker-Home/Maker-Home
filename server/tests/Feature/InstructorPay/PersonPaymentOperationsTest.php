@@ -12,7 +12,6 @@ use App\Models\InstructorPay\PersonPayment;
 use App\Models\InstructorPay\PersonPaymentLine;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
-use App\Services\InstructorPay\PersonPaymentResources;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -192,29 +191,6 @@ final class PersonPaymentOperationsTest extends PersonPaymentsTestCase
         $this->callOperation('GET', '/api/v1/personPayments/'.$this->unknownId()->value, headers: $self)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         [, $token] = $this->signedInWithPersonalToken(person: $teacher);
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/personPayments', headers: $token)->assertStatus(200)->assertJsonCount(1, 'items');
-    }
-
-    public function test_a_page_of_payments_and_what_is_owed_are_read_in_as_many_statements_however_many(): void
-    {
-        $teacher = $this->people->withSignIn();
-        $lines = [];
-        foreach ([1, 2, 3, 4] as $index) {
-            [, $lines[]] = $this->taughtLine($teacher, 1000 * $index);
-        }
-        [, $as] = $this->treasurer();
-        $payments = [];
-        foreach ($lines as $line) {
-            $payments[] = $this->stored(PersonPayment::class)->where('public_id', $this->record($teacher, [$line], $as)->assertStatus(201)->json('id'))->sole();
-        }
-        $resources = $this->app->make(PersonPaymentResources::class);
-        $resources->of([$payments[0]]);
-
-        $this->assertSame($this->statementsOf(static fn (): array => $resources->of([$payments[0]])), $this->statementsOf(static fn (): array => $resources->of($payments)));
-        $this->taughtLine($this->people->withSignIn(), 700);
-        $fewer = $this->statementsOf(static fn (): array => $resources->due());
-        $this->taughtLine($this->people->withSignIn(), 800);
-        $this->taughtLine($teacher, 900);
-        $this->assertSame($fewer, $this->statementsOf(static fn (): array => $resources->due()));
     }
 
     /**

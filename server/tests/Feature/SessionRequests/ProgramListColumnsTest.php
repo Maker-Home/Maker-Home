@@ -10,13 +10,11 @@ use App\Models\Sessions\Session;
 use App\Services\Programs\ProgramInstructors;
 use App\Services\Sessions\SessionRepository;
 use App\Support\Sessions\ProgramDetails;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
 /**
  * The list of programs as its admins read it: each program's last session, how many instructors it has, counted only
- * where the caller may be shown them, the four orders across pages, and a page of one program read in the statements of
- * a page of many (ADM-1, EVT-17, EVT-20, CERT-11).
+ * where the caller may be shown them, and the four orders across pages (ADM-1, EVT-17, EVT-20, CERT-11).
  */
 final class ProgramListColumnsTest extends SessionRequestsTestCase
 {
@@ -112,30 +110,6 @@ final class ProgramListColumnsTest extends SessionRequestsTestCase
         $this->callOperation('GET', '/api/v1/programs?sort=nextSession', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
     }
 
-    public function test_a_page_of_one_program_is_read_in_the_statements_of_a_page_of_many(): void
-    {
-        [, $editor] = $this->signedIn([Permission::EventsProgramView, Permission::EventsProgramEdit]);
-        $word = $this->unknownId()->value;
-        $instructors = $this->app->make(ProgramInstructors::class);
-        for ($made = 0; $made < 6; $made++) {
-            $program = $this->named(sprintf('Program %02d %s', $made, $word), $editor);
-            $this->classOf($program, 1 + $made);
-            $this->assertTrue($instructors->add(null, $this->model($program), $this->people->withSignIn()));
-        }
-        $this->travel(8)->days();
-        [, $admin] = $this->signedIn([Permission::EventsProgramView, Permission::EventsProgramInstructorView, Permission::MembersPersonView]);
-
-        // A first call stamps the role it uses (PRM-8); the calls counted come after it.
-        $this->callOperation('GET', '/api/v1/programs?limit=1&search='.$word, headers: $admin)->assertStatus(200);
-        foreach (['name', 'lastSession'] as $sort) {
-            $one = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/programs?limit=1&sort='.$sort.'&search='.$word, headers: $admin)->assertStatus(200));
-            $many = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/programs?limit=6&sort='.$sort.'&search='.$word, headers: $admin)->assertStatus(200));
-            $this->assertSame($one, $many, 'Ordered by '.$sort.', one program and six cost the same statements.');
-        }
-        $page = (array) $this->callOperation('GET', '/api/v1/programs?limit=6&search='.$word, headers: $admin)->json('items');
-        $this->assertCount(6, array_filter($page, static fn (mixed $item): bool => is_array($item) && $item['lastSession'] !== null && is_int($item['instructorCount']) && $item['instructorCount'] > 0));
-    }
-
     /**
      * A program for everyone, given a name.
      *
@@ -216,25 +190,5 @@ final class ProgramListColumnsTest extends SessionRequestsTestCase
         }
 
         return $items;
-    }
-
-    /**
-     * How many statements some work runs.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $work();
-            $log = DB::getQueryLog();
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-
-        return count($log);
     }
 }

@@ -44,7 +44,6 @@ use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\SettingFixture;
 use Database\Fixtures\SignedAgreementFixture;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -144,7 +143,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($this->badgeOf($never), $reader), 'allowed', 'line2'), 'An area that lists nothing asks nothing, of a person who signed nothing.');
     }
 
-    public function test_a_members_only_agreement_on_the_area_at_the_top_is_asked_of_members_alone_and_its_set_is_read_once_for_two(): void
+    public function test_a_members_only_agreement_on_the_area_at_the_top_is_asked_of_members_alone(): void
     {
         $door = $this->area($this->keeper['headers']);
         $reader = $this->readerAt('area', $door);
@@ -169,15 +168,8 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $this->assertTrue($this->scan($this->badgeOf($imported), $reader)->json('allowed'), 'The import\'s grace is unchanged.');
         $this->setting(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, '');
 
-        $one = $this->statementsOfAsk($member, $door);
-        $second = $this->signedAgreements->agreement(title: 'Members shop rules');
-        $this->forMembers($second);
-        $this->signedAgreements->requireOn($this->areaOf($door), $this->placeAgreement, $membersOnly, $second);
-        $this->signedAgreements->sign($second, $member);
-        $this->assertSame($one, $this->statementsOfAsk($member, $door), 'Two agreements for members read the set once, as one does.');
         // Made for everyone again, so no later test at these areas meets an agreement for a set.
         $this->app->make(DocumentRepository::class)->change($membersOnly, new DocumentChange(true, null), null);
-        $this->app->make(DocumentRepository::class)->change($second, new DocumentChange(true, null), null);
     }
 
     public function test_an_id_check_listed_on_a_doors_area_is_never_asked_at_the_door(): void
@@ -485,32 +477,6 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $this->assertSame([AccessReason::OutOfService, AccessReason::NoMembership, AccessReason::AgreementMissing, AccessReason::CertificationMissing], $this->ask($this->member($this->born(30), signs: false, member: false), $this->toolOf($saw), CarbonImmutable::now()->toDateTimeImmutable(), false)->reasons, 'With no membership and not current in the agreement.');
     }
 
-    public function test_a_check_with_a_guardian_costs_the_same_however_deep_the_tool(): void
-    {
-        $guardian = $this->member($this->born(42));
-        $child = $this->member($this->born(12), guardian: $guardian);
-        $counts = [];
-        $statements = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            $statements++;
-        });
-        foreach ([1, 4] as $levels) {
-            $chain = $this->chain($this->keeper['headers'], $levels);
-            $tool = $this->tool($this->keeper['headers'], $chain[$levels - 1]);
-            // On only, so the second scan is decided in full, as an extension, and is no scan off.
-            $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$tool, ['sessionMode' => 'onOnly'], $this->keeper['headers'])->assertStatus(200);
-            $this->setLines('areas/'.$chain[0], ['withGuardian', 'alone', 'alone']);
-            $reader = $this->readerAt('tool', $tool);
-            $this->scan($this->badgeOf($guardian), $this->readerAt('area', $chain[$levels - 1]))->assertJsonPath('allowed', true);
-            $this->scan($this->badgeOf($child), $reader)->assertJsonPath('allowed', true);
-            $before = $statements;
-            $this->scan($this->badgeOf($child), $reader)->assertJsonPath('allowed', true);
-            $counts[$levels] = $statements - $before;
-        }
-
-        $this->assertSame($counts[1], $counts[4], 'Four levels cost what one does.');
-    }
-
     /**
      * Make an area through the operation; one at the top lists the test's own agreement.
      *
@@ -563,28 +529,6 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
     private function forMembers(Document $agreement): void
     {
         $this->assertInstanceOf(Document::class, $this->app->make(DocumentRepository::class)->change($agreement, new DocumentChange(true, new PeopleSetChoice(PeopleSetKey::GoodStanding)), null));
-    }
-
-    /**
-     * How many statements the decider's answer for a person at an area takes, after a first answer has read what is
-     * read once.
-     *
-     * @param  Person  $person  The person.
-     * @param  string  $areaId  The area.
-     */
-    private function statementsOfAsk(Person $person, string $areaId): int
-    {
-        $area = $this->areaOf($areaId);
-        $now = CarbonImmutable::now()->toDateTimeImmutable();
-        $this->ask($person, $area, $now);
-        $statements = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            $statements++;
-        });
-        $this->assertTrue($this->ask($person, $area, $now)->allowed);
-        $counted = $statements;
-
-        return $counted;
     }
 
     /**

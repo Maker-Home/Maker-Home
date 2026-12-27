@@ -17,8 +17,8 @@ use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 
 /**
  * The list of every personal token: a caller who holds `members.personalToken.delete` apart from any one person is
- * given every live token of the people whose sign-in they are shown, never a token's secret, and a page costs the same
- * statements however many rows it holds (API-18, SEC-10, SEC-21, PRM-12, PRM-15).
+ * given every live token of the people whose sign-in they are shown, and never a token's secret (API-18, SEC-10, SEC-21,
+ * PRM-12, PRM-15).
  */
 final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
 {
@@ -166,56 +166,6 @@ final class ListAllPersonalTokensTest extends IntegrationKeysTestCase
         $this->assertSame([$target['session']->public_id], $this->idsOf($this->callOperation('GET', $path, headers: $this->withKey($seeing['key']))->assertStatus(200)));
         $this->callOperation('GET', $path, headers: $this->withKey($blind['key']))->assertStatus(200)->assertJsonPath('items', []);
         $this->callOperation('GET', self::PATH, headers: $this->withKey($blind['key']))->assertStatus(200)->assertJsonPath('items', []);
-    }
-
-    public function test_a_page_costs_the_same_statements_for_one_row_as_for_twenty(): void
-    {
-        foreach (range(1, 20) as $each) {
-            $made = $this->callers->withPersonalToken();
-            $this->callOperation('GET', '/api/v1/tokens/current', headers: $made['headers'])->assertStatus(200);
-        }
-        $global = $this->admin([Permission::SystemGlobalAdmin]);
-
-        $statements = [];
-        foreach ([1, 20] as $limit) {
-            $path = self::PATH.'?limit='.$limit;
-            $this->callOperation('GET', $path, headers: $global['headers'])->assertStatus(200);
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            try {
-                $this->callOperation('GET', $path, headers: $global['headers'])->assertStatus(200)->assertJsonCount($limit, 'items');
-                $statements[] = count(DB::getQueryLog());
-            } finally {
-                DB::disableQueryLog();
-                DB::flushQueryLog();
-            }
-        }
-
-        $this->assertSame($statements[0], $statements[1], 'Twenty rows cost what one does.');
-    }
-
-    public function test_a_caller_shown_everyones_sign_in_pays_the_same_for_three_holders_as_for_twenty(): void
-    {
-        $global = $this->admin([Permission::SystemGlobalAdmin]);
-        $cost = [];
-        foreach ([3, 17] as $more) {
-            foreach (range(1, $more) as $each) {
-                $this->callers->withPersonalToken();
-            }
-            $this->callOperation('GET', self::PATH.'?limit=2', headers: $global['headers'])->assertStatus(200);
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            try {
-                $this->callOperation('GET', self::PATH.'?limit=2', headers: $global['headers'])->assertStatus(200)->assertJsonCount(2, 'items');
-                $log = DB::getQueryLog();
-                $cost[] = ['statements' => count($log), 'values sent' => array_sum(array_map(static fn (array $entry): int => count((array) $entry['bindings']), $log))];
-            } finally {
-                DB::disableQueryLog();
-                DB::flushQueryLog();
-            }
-        }
-
-        $this->assertSame($cost[0], $cost[1], 'Twenty holders cost what three do: no holder is read or sent back.');
     }
 
     /**

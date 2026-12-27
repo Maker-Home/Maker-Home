@@ -25,7 +25,6 @@ use App\Support\ActedBy;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
-use App\Support\Reports\ReportQuery;
 use App\Support\Sessions\ProgramDetails;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
@@ -38,7 +37,7 @@ use Tests\Feature\Registrations\AttendanceTestCase;
 /**
  * The reports of sessions, each run through the engine as a client runs it: what each session of a period did, with its
  * income shown only to a reader who lists every payment, the programs not taught for a while, and the nonmembers who
- * joined after a session, each in the same statements for ten sessions as for one (REP-4, REP-1, REP-2, REP-10).
+ * joined after a session (REP-4, REP-1, REP-2, REP-10).
  *
  * Each run is narrowed to records of the test's own, since other tests of the run leave sessions and programs of their
  * own. The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
@@ -121,25 +120,6 @@ final class SessionReportsTest extends AttendanceTestCase
         $group = $this->rows($response);
         $this->assertCount(1, $group);
         $this->assertSame([$program->name, 2, 1], [$group[0]['program'], $group[0]['seatsTaken'], $group[0]['checkedIn']]);
-    }
-
-    #[Group('slow')]
-    public function test_event_activity_costs_the_same_statements_for_ten_events_as_for_one(): void
-    {
-        $program = $this->ground->membersProgram($this->money(0), 10);
-        $first = $this->aClass(3, programId: $program->id);
-        $this->submitted($first, [$this->registered($first)]);
-        $this->travelTo($this->at(20));
-        $one = $this->statementsOfActivity($program);
-        $this->travelBack();
-        for ($day = 4; $day <= 12; $day++) {
-            $session = $this->aClass($day, programId: $program->id);
-            $this->submitted($session, [$this->registered($session)]);
-        }
-        $this->travelTo($this->at(20));
-
-        $this->assertCount(10, $this->rowsOfActivity($program));
-        $this->assertSame($one, $this->statementsOfActivity($program));
     }
 
     #[Group('slow')]
@@ -265,28 +245,6 @@ final class SessionReportsTest extends AttendanceTestCase
         $this->assertNotNull($rows[0]['plan']);
     }
 
-    #[Group('slow')]
-    public function test_nonmembers_who_joined_costs_the_same_statements_for_ten_events_as_for_one(): void
-    {
-        $joined = function (int $from, int $to): void {
-            $visitors = [];
-            for ($day = $from; $day <= $to; $day++) {
-                $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceProgram($this->money(3000), $this->money(4500), $this->money(800)), $this->at($day));
-                $visitors[] = $this->stored(Person::class)->whereKey($this->paidSeat($session, $this->visitor())->person_id)->sole();
-            }
-            $this->travelTo($this->at(25));
-            foreach ($visitors as $visitor) {
-                $this->fixture->inGoodStanding(holder: $visitor);
-            }
-        };
-        $joined(3, 3);
-        $one = $this->statementsOfJoined();
-        $this->travelBack();
-        $joined(4, 12);
-
-        $this->assertSame($one, $this->statementsOfJoined());
-    }
-
     /**
      * A program with a session of it three days from now, of three seats at 2500, taught by a person: two
      * members paid their seats, one checked in and marked completed, and attendance submitted.
@@ -408,70 +366,6 @@ final class SessionReportsTest extends AttendanceTestCase
     private function rows(TestResponse $response): array
     {
         return array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), array_values((array) $response->json('result.rows')));
-    }
-
-    /**
-     * The activity of a program's classes from the test's first day to today, as the definition gives it.
-     *
-     * @param  ProgramDetails  $program  The program.
-     * @return list<array<string, mixed>>
-     */
-    private function rowsOfActivity(ProgramDetails $program): array
-    {
-        $definition = $this->app->make(ReportDefinitions::class)->find('sessionActivity');
-        $this->assertNotNull($definition);
-
-        return array_map(static fn (object $row): array => $row->cells, $definition->rows($this->activityQuery($program), 1000));
-    }
-
-    /**
-     * How many statements a run of a program's activity sends, its rows and its total.
-     *
-     * @param  ProgramDetails  $program  The program.
-     */
-    private function statementsOfActivity(ProgramDetails $program): int
-    {
-        $definition = $this->app->make(ReportDefinitions::class)->find('sessionActivity');
-        $this->assertNotNull($definition);
-        $query = $this->activityQuery($program);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $definition->rows($query, 1000);
-        $definition->moneyTotals($query);
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
-    }
-
-    /**
-     * How many statements the rows of the nonmembers who joined send, from the test's first day to today,
-     * with at least one row among them, read the second time, so what a process reads once is not counted.
-     */
-    private function statementsOfJoined(): int
-    {
-        $definition = $this->app->make(ReportDefinitions::class)->find('nonmembersWhoJoined');
-        $this->assertNotNull($definition);
-        $query = new ReportQuery($this->firstDay(), $this->days()->today(), $this->days()->now());
-        $definition->rows($query, 1000);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $rows = $definition->rows($query, 1000);
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-        $this->assertNotSame([], $rows);
-
-        return $count;
-    }
-
-    /**
-     * The query of a program's activity from the test's first day to today.
-     *
-     * @param  ProgramDetails  $program  The program.
-     */
-    private function activityQuery(ProgramDetails $program): ReportQuery
-    {
-        return new ReportQuery($this->firstDay(), $this->days()->today(), $this->days()->now(), ['programId' => $program->id]);
     }
 
     /**

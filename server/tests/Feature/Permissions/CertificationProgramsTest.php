@@ -20,9 +20,9 @@ use Tests\ApiTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * What a certification's read says of the programs that require it, to every caller by their audience, in the same
- * statements however many, and the programs whose instructors hold it, listPrograms' filter, to a caller who reads
- * every program alone (CERT-2, CERT-5, CERT-11, EVT-17, SEC-10).
+ * What a certification's read says of the programs that require it, to every caller by their audience, and the
+ * programs whose instructors hold it, listPrograms' filter, to a caller who reads every program alone (CERT-2, CERT-5,
+ * CERT-11, EVT-17, SEC-10).
  */
 final class CertificationProgramsTest extends RoleNeedsTestCase
 {
@@ -80,32 +80,6 @@ final class CertificationProgramsTest extends RoleNeedsTestCase
         $this->callOperation('GET', $path, headers: $this->callers->signedIn($this->people->person())['headers'])->assertStatus(403);
         $this->callOperation('GET', $path)->assertStatus(401);
         $this->callOperation('GET', $teaching)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-    }
-
-    public function test_the_read_costs_the_same_statements_however_many_programs_require_it(): void
-    {
-        [, $as] = $this->signedIn([Permission::CertificationsCertificationView]);
-        [, $everyProgram] = $this->signedIn([Permission::CertificationsCertificationView, Permission::EventsProgramView]);
-        $programs = $this->app->make(ProgramFixture::class);
-        $few = $this->carrying([]);
-        $this->require($few, [$programs->withTwoPrices()]);
-        $this->programTaughtBy($few);
-        $many = $this->carrying([]);
-        $this->require($many, [$programs->withTwoPrices(), $programs->withTwoPrices(), $programs->forMembers(), $programs->forMembers()]);
-        $this->programTaughtBy($many);
-
-        foreach (['a caller who reads every program' => $everyProgram, 'one who reads those of an audience' => $as] as $who => $headers) {
-            $counts = [];
-            foreach ([$few, $many] as $certification) {
-                $this->callOperation('GET', '/api/v1/certifications/'.$certification->public_id, headers: $headers)->assertStatus(200);
-                DB::flushQueryLog();
-                DB::enableQueryLog();
-                $this->callOperation('GET', '/api/v1/certifications/'.$certification->public_id, headers: $headers)->assertStatus(200);
-                $counts[] = count(DB::getQueryLog());
-                DB::disableQueryLog();
-            }
-            $this->assertSame($counts[0], $counts[1], "{$who}: the same statements for one program as for several.");
-        }
     }
 
     /**

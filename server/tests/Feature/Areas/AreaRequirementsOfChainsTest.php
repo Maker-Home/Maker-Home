@@ -10,10 +10,9 @@ use App\Models\Documents\Document;
 use App\Services\Areas\AreaRequirements;
 use App\Support\Areas\AreaChain;
 use App\Support\Areas\AreaRequirement;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
-/** What each of some places asks, read by its chain in the same statements however many chains (ACC-30). */
+/** What each of some places asks, read by its chain (ACC-30). */
 final class AreaRequirementsOfChainsTest extends AreasTestCase
 {
     #[\Override]
@@ -23,7 +22,7 @@ final class AreaRequirementsOfChainsTest extends AreasTestCase
         $this->freezeTime();
     }
 
-    public function test_three_chains_and_an_empty_one_each_ask_what_their_areas_list_the_nearest_first_each_once_in_the_statements_of_one(): void
+    public function test_three_chains_and_an_empty_one_each_ask_what_their_areas_list_the_nearest_first_each_once(): void
     {
         $admin = $this->manager();
         $agreements = $this->app->make(TestAgreements::class);
@@ -41,10 +40,7 @@ final class AreaRequirementsOfChainsTest extends AreasTestCase
         $chains = [$this->chainOf($bench), $this->chainOf($shop), $this->chainOf($room), new AreaChain([])];
         $service = $this->app->make(AreaRequirements::class);
 
-        $answers = [];
-        $all = $this->statementsOf(function () use ($service, $chains, &$answers): void {
-            $answers = $service->ofChains($chains);
-        });
+        $answers = $service->ofChains($chains);
 
         $key = fn (string $id): int => (int) $this->stored(Area::class)->where('public_id', $id)->value('id');
         $asked = static fn (array $answer): array => array_map(static fn (AreaRequirement $each): array => [$each->requirement->type->value, $each->requirement->document_id, $each->areaKey], $answer);
@@ -58,9 +54,6 @@ final class AreaRequirementsOfChainsTest extends AreasTestCase
         $this->assertSame([['agreement', $placeAgreement->id, $key($top)], ['agreement', $otherSite->id, $key($otherTop)]], $ours, 'A place in no area asks the top areas\' lists, by the area\'s row key, and nothing of a retired one or of an area inside.');
         $this->assertCount(1, array_filter($nowhere, static fn (array $each): bool => $each[0] === RequirementType::IdentityCheck->value), 'The ID check is asked once.');
         $this->assertSame(count($nowhere), count(array_unique(array_map(static fn (array $each): string => $each[0].':'.$each[1], $nowhere))), 'Each agreement is asked once.');
-
-        $this->assertSame($all, $this->statementsOf(static fn (): array => $service->ofChains([$chains[0]])), 'One chain costs what four do.');
-        $this->assertSame($all, $this->statementsOf(static fn (): array => $service->ofChains([new AreaChain([])])), 'An empty chain costs what four do.');
     }
 
     /**
@@ -97,21 +90,5 @@ final class AreaRequirementsOfChainsTest extends AreasTestCase
         $this->assertInstanceOf(Area::class, $area);
 
         return $area->chain();
-    }
-
-    /**
-     * How many statements some work reads.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

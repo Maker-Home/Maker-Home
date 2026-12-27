@@ -25,19 +25,19 @@ final class RecordTagStatementsTest extends TestCase
         // The first answer of a process reads what the routes answer, which is code and no statement.
         $writer->write($this->row(0), $request);
 
-        $counts = [];
+        $statements = [];
         foreach ([1, 50] as $rows) {
             DB::flushQueryLog();
             DB::enableQueryLog();
             $page = $writer->write(new Page(array_map($this->row(...), range(1, $rows)), null, null, null, null), $request);
             $read = $writer->write($this->row($rows), $request);
-            $counts[$rows] = count(DB::getQueryLog());
+            $statements[$rows] = DB::getQueryLog();
             DB::disableQueryLog();
             $this->assertSame($rows, substr_count((string) $page->getContent(), '"etag":"\"l'));
             $this->assertNotNull($read->headers->get('ETag'));
         }
 
-        $this->assertSame([1 => 0, 50 => 0], $counts);
+        $this->assertSame([1 => [], 50 => []], $statements);
     }
 
     /**

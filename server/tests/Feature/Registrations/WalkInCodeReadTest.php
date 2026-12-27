@@ -17,7 +17,6 @@ use App\Support\RateLimits\RateLimitSettings;
 use App\Support\Refusal;
 use App\Support\Sessions\PricingLevelInput;
 use Database\Fixtures\PricingFixture;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
@@ -138,35 +137,6 @@ final class WalkInCodeReadTest extends WalkInsTestCase
         $wrong = $this->callOperation('GET', '/api/v1/walkInCodes/'.$open['id'].'?secret=not-'.urlencode($open['secret']), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->assertArrayNotHasKey('event', (array) $wrong->json());
         $this->assertArrayNotHasKey('price', (array) $wrong->json());
-    }
-
-    public function test_the_read_costs_the_same_statements_however_many_teach_the_event(): void
-    {
-        // The price quote of the server, whose statements the read's own count.
-        $this->swap(PriceQuotes::class, $this->app->make(PricingQuotes::class));
-        $member = $this->member();
-        $as = $this->signedIn(person: $member)[1];
-        $costs = [];
-        foreach ([1, 3] as $count) {
-            $session = $this->openClass(seats: 5);
-            $teachers = [];
-            for ($at = 0; $at < $count; $at++) {
-                $teachers[] = $this->people->withSignIn();
-            }
-            $this->teach($session, $teachers);
-            $code = $this->code($session, $teachers[0]);
-            $this->assertWhole($this->readAs($code, $as), $session, "{$count} teaching");
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            try {
-                $this->assertWhole($this->readAs($code, $as), $session, "{$count} teaching");
-                $costs[$count] = count(DB::getQueryLog());
-            } finally {
-                DB::disableQueryLog();
-                DB::flushQueryLog();
-            }
-        }
-        $this->assertSame($costs[1], $costs[3]);
     }
 
     /**

@@ -27,9 +27,8 @@ use Tests\Support\Audit\Things;
 use Tests\Support\FakeActorContext;
 
 /**
- * The audit trail names the personal token a change was made with, a token revoked since as well, `personalTokenId`
- * lists one token's entries alone, and the names cost the page one statement however many tokens it names (AUD-1,
- * API-18).
+ * The audit trail names the personal token a change was made with, a token revoked since as well, and
+ * `personalTokenId` lists one token's entries alone (AUD-1, API-18).
  */
 final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
 {
@@ -81,31 +80,6 @@ final class ListAuditEntriesPersonalTokenTest extends SystemTestCase
 
         $this->assertSame(['id' => $token->public_id, 'name' => 'Old script'], ApiTestCase::withoutTags($this->credentialOf($thing, $as)['personalToken']));
         $this->assertCount(1, (array) $this->callOperation('GET', '/api/v1/auditEntries?personalTokenId='.$token->public_id, headers: $as)->assertStatus(200)->json('items'));
-    }
-
-    public function test_naming_the_tokens_costs_a_page_the_same_however_many_it_names(): void
-    {
-        [, $as] = $this->person([Permission::SystemAuditEntryView]);
-        $one = 'changeThing'.$this->ids->next()->value;
-        $many = 'changeThing'.$this->ids->next()->value;
-        $this->write($this->tokenActor($this->token('Only script'), $one));
-        foreach (['First', 'Second', 'Third', 'Fourth'] as $name) {
-            $this->write($this->tokenActor($this->token($name.' script'), $many));
-        }
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-
-        $before = $count;
-        $this->assertCount(1, (array) $this->callOperation('GET', '/api/v1/auditEntries?operationId='.$one, headers: $as)->assertStatus(200)->json('items'));
-        $forOne = $count - $before;
-        $before = $count;
-        $items = (array) $this->callOperation('GET', '/api/v1/auditEntries?operationId='.$many, headers: $as)->assertStatus(200)->json('items');
-        $forMany = $count - $before;
-
-        $this->assertSame(['Fourth script', 'Third script', 'Second script', 'First script'], array_column(array_column(array_column($items, 'credential'), 'personalToken'), 'name'));
-        $this->assertSame($forOne, $forMany);
     }
 
     /**

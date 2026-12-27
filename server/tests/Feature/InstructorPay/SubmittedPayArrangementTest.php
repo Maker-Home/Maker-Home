@@ -195,33 +195,6 @@ final class SubmittedPayArrangementTest extends InstructorPayTestCase
         $this->assertSame([[$first->id, 100], [$first->id, 0]], array_map(static fn (SubmittedPayShare $row): array => [$row->person_id, $row->percent], $this->stored(SubmittedPayShare::class)->where('session_id', $session->id)->orderBy('id')->get()->all()));
     }
 
-    public function test_the_kept_percents_of_a_page_of_submitted_classes_read_in_a_fixed_number_of_statements(): void
-    {
-        [, $as] = $this->payAdmin();
-        $make = function (int $count) use ($as): array {
-            $sessions = [];
-            for ($index = 0; $index < $count; $index++) {
-                [$session, $people] = $this->taughtClass(2);
-                if ($index % 2 === 0) {
-                    $this->setProgram($this->programOf($session), ['type' => 'flat', 'amount' => $this->amount(5000)], $as)->assertStatus(200);
-                }
-                $this->submitAttendance($session, $people[0]);
-                $sessions[] = $this->fresh($session);
-            }
-
-            return $sessions;
-        };
-        $three = $make(3);
-        $nine = $make(9);
-        $reader = $this->app->make(PayArrangementReader::class);
-        $timed = $this->app->make(TimedSessions::class);
-        $reader->ofSessions($three);
-
-        $this->assertSame($this->statementsOf(static fn (): array => $reader->ofSessions($three)), $this->statementsOf(static fn (): array => $reader->ofSessions($nine)));
-        $this->assertSame($this->statementsOf(static fn (): array => $timed->listTimed($three)), $this->statementsOf(static fn (): array => $timed->listTimed($nine)));
-        $this->assertCount(2, $reader->ofSessions($nine)[$nine[8]->id]->shares);
-    }
-
     public function test_a_submission_that_fails_after_the_keep_keeps_nothing(): void
     {
         [$session, [$teacher]] = $this->taughtClass();

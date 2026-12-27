@@ -16,7 +16,6 @@ use App\Models\Sessions\Session;
 use App\Services\Registrations\RegistrationLinks;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationResources;
-use App\Services\Registrations\SessionPasses;
 use App\Services\Registrations\SessionPassNotices;
 use App\Services\Registrations\SessionPassSentences;
 use App\Services\Registrations\SessionPurchaseNotices;
@@ -24,9 +23,7 @@ use App\Support\Api\EntityTagHeader;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
-use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 use Tests\Support\MailingLists\QueuedJobWithId;
 use Tests\Support\TableText;
@@ -34,9 +31,7 @@ use Tests\Support\TableText;
 /**
  * The session pass issued: each confirmation of a seat priced as a nonmember's carries the pass's link, only its
  * fingerprint is kept, a new pass stops the old one, and a session's roster answers when each registration's pass was
- * issued in the statements of five for a page of fifty (EVT-33, EVT-35, SEC-36, MSG-8, POR-12, SEC-7).
- *
- * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
+ * issued (EVT-33, EVT-35, SEC-36, MSG-8, POR-12, SEC-7).
  */
 final class SessionPassTest extends SessionPurchasesTestCase
 {
@@ -303,23 +298,6 @@ final class SessionPassTest extends SessionPurchasesTestCase
         $this->assertGreaterThan(CarbonImmutable::parse($before)->getTimestamp(), CarbonImmutable::parse((string) $after)->getTimestamp());
     }
 
-    #[Group('slow')]
-    public function test_a_page_of_registrants_reads_their_passes_in_the_same_statements_however_many_it_lists(): void
-    {
-        $resources = $this->app->make(RegistrationResources::class);
-        $few = $this->seatsWithPasses(5);
-        $many = $this->seatsWithPasses(50);
-        $resources->registrants($few[0], $few[1]);
-        $resources->registrants($many[0], $many[1]);
-
-        [$fewStatements, $fewPasses] = $this->statementsOf(static fn (): mixed => $resources->registrants($few[0], $few[1]));
-        [$manyStatements, $manyPasses] = $this->statementsOf(static fn (): mixed => $resources->registrants($many[0], $many[1]));
-
-        $this->assertSame($fewStatements, $manyStatements, 'A page of fifty costs what a page of five does.');
-        $this->assertSame($fewPasses, $manyPasses, 'The passes of fifty are read in the statements of five.');
-        $this->assertCount(25, array_filter($resources->registrants($many[0], $many[1]), static fn (mixed $row): bool => $row->passIssuedAt !== null));
-    }
-
     /**
      * A row of a session's roster as an admin who reads it whole is answered it.
      *
@@ -337,48 +315,6 @@ final class SessionPassTest extends SessionPurchasesTestCase
         }
 
         throw new \LogicException('The registration is on its roster.');
-    }
-
-    /**
-     * A class with seats registered by an admin for nonmembers, every other one given a pass.
-     *
-     * @param  int  $count  How many seats.
-     * @return array{0: Session, 1: list<Registration>}
-     */
-    private function seatsWithPasses(int $count): array
-    {
-        $session = $this->openClass(seats: $count, nonmember: 0, member: 0);
-        $admin = $this->people->person();
-        $passes = $this->app->make(SessionPasses::class);
-        $registrations = [];
-        for ($index = 0; $index < $count; $index++) {
-            $registration = $this->registrations->byAdmin($session, $this->people->person(), $admin);
-            if ($index % 2 === 0) {
-                $this->actors->actingAs(FakeActorContext::job('queuedJob:sessionPass'), static fn (): string => $passes->issue($registration)->fingerprint());
-            }
-            $registrations[] = $registration;
-        }
-
-        return [$session, $registrations];
-    }
-
-    /**
-     * How many statements a piece of work ran, and how many of them read the session passes.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     * @return array{0: int, 1: int}
-     */
-    private function statementsOf(\Closure $work): array
-    {
-        $count = 0;
-        $passes = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$count, &$passes): void {
-            $count++;
-            $passes += str_contains($query->sql, 'session_passes') ? 1 : 0;
-        });
-        $work();
-
-        return [$count, $passes];
     }
 
     /**

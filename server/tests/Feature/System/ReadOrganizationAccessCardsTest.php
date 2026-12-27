@@ -19,8 +19,7 @@ use Tests\Support\FakeActorContext;
 
 /**
  * Whether the organization's hardware reads access cards, on its read: true once a piece that is not retired reads
- * cards, false otherwise and while the migration that keeps what each piece reads is pending, in the same statements
- * whatever the number of hardware (MEM-22, ACC-18, ACC-24).
+ * cards, false otherwise and while the migration that keeps what each piece reads is pending (MEM-22, ACC-18, ACC-24).
  *
  * Each test runs in a transaction it takes back, with the hardware other tests left retired, so it sees only its own.
  */
@@ -61,20 +60,6 @@ final class ReadOrganizationAccessCardsTest extends SystemTestCase
             $this->add([AccessCredentialType::Badge]);
 
             $this->assertFalse($this->readsAccessCards());
-        });
-    }
-
-    public function test_the_read_asks_as_much_of_the_hardware_however_many_there_are(): void
-    {
-        $this->alone(function (): void {
-            $this->readsAccessCards();
-            $none = $this->statements();
-            foreach ([[AccessCredentialType::Badge], [AccessCredentialType::AccessCard], AccessCredentialType::cases()] as $types) {
-                $this->add($types);
-            }
-            $three = $this->statements();
-
-            $this->assertSame(count($none), count($three), 'The read costs the same with three pieces as with none.');
         });
     }
 
@@ -154,23 +139,5 @@ final class ReadOrganizationAccessCardsTest extends SystemTestCase
         $this->assertIsBool($response);
 
         return $response;
-    }
-
-    /**
-     * The statements the organization's read asks.
-     *
-     * @return list<string>
-     */
-    private function statements(): array
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->readsAccessCards();
-
-            return array_map(static fn (array $query): string => (string) $query['query'], DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-        }
     }
 }

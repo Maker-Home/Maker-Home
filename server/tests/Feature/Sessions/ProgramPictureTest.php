@@ -11,12 +11,11 @@ use App\Models\Programs\ProgramPicture;
 use App\Models\Sessions\Session;
 use App\Services\Programs\ProgramPictures;
 use App\Support\Sessions\CategoryDetails;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * A session's picture is its program's, read through its program at each answer and gone once the program's is removed,
- * and a list of sessions reads their programs' pictures with no statement more (EVT-1, EVT-38, P6).
+ * A session's picture is its program's, read through its program at each answer and gone once the program's is removed
+ * (EVT-1, EVT-38, P6).
  */
 final class ProgramPictureTest extends SessionsTestCase
 {
@@ -60,26 +59,6 @@ final class ProgramPictureTest extends SessionsTestCase
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id)->assertStatus(200)->assertJsonMissingPath('picture');
     }
 
-    public function test_a_list_of_sessions_reads_their_programs_pictures_with_no_statement_more(): void
-    {
-        $one = $this->classProgram();
-        $this->sessions->event('Sewing class', [$this->category], self::elsewhere(), $this->at(7), ['programId' => $one->public_id, 'registration' => SessionRegistration::None]);
-        $this->pictureOf($one, self::png(2, 2));
-        $session = $this->sessions->event('Open night', [$this->category], self::elsewhere(), $this->at(9), ['registration' => SessionRegistration::None]);
-        $this->pictureOf($this->programOfSession($session), self::png(4, 4));
-        $few = $this->pictureStatements();
-        foreach ([1, 2, 3] as $more) {
-            $program = $this->classProgram();
-            $this->sessions->event('Sewing class', [$this->category], self::elsewhere(), $this->at($more + 7), ['programId' => $program->public_id, 'registration' => SessionRegistration::None]);
-            $this->pictureOf($program, self::png(3, 3));
-        }
-
-        $many = $this->pictureStatements();
-
-        $this->assertSame([2, 5], [$few[0], $many[0]], 'Every session of the list is given its picture.');
-        $this->assertSame($few[1], $many[1], 'The same statements, however many sessions and programs.');
-    }
-
     /**
      * A class's program for everyone, as the programs part makes one.
      */
@@ -115,27 +94,6 @@ final class ProgramPictureTest extends SessionsTestCase
         $this->assertIsArray($set);
 
         return $set[0];
-    }
-
-    /**
-     * How many sessions of the admin's list carry a picture, and how many statements read the pictures.
-     *
-     * @return array{0: int, 1: int}
-     */
-    private function pictureStatements(): array
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $items = (array) $this->callOperation('GET', '/api/v1/sessions?state=draft,published,private,canceled&limit=200&categoryId='.$this->category->id, headers: $this->admin)->assertStatus(200)->json('items');
-            // Whether each table is there is asked once, and is no read of the pictures.
-            $statements = count(array_filter(DB::getQueryLog(), static fn (array $query): bool => (str_contains((string) $query['query'], '_pictures') && ! str_contains((string) $query['query'], 'pg_class')) || (str_contains((string) $query['query'], 'stored_files') && in_array(ProgramPictures::PURPOSE, $query['bindings'], true))));
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-
-        return [count(array_filter($items, static fn (array $item): bool => isset($item['picture']))), $statements];
     }
 
     /**

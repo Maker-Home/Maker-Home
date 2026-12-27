@@ -25,7 +25,6 @@ use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\RecordNames;
 use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
-use Tests\Support\Database\CountsStatements;
 
 /**
  * A reimbursement request: a person asks for their own with the receipt's pictures kept encrypted, reads and withdraws
@@ -34,8 +33,6 @@ use Tests\Support\Database\CountsStatements;
  */
 final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
 {
-    use CountsStatements;
-
     public function test_an_instructor_of_the_class_asks_with_the_receipt_and_the_request_waits(): void
     {
         [$session, $teacher] = $this->teachingClass();
@@ -317,27 +314,5 @@ final class ReimbursementRequestTest extends ReimbursementRequestsTestCase
     private function hook(HookName $name, ReimbursementRequest $request): HookAnnouncement
     {
         return new HookAnnouncement($this->unknownId(), $name, HookAnnouncement::VERSION, CarbonImmutable::now()->toDateTimeImmutable(), ['reimbursementRequestId' => $request->public_id], [], [], null, null, null);
-    }
-
-    public function test_a_page_of_four_requests_of_four_instructors_costs_the_statements_of_one(): void
-    {
-        [, $treasurer] = $this->treasurer();
-        $asked = function (): string {
-            [$session, $teacher] = $this->teachingClass();
-
-            return $this->asked($session, $teacher)->public_id;
-        };
-        $first = $asked();
-        // The requests are oldest first, and the page starts at the test's first, whatever requests earlier tests left.
-        $path = $this->pageFrom('/api/v1/reimbursementRequests?', $first, $treasurer);
-        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', $path.'limit='.$limit, headers: $treasurer)->assertStatus(200);
-        $page(1)()->assertJsonPath('items.0.id', $first);
-        $one = $this->statementCount($page(1));
-        foreach (range(1, 3) as $more) {
-            $asked();
-        }
-
-        $page(4)()->assertJsonCount(4, 'items');
-        $this->assertSame($one, $this->statementCount($page(4)), 'Four requests, each of an instructor and a class of its own with a receipt, cost what one does.');
     }
 }

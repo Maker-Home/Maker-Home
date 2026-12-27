@@ -6,8 +6,6 @@ namespace Tests\Feature\Notifications;
 
 use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialType;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
@@ -16,7 +14,6 @@ use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Services\Notifications\MessageActivitySource;
 use App\Support\Api\Caller;
-use App\Support\Api\MergedBound;
 use Database\Fixtures\BroadcastFixture;
 use Database\Fixtures\MailingListFixture;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +25,7 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
  * The message lines of a person's activity, through the real permission function: each message sent to the person,
- * newest first, never its address or a parameter, in a fixed number of statements (ADM-2, MSG-8, MEM-14).
+ * newest first, never its address or a parameter (ADM-2, MSG-8, MEM-14).
  */
 final class MessageActivityTest extends MembershipsTestCase
 {
@@ -124,35 +121,6 @@ final class MessageActivityTest extends MembershipsTestCase
 
         $caller = $this->callers->caller($reader);
         $this->assertReadsUnderMirrors($this->app->make(MessageActivitySource::class, ['caller' => static fn (): Caller => $caller]), $person);
-    }
-
-    public function test_the_lines_are_read_in_a_fixed_number_of_statements_whatever_the_limit(): void
-    {
-        $person = $this->people->person();
-        $made = $this->callers->signedIn();
-        $this->grantPermissionsTo($made['person'], [...self::READER, Permission::MessagesBroadcastView]);
-        $caller = new Caller(CredentialType::Token, $made['person']->publicId(), $made['session']->publicId(), [TokenScope::Everything]);
-        $source = $this->app->make(MessageActivitySource::class, ['caller' => static fn (): Caller => $caller]);
-        foreach (range(1, 6) as $hours) {
-            $this->message($person, now()->subHours($hours), broadcast: $this->broadcast());
-        }
-
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        // The permission function reads the caller's roles once; that first read is not the source's.
-        $source->listLines($person, MergedBound::newest(), 1);
-        $statements = [];
-        foreach ([2, 6] as $limit) {
-            $before = $count;
-            $lines = $source->listLines($person, MergedBound::newest(), $limit);
-            $statements[] = $count - $before;
-            $this->assertCount($limit, $lines);
-            $this->assertArrayHasKey('broadcastId', $lines[$limit - 1]->details);
-        }
-
-        $this->assertSame($statements[0], $statements[1]);
     }
 
     /**

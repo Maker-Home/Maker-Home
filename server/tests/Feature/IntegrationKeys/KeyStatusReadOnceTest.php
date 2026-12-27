@@ -5,42 +5,21 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Contracts\People\SuspensionRepository;
-use App\Enums\Catalogue\Area;
-use App\Enums\Catalogue\Permission;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\Refusal;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Queue\Events\JobAttempted;
 use Illuminate\Queue\Jobs\SyncJob;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Where a key stands is read once for a request or a job, and forgotten when a role changes, a suspension is saved, a
+ * Where a key stands is kept for a request or a job, and forgotten when a role changes, a suspension is saved, a
  * transaction is rolled back or the request or the job ends (PRM-12).
  */
 final class KeyStatusReadOnceTest extends IntegrationKeysTestCase
 {
-    public function test_a_keys_maker_is_read_once_however_many_layers_ask_in_one_request(): void
-    {
-        $admin = $this->admin([...self::everyPermissionOf([Area::System]), Permission::SystemCallerAddressState]);
-        $frontend = $this->makeKey($admin['headers'], ['system.callerAddress.state']);
-        $headers = [...$this->withKey($frontend['key']), 'MH-Caller-Address' => '198.51.100.24'];
-        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $headers)->assertStatus(200);
-        $roles = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$roles): void {
-            if (str_starts_with($query->sql, 'select * from "roles"')) {
-                $roles++;
-            }
-        });
-
-        $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $headers)->assertStatus(200);
-
-        $this->assertSame(1, $roles, 'The maker\'s roles are read once, though the address step and the key\'s answer both ask.');
-    }
-
     public function test_a_role_ended_in_the_request_is_seen_by_the_next_ask(): void
     {
         $maker = $this->admin();

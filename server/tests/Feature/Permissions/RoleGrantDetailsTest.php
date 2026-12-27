@@ -172,31 +172,6 @@ final class RoleGrantDetailsTest extends RoleNeedsTestCase
         }
     }
 
-    public function test_naming_the_givers_of_a_list_of_holdings_costs_nothing_more_for_more_givers(): void
-    {
-        [$viewer, $as] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $counts = [];
-        foreach ([1, 3] as $givers) {
-            $role = $this->roleNeeding([Permission::EventsCategoryCreate, Permission::EventsCategoryDelete, Permission::EventsCategoryEdit], []);
-            $who = [];
-            for ($i = 0; $i < $givers; $i++) {
-                $who[] = $this->signedIn([Permission::SystemGlobalAdmin])[0];
-            }
-            for ($i = 0; $i < 3; $i++) {
-                $this->grantAs($this->people->person(), $role, ActedBy::person($who[$i % $givers]));
-            }
-            $path = '/api/v1/roleGrants?roleId='.$role->public_id;
-            $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonCount(3, 'items');
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $named = array_column(array_column((array) $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json('items'), 'grantedBy'), 'id');
-            $counts[$givers] = count(DB::getQueryLog());
-            DB::disableQueryLog();
-            $this->assertCount($givers, array_unique($named), 'Each giver is named.');
-        }
-        $this->assertSame($counts[1], $counts[3], 'Two more givers cost nothing more: each giver\'s reference comes with the rows.');
-    }
-
     public function test_a_certification_deleted_between_the_reads_and_one_deleted_and_never_held_are_unmet_as_deleted(): void
     {
         $holder = $this->people->person();

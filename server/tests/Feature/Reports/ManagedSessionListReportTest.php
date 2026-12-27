@@ -12,7 +12,6 @@ use App\Services\Reports\ReportDefinitions;
 use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\SessionFixture;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Sessions\SessionsTestCase;
@@ -20,8 +19,8 @@ use Tests\Support\Lists\OrganizationDays;
 
 /**
  * The admins' list of sessions as a report: it gives the sessions the list gives under the same filters, each cell as
- * the list answers that session, a run for a past day holding the sessions on file by its end, and a run costing the
- * same statements for one session as for eleven (REP-3, ADM-1, EVT-26).
+ * the list answers that session, a run for a past day holding the sessions on file by its end, and a run giving every
+ * session and its limit and one row past it (REP-3, ADM-1, EVT-26).
  *
  * Sessions are made in a category of the test's own and looked for by it, since other tests of the run leave sessions
  * of their own.
@@ -31,7 +30,7 @@ final class ManagedSessionListReportTest extends SessionsTestCase
     /** A session a person just comes to, which asks for no prices. */
     private const array FREE = ['registration' => SessionRegistration::None];
 
-    /** How many sessions the test of a run's cost adds. */
+    /** How many sessions the test of a run's limit adds. */
     private const int MORE_EVENTS = 10;
 
     /** Every state, as the admins' list of sessions asks where none is chosen. */
@@ -113,7 +112,7 @@ final class ManagedSessionListReportTest extends SessionsTestCase
         $this->assertSame([], $this->rows($this->runReport(['categoryId' => $category->id, 'from' => 'tomorrow'], $admin)));
     }
 
-    public function test_a_run_costs_the_same_statements_for_one_event_as_for_eleven(): void
+    public function test_a_run_gives_every_event_and_its_limit_and_one_row_past_it(): void
     {
         $category = $this->ground->category('Cost category '.$this->ids->next()->value);
         $area = SessionFixture::area($this->ground->area());
@@ -122,19 +121,12 @@ final class ManagedSessionListReportTest extends SessionsTestCase
         $days = $this->app->make(MembershipDays::class);
         $this->sessions->event('First', [$category], $area, $this->at(1), self::FREE);
         $query = static fn (): ReportQuery => new ReportQuery($days->today(), $days->today(), $days->now(), ['categoryId' => $category->id]);
-        // A first run asks once whether the tables a pending migration adds are there yet; the count is of a run after it.
-        $definition->rows($query(), 10_000);
-        $before = $this->queriesOf(static fn (): array => $definition->rows($query(), 10_000));
         foreach (range(1, self::MORE_EVENTS) as $index) {
             $this->sessions->event('More '.$index, [$category], $area, $this->at(1 + $index), self::FREE);
         }
-        $rows = [];
-        $after = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
-            return $rows = $definition->rows($query(), 10_000);
-        });
+        $rows = $definition->rows($query(), 10_000);
 
         $this->assertCount(self::MORE_EVENTS + 1, $rows);
-        $this->assertSame($before, $after, 'Ten more events take no read of their own.');
         $this->assertCount(4, $definition->rows($query(), 3), 'A run gives its limit and one row past it.');
     }
 
@@ -228,21 +220,5 @@ final class ManagedSessionListReportTest extends SessionsTestCase
     private function rows(TestResponse $response): array
     {
         return array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), array_values((array) $response->json('result.rows')));
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function queriesOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

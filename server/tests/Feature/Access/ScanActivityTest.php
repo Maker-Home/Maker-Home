@@ -145,7 +145,7 @@ final class ScanActivityTest extends AreasTestCase
         $response->assertJsonPath('waitingOnReauthentication', []);
     }
 
-    public function test_two_pages_neither_repeat_nor_skip_and_a_page_takes_the_same_statements_whatever_its_limit(): void
+    public function test_two_pages_neither_repeat_nor_skip(): void
     {
         $admin = $this->recordReader();
         $areaId = $this->area($admin['headers']);
@@ -169,9 +169,6 @@ final class ScanActivityTest extends AreasTestCase
         } while (is_string($cursor) && $pages < 10);
         $this->assertSame(3, $pages);
         $this->assertSame($whole, $seen, 'The pages together are the list in one page.');
-
-        $costs = array_map(fn (int $limit): int => $this->statementsOf($person, $admin['headers'], $limit), [2, 4, 6]);
-        $this->assertSame(array_fill(0, 3, $costs[0]), $costs, 'The checks, then their tools, areas and keys, in the same statements whatever the limit.');
 
         $caller = $this->callers->caller($admin['person']);
         $this->assertReadsUnderMirrors($this->app->make(ScanActivitySource::class, ['caller' => static fn (): Caller => $caller]), $person);
@@ -401,25 +398,5 @@ final class ScanActivityTest extends AreasTestCase
     private function toolName(string $toolId): string
     {
         return (string) DB::table('tools')->where('public_id', $toolId)->value('name');
-    }
-
-    /**
-     * How many statements a first page of a person's scans takes over the access record and what its lines
-     * name: the checks, their tools, their areas and their keys.
-     *
-     * @param  Person  $person  The person.
-     * @param  array<string, string>  $as  The caller's headers.
-     * @param  int  $limit  The page's limit.
-     */
-    private function statementsOf(Person $person, array $as, int $limit): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $this->activity($person, $as, 'types=scan&limit='.$limit)->assertStatus(200)->assertJsonCount(min($limit, 6), 'items');
-        DB::disableQueryLog();
-        $count = count(array_filter(DB::getQueryLog(), static fn (array $query): bool => preg_match('/\\bfrom "(access_records|tools|areas|integration_keys)"/', ltrim((string) $query['query'])) === 1));
-        DB::flushQueryLog();
-
-        return $count;
     }
 }

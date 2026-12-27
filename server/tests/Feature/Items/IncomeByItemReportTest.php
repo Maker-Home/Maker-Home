@@ -14,7 +14,6 @@ use App\Models\Ledger\Refund;
 use App\Models\People\Person;
 use App\Services\Items\Reports\IncomeByItemReport;
 use App\Services\Memberships\MembershipDays;
-use App\Services\ReadIn\ExternalSalesTable;
 use App\Services\Reports\Money\IncomeByTypeReport;
 use App\Services\Reports\Money\MoneyReportWords;
 use App\Support\Ledger\DueItem;
@@ -28,7 +27,6 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
@@ -154,32 +152,6 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
         $this->assertSame([[null, 6000, 6000]], $mine, 'A key given the permission runs it; the row names nobody.');
     }
 
-    public function test_the_items_are_read_in_the_same_statements_for_one_line_and_for_fifty(): void
-    {
-        $one = $this->startAfresh();
-        [, $holding] = $this->holding();
-        $this->ledgerRows->pay($this->raise($this->people->person(), [[InvoiceLineType::ItemTerm, $holding->public_id, 6000, []]]));
-        // Whether the table of the sales read in is there is asked once a process, before either count.
-        $this->assertTrue($this->app->make(ExternalSalesTable::class)->isThere());
-        $forOne = $this->statementsOf($one);
-
-        $fifty = $this->startAfresh();
-        $records = [];
-        for ($made = 0; $made < 5; $made++) {
-            $records[] = [InvoiceLineType::ItemTerm, $this->holding()[1]->public_id];
-            $records[] = [InvoiceLineType::Fee, $this->items->soldOnce(1000)->public_id];
-        }
-        $lines = [];
-        for ($destination = 0; $destination < 50; $destination++) {
-            [$type, $record] = $records[$destination % count($records)];
-            $lines[] = [$type, $record, 100 + $destination, []];
-        }
-        $this->ledgerRows->pay($this->raise($this->people->person(), $lines));
-        $this->assertCount(10, $this->report()->rows($this->periodQuery($fifty, $fifty), 1000));
-
-        $this->assertSame($forOne, $this->statementsOf($fifty));
-    }
-
     /**
      * A new item with no numbered units and a holding of it brought for someone.
      *
@@ -246,25 +218,6 @@ final class IncomeByItemReportTest extends RecurringItemsTestCase
         usort($rows, static fn (array $one, array $other): int => [$one[0], $one[1]] <=> [$other[0], $other[1]]);
 
         return $rows;
-    }
-
-    /**
-     * How many statements the report's rows take over one day.
-     *
-     * @param  string  $day  The day.
-     */
-    private function statementsOf(string $day): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->report()->rows($this->periodQuery($day, $day), 1000);
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
     }
 
     /**

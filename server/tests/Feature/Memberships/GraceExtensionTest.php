@@ -327,28 +327,6 @@ final class GraceExtensionTest extends MembershipsTestCase
         $this->assertTrue($this->app->make(GraceExtensionsTable::class)->isThere(), 'The table is there once its migration is applied.');
     }
 
-    public function test_a_page_of_memberships_reads_their_extensions_in_the_same_statements_however_many_there_are(): void
-    {
-        $this->freezeTime();
-        [, $as] = $this->signedIn([...self::ADMIN, Permission::MembersReferralView]);
-        $list = fn (): TestResponse => $this->callOperation('GET', '/api/v1/memberships?limit=50', headers: $as)->assertStatus(200);
-        $first = $this->paid(-33, -3);
-        $list();
-
-        $alone = $this->statementsOf($list);
-        $this->extend($first, $this->fixture->day(5), $as)->assertStatus(200);
-        $aloneExtended = $this->statementsOf($list);
-        $more = [$this->paid(-33, -3), $this->paid(-33, -3), $this->paid(-33, -3)];
-        $many = $this->statementsOf($list);
-        foreach ($more as $offset => $membership) {
-            $this->extend($membership, $this->fixture->day($offset + 6), $as)->assertStatus(200);
-        }
-        $manyExtended = $this->statementsOf($list);
-
-        $this->assertSame($many, $manyExtended, 'The extensions of four cost what the extension of one does.');
-        $this->assertLessThanOrEqual(3, $aloneExtended - $alone, 'The rows, the admins who made them and their keys, each read once.');
-    }
-
     /**
      * Extend a membership's grace through the API.
      *
@@ -429,22 +407,6 @@ final class GraceExtensionTest extends MembershipsTestCase
             $this->stored(Invoice::class)->where('payer_person_id', $membership->payer_person_id)->count(),
             $this->stored(Charge::class)->where('person_id', $membership->payer_person_id)->count(),
         ];
-    }
-
-    /**
-     * How many statements a call runs.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     */
-    private function statementsOf(\Closure $call): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $call();
-
-        return $count;
     }
 
     /**

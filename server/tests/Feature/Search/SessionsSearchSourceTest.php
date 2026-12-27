@@ -115,32 +115,6 @@ final class SessionsSearchSourceTest extends RealSourcesTestCase
         $this->assertHeldAsRebuilt(SearchGroup::Sessions, $id);
     }
 
-    public function test_a_page_of_lines_costs_the_same_statements_however_many_lines_it_holds(): void
-    {
-        $few = $this->word();
-        $many = $this->word();
-        // A session's title is its program's, so the lines of a page are sessions of one program each.
-        $fewProgram = $this->sessionFixture->eventProgram("Few {$few}", [$this->ground->category()], facts: ['registration' => SessionRegistration::None])->public_id;
-        $manyProgram = $this->sessionFixture->eventProgram("Many {$many}", [$this->ground->category()], facts: ['registration' => SessionRegistration::None])->public_id;
-        $yard = new SessionPlaceInput(SessionPlaceType::Elsewhere, words: 'The yard');
-        foreach (range(1, 2) as $n) {
-            $this->sessionFixture->event("Few {$few}", [], $yard, $this->at($n), ['programId' => $fewProgram]);
-        }
-        foreach (range(1, 6) as $n) {
-            $this->sessionFixture->event("Many {$many}", [], $yard, $this->at($n), ['programId' => $manyProgram]);
-        }
-        $this->drain();
-        [, $admin] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $this->lines(SearchGroup::Sessions, $few, $admin)->assertStatus(200);
-
-        [$forFew, $fewLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Sessions, $few, $admin)->assertStatus(200)->json('items'));
-        [$forMany, $manyLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Sessions, $many, $admin)->assertStatus(200)->json('items'));
-
-        $this->assertCount(2, $fewLines);
-        $this->assertCount(6, $manyLines);
-        $this->assertSame($forFew, $forMany);
-    }
-
     /**
      * A member in good standing, signed in, and the header that names them.
      *

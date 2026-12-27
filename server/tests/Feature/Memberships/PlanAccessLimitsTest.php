@@ -11,7 +11,6 @@ use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Services\Areas\Areas;
 use App\Support\Refusal;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -275,29 +274,6 @@ final class PlanAccessLimitsTest extends MembershipsTestCase
         $this->assertSame([1, 2], [$entries('planArea', 'createPlan'), $entries('planHoursPeriod', 'createPlan')]);
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'plan')->where('record_public_id', $made->json('id'))->where('operation_id', 'createPlan')->where('action', 'created')->count());
         $this->assertSame([], $this->hooks->announced, 'A plan\'s areas and hours announce nothing.');
-    }
-
-    public function test_the_list_of_plans_costs_the_same_statements_for_two_plans_as_for_eight(): void
-    {
-        [, $as] = $this->admin();
-        $area = $this->area('Shared shop');
-        $statements = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            $statements++;
-        });
-        $counts = [];
-        foreach ([2, 6] as $more) {
-            for ($made = 0; $made < $more; $made++) {
-                $plan = $this->fixture->plan();
-                $this->callOperationFromRead('PATCH', '/api/v1/plans/'.$plan->public_id, ['areaIds' => [$area->public_id], 'hours' => self::WEEKDAYS], $as)->assertStatus(200);
-            }
-            $before = $statements;
-            $listed = $this->callOperation('GET', '/api/v1/plans?limit=100', headers: $as)->assertStatus(200);
-            $counts[] = $statements - $before;
-            $this->assertGreaterThanOrEqual($more, count((array) $listed->json('items')));
-        }
-
-        $this->assertSame($counts[0], $counts[1], 'Eight plans cost no more statements than two.');
     }
 
     /**

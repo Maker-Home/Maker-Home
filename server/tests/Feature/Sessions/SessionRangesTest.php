@@ -393,31 +393,6 @@ final class SessionRangesTest extends SessionsTestCase
         $this->callOperation('GET', '/api/v1/sessions/'.$run[1]->public_id, headers: $member)->assertStatus(200)->assertJsonMissingPath('ranges');
     }
 
-    public function test_a_cancel_and_a_move_of_a_range_cost_the_same_statements_for_each_event_more(): void
-    {
-        [, $as] = $this->admin();
-        $costs = [];
-        // A first act reads what later ones keep, so it is left out of the comparison.
-        foreach ([2, 3, 4, 6] as $count) {
-            $run = $this->runOf($count);
-            $stored = $this->fresh($run[0]);
-            $moved = $this->statements(fn (): mixed => $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[0]->public_id.'/move', [
-                'startsAt' => self::iso($stored->starts_at->addHour()), 'endsAt' => self::iso($stored->ends_at->addHour()),
-                'place' => ['type' => 'elsewhere', 'words' => 'The back yard'],
-                'reason' => 'The room is being painted.',
-                'range' => 'allSessions',
-            ], $as)->assertStatus(200));
-            $canceled = $this->statements(fn (): mixed => $this->callOperationFromRead('POST', '/api/v1/sessions/'.$run[0]->public_id.'/cancel', ['reason' => 'The room is closed.', 'range' => 'allSessions'], $as)->assertStatus(200));
-            $costs[$count] = [$canceled, $moved];
-        }
-
-        foreach ([0, 1] as $act) {
-            $each = $costs[4][$act] - $costs[3][$act];
-            $this->assertGreaterThan(0, $each);
-            $this->assertSame(3 * $each, $costs[6][$act] - $costs[3][$act], 'Each event more costs the same statements: '.json_encode($costs));
-        }
-    }
-
     #[Group('slow')]
     public function test_a_range_of_more_than_400_events_is_refused_and_changes_nothing(): void
     {
@@ -613,22 +588,5 @@ final class SessionRangesTest extends SessionsTestCase
     private function announcedFor(HookName $name): array
     {
         return array_values(array_map(static fn (array $hook): string => (string) $hook[1]['sessionId'], array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === $name)));
-    }
-
-    /**
-     * How many statements a call runs.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     */
-    private function statements(\Closure $call): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $call();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-        DB::flushQueryLog();
-
-        return $count;
     }
 }

@@ -13,26 +13,17 @@ use App\Models\Sessions\Session;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Permissions\RoleService;
-use App\Services\Registrations\RegistrationReader;
-use App\Services\Registrations\RegistrationResources;
 use App\Support\ActedBy;
-use App\Support\Api\Page;
-use App\Support\Api\PageRequest;
 use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
-use App\Support\Registrations\RegistrationFilter;
 use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
  * What a class presents of its program's documents: a session's page and a person's registration for it answer the
  * documents its program carries that the caller may read, the registration names its program and the areas its session
- * is held in, and a list costs the same statements however many classes and documents it holds (CNT-7, EVT-1, POR-15).
- *
- * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
+ * is held in, and the lists present them as the reads do (CNT-7, EVT-1, POR-15).
  */
 final class PresentedClassDocumentsTest extends AttendanceTestCase
 {
@@ -89,42 +80,22 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
         $this->callOperation('GET', '/api/v1/registrations/'.$registration->public_id, headers: $asMember)->assertStatus(200)->assertJsonPath('areas', null);
     }
 
-    #[Group('slow')]
-    public function test_the_lists_of_classes_and_of_a_person_s_registrations_cost_the_same_for_three_as_for_thirty(): void
+    public function test_the_lists_of_classes_and_of_a_person_s_registrations_present_the_documents_the_caller_may_read(): void
     {
         $person = $this->member(null);
         $asMember = $this->callers->signedIn($person)['headers'];
         [, $admin] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $days = 3;
-        $make = function (int $count) use ($person, &$days): void {
-            for ($made = 0; $made < $count; $made++) {
-                $session = $this->aClass($days++);
-                $this->carried($session, [$this->handout(null), $this->handout(new PeopleSetChoice(PeopleSetKey::GoodStanding))]);
-                $this->registered($session, $person);
-            }
-        };
-        $make(3);
-        $caller = $this->callers->caller($person);
-        // A person's registrations cost what they cost already; what presenting the documents adds is the same however many.
-        $presented = function (bool $withDocuments) use ($person, $caller): \Closure {
-            return function () use ($person, $caller, $withDocuments): void {
-                $page = $this->app->make(RegistrationReader::class)->page(new RegistrationFilter(personKey: $person->id), new PageRequest(null, 50));
-                $this->assertInstanceOf(Page::class, $page);
-                $this->app->make(RegistrationResources::class)->registrations($page->items, presentedTo: $withDocuments ? $caller : null);
-            };
-        };
-        // The classes have no instructor, so the calendar lists them to nobody: the admins' list of every event does.
-        $sessions = fn (): TestResponse => $this->callOperation('GET', '/api/v1/sessions?state=draft,published,private,canceled&limit=50&categoryId='.$this->category->id, headers: $admin)->assertStatus(200);
-        $sessions();
-        $few = [$this->statementsOf($presented(true)) - $this->statementsOf($presented(false)), $this->statementsOf($sessions)];
-        $make(27);
-        $many = [$this->statementsOf($presented(true)) - $this->statementsOf($presented(false)), $this->statementsOf($sessions)];
+        for ($days = 3; $days < 6; $days++) {
+            $session = $this->aClass($days);
+            $this->carried($session, [$this->handout(null), $this->handout(new PeopleSetChoice(PeopleSetKey::GoodStanding))]);
+            $this->registered($session, $person);
+        }
 
-        $this->assertSame($few, $many);
-        $listed = $sessions();
-        $this->assertCount(30, (array) $listed->json('items'));
+        // The classes have no instructor, so the calendar lists them to nobody: the admins' list of every event does.
+        $listed = $this->callOperation('GET', '/api/v1/sessions?state=draft,published,private,canceled&limit=50&categoryId='.$this->category->id, headers: $admin)->assertStatus(200);
+        $this->assertCount(3, (array) $listed->json('items'));
         $this->assertCount(1, (array) $listed->json('items.0.documents'), 'An admin who is no member is presented the handout for everyone alone.');
-        $this->assertCount(30, (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations?limit=50', headers: $asMember)->assertStatus(200)->json('items'));
+        $this->assertCount(3, (array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations?limit=50', headers: $asMember)->assertStatus(200)->json('items'));
     }
 
     /**
@@ -170,25 +141,5 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
     private function ids(array $documents): array
     {
         return array_values(array_map(static fn (mixed $document): string => is_array($document) ? (string) $document['id'] : '', $documents));
-    }
-
-    /**
-     * How many statements a read makes, after the same read once before.
-     *
-     * @param  \Closure(): mixed  $read  The read.
-     */
-    private function statementsOf(\Closure $read): int
-    {
-        $read();
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $read();
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
     }
 }

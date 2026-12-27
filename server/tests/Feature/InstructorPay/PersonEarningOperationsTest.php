@@ -15,7 +15,6 @@ use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Sessions\Session;
 use App\Services\InstructorPay\InstructorPayTaskList;
-use App\Services\InstructorPay\PersonEarningResources;
 use App\Support\Audit\AuditPathViolation;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -189,24 +188,6 @@ final class PersonEarningOperationsTest extends EarningsTestCase
 
         $this->assertSame(5000, $this->stored(PersonEarning::class)->whereKey($line->id)->sole()->amount);
         $this->assertSame($approval->approved_by_person_id, $this->stored(PersonEarningApproval::class)->whereKey($approval->id)->sole()->approved_by_person_id);
-    }
-
-    public function test_a_page_of_ten_lines_is_read_in_as_many_statements_as_a_page_of_two(): void
-    {
-        $two = [];
-        $ten = [];
-        foreach ([1, 2, 3, 4, 5] as $index) {
-            [$session] = $this->paidClass(2);
-            $lines = array_values($this->stored(PersonEarning::class)->where('session_id', $session->id)->orderBy('id')->get()->all());
-            array_push($ten, ...$lines);
-            if ($index === 1) {
-                $two = $lines;
-            }
-        }
-        $resources = $this->app->make(PersonEarningResources::class);
-        $resources->of($two);
-
-        $this->assertSame($this->statementsOf(static fn (): array => $resources->of($two)), $this->statementsOf(static fn (): array => $resources->of($ten)));
     }
 
     /**

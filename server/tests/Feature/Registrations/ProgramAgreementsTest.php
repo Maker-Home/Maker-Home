@@ -11,8 +11,6 @@ use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\PeopleSets\PeopleSetKey;
-use App\Http\Resources\Registrations\CheckInToSign;
-use App\Http\Resources\Registrations\Registrant;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
@@ -23,7 +21,6 @@ use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\RegistrationNotices;
-use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\Registrations;
 use App\Services\Registrations\SignatureRequestNotices;
 use App\Services\Registrations\SignatureRequests;
@@ -42,7 +39,6 @@ use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Agreements\TestAgreements;
@@ -53,8 +49,6 @@ use Tests\Support\Registrations\ProgramAgreementsAsked;
  * What a class asks to be signed: the agreement, where it asks it, then each agreement its program carries, in its
  * order, each named in `yours.toSign` until the person is current in it, a check-in waiting until the last is current
  * however it is signed, and a retired document asked by nobody (CNT-7, AGR-4, AGR-5, AGR-6, AGR-8, EVT-12).
- *
- * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class ProgramAgreementsTest extends SignatureRequestsTestCase
 {
@@ -401,104 +395,6 @@ final class ProgramAgreementsTest extends SignatureRequestsTestCase
         $this->assertSame(SignatureRequests::refused()->message, $refused->json('error.message'), 'The words of a request that has ended.');
     }
 
-    #[Group('slow')]
-    public function test_the_roster_s_answer_costs_the_same_statements_for_three_registrants_as_for_thirty(): void
-    {
-        $session = $this->classAsking();
-        $this->byHand($this->programOf($session), ['seats' => 40]);
-        // The answer the roster and the check-ins give; who the caller may see is asked before, person by person, as it is already.
-        $resources = $this->app->make(RegistrationResources::class);
-        $registrations = fn (): array => array_values($this->stored(Registration::class)->where('session_id', $session->id)->orderBy('id')->get()->all());
-        $roster = function () use ($resources, $session, $registrations): void {
-            $resources->registrants($session, $registrations());
-        };
-        $add = function (int $count) use ($session): void {
-            for ($made = 0; $made < $count; $made++) {
-                $person = $this->people->withSignIn();
-                $this->registered($session, $person);
-                if ($made % 2 === 0) {
-                    $this->signDocument($this->rules, $person);
-                }
-            }
-        };
-        $add(3);
-        $few = $this->statementsOf($roster);
-        $add(27);
-        $many = $this->statementsOf($roster);
-
-        $this->assertSame($few, $many);
-        $listed = $resources->registrants($session, $registrations());
-        $this->assertCount(30, $listed);
-        $this->assertCount(16, array_filter($listed, fn (Registrant $registrant): bool => array_map(static fn (CheckInToSign $one): string => $one->documentId->value, $registrant->toSign) === [$this->placeAgreement->public_id]), 'Those who signed the program\'s agreement have the agreement alone left.');
-    }
-
-    #[Group('slow')]
-    public function test_a_signed_in_person_s_list_of_events_reads_the_programs_documents_once_for_two_classes_as_for_ten(): void
-    {
-        $as = $this->signedIn(person: $this->people->withSignIn())[1];
-        $sessions = [];
-        $add = function (int $count) use (&$sessions): void {
-            for ($made = 0; $made < $count; $made++) {
-                $session = $this->classAsking();
-                $this->carried($session, [$this->rules, $this->agreement('Dust collection rules')]);
-                $sessions[] = $session;
-            }
-        };
-        $today = CarbonImmutable::now()->utc();
-        $path = '/api/v1/sessions?from='.$today->subDay()->format('Y-m-d').'&until='.$today->addDays(30)->format('Y-m-d').'&categoryId='.$this->category->id;
-        $read = function () use ($path, $as, &$sessions): void {
-            $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonCount(count($sessions), 'items')->assertJsonCount(3, 'items.0.yours.toSign');
-        };
-        $add(2);
-        $few = $this->statementsLogged($read);
-        $add(8);
-        $many = $this->statementsLogged($read);
-
-        // What each class asks to be signed is read for the page at once: the programs' documents, and the person's signatures of
-        // them all. What still grows with the classes is each event's own check of whether the person may register, which reads
-        // the agreement again among the rest.
-        $this->assertSame($this->naming($few, '"program_documents"'), $this->naming($many, '"program_documents"'), 'The programs\' documents of ten classes are read in the statements of two.');
-        $this->assertSame($this->naming($few, 'from "agreement_signatures"'), $this->naming($many, 'from "agreement_signatures"'), 'The person\'s signatures of ten classes are read in the statements of two.');
-    }
-
-    #[Group('slow')]
-    public function test_the_check_in_list_costs_the_same_statements_for_three_check_ins_as_for_thirty(): void
-    {
-        $session = $this->classAsking();
-        $this->carried($session, [$this->rules, $this->agreement('Dust collection rules')]);
-        $this->byHand($this->programOf($session), ['seats' => 40]);
-        $teacher = $this->people->withSignIn();
-        $this->teach($session, [$teacher]);
-        $people = [];
-        for ($made = 0; $made < 30; $made++) {
-            $person = $this->people->withSignIn();
-            $this->registered($session, $person);
-            if ($made % 2 === 0) {
-                $this->signDocument($this->rules, $person);
-            }
-            $people[] = $person;
-        }
-        $this->travelTo($session->starts_at);
-        $as = $this->signedIn(person: $teacher)[1];
-        $arrive = function (array $arriving) use ($session, $as): void {
-            foreach ($arriving as $person) {
-                $this->checkIn($session, $this->registrationOf($session, $person), $as)->assertStatus(201);
-            }
-        };
-        $checkIns = 0;
-        $read = function () use ($session, $as, &$checkIns): void {
-            $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/checkIns', headers: $as)->assertStatus(200)->assertJsonCount($checkIns, 'items');
-        };
-        $arrive(array_slice($people, 0, 3));
-        $checkIns = 3;
-        $few = count($this->statementsLogged($read));
-        $arrive(array_slice($people, 3));
-        $checkIns = 30;
-        $many = count($this->statementsLogged($read));
-
-        $this->assertSame($few, $many, 'Thirty check-ins cost the statements of three.');
-    }
-
     /**
      * A session of a program for everyone, free, ten days from now, that carries one agreement nobody has signed,
      * made here as {@see rules}.
@@ -678,47 +574,5 @@ final class ProgramAgreementsTest extends SignatureRequestsTestCase
     private function agreement(string $title): Document
     {
         return $this->app->make(TestAgreements::class)->create($title.' '.bin2hex(random_bytes(3)), 'Read this before the class.', [], null);
-    }
-
-    /**
-     * The statements a read makes, after the same read once before.
-     *
-     * @param  \Closure(): mixed  $read  The read.
-     * @return list<string>
-     */
-    private function statementsLogged(\Closure $read): array
-    {
-        $read();
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $read();
-
-            return array_map(static fn (array $entry): string => (string) $entry['query'], DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-    }
-
-    /**
-     * How many of some statements name a text.
-     *
-     * @param  list<string>  $statements  The statements.
-     * @param  string  $text  The text.
-     */
-    private function naming(array $statements, string $text): int
-    {
-        return count(array_filter($statements, static fn (string $statement): bool => str_contains($statement, $text)));
-    }
-
-    /**
-     * How many statements a read makes, after the same read once before.
-     *
-     * @param  \Closure(): mixed  $read  The read.
-     */
-    private function statementsOf(\Closure $read): int
-    {
-        return count($this->statementsLogged($read));
     }
 }

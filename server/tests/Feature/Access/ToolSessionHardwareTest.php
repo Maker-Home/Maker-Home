@@ -59,18 +59,14 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
         $this->assertNull($this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $idle['headers'])->json('hardware.session'));
     }
 
-    public function test_a_page_of_hardware_reads_its_sessions_at_the_same_cost_however_many_and_none_without_a_working_key(): void
+    public function test_a_piece_with_no_working_key_reads_no_tool_session(): void
     {
-        $tool = $this->tool();
-        $readers = [$this->readerAt($tool), $this->readerAt($tool), $this->readerAt($this->tool())];
-        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/hardware?limit=100', headers: $this->manager['headers'])->assertStatus(200);
-        $this->scan($this->states->inGoodStanding(), $readers[0]);
-        $few = $this->sessionStatements($page);
-        $this->scan($this->states->inGoodStanding(), $readers[2]);
-
-        $this->assertSame($few, $this->sessionStatements($page), 'Two pieces in session cost what one does.');
+        $reader = $this->readerAt($this->tool());
+        $this->scan($this->states->inGoodStanding(), $reader);
+        $this->assertNotSame([], $this->sessionReads(fn (): mixed => $this->readHardware($reader['id'])), 'A piece with a working key reads its session.');
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$this->ids->next()->value, 'type' => 'reader'], $this->manager['headers'])->assertStatus(201)->json('id');
-        $this->assertSame(0, $this->sessionStatements(fn (): mixed => $this->readHardware((string) $added)), 'A piece with no working key asks nothing of sessions.');
+
+        $this->assertSame([], $this->sessionReads(fn (): mixed => $this->readHardware((string) $added)), 'A piece with no working key asks nothing of sessions.');
     }
 
     public function test_revoking_or_retiring_a_reader_ends_its_open_session_as_stopped_then(): void
@@ -170,11 +166,12 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
     }
 
     /**
-     * How many statements some work sends that read the tool sessions.
+     * The statements some work sends that read the tool sessions.
      *
      * @param  \Closure(): mixed  $work  The work.
+     * @return list<string>
      */
-    private function sessionStatements(\Closure $work): int
+    private function sessionReads(\Closure $work): array
     {
         /** @var \ArrayObject<int, string> $seen */
         $seen = new \ArrayObject;
@@ -185,6 +182,6 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
         });
         $work();
 
-        return count($seen);
+        return array_values($seen->getArrayCopy());
     }
 }

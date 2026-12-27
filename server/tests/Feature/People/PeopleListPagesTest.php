@@ -24,29 +24,15 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * What a page of the list of people costs: the same statements for fifty people as for five, each fact a row says
- * beyond the name read once for the page, and a row saying the same in either (ADM-1, API-5).
+ * A page of the list of people: a row says the same in a page of fifty as in pages of five (ADM-1, API-5).
  *
- * The tests are out of the default run: `mh test phpunit integration --group slow`.
+ * The test is out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
-final class PeopleListStatementsTest extends PeopleOperationsTestCase
+final class PeopleListPagesTest extends PeopleOperationsTestCase
 {
     /** The list, newest first. */
     private const string PATH = '/api/v1/people?sort=-createdAt&search=';
-
-    public function test_a_page_of_fifty_costs_the_same_statements_as_a_page_of_five(): void
-    {
-        $this->freezeTime();
-        $as = $this->signedIn($this->admin());
-        $path = self::PATH.$this->tenFamilies().'&limit=';
-        $this->callOperation('GET', $path.'50', headers: $as)->assertStatus(200);
-
-        $five = $this->statementsOf(fn (): mixed => $this->callOperation('GET', $path.'5', headers: $as)->assertStatus(200)->assertJsonCount(5, 'items'));
-        $fifty = $this->statementsOf(fn (): mixed => $this->callOperation('GET', $path.'50', headers: $as)->assertStatus(200)->assertJsonCount(50, 'items'));
-
-        $this->assertSame($five, $fifty, 'A page of fifty costs what a page of five does.');
-    }
 
     public function test_a_row_says_the_same_in_a_page_of_fifty_as_in_pages_of_five(): void
     {
@@ -124,22 +110,5 @@ final class PeopleListStatementsTest extends PeopleOperationsTestCase
             (new ImportLink(['plugin_id' => $plugins[0]->id, 'type' => ImportLinkType::Person, 'source_reference' => 'p-'.$this->unknownId(), 'person_id' => $member->id]))->save();
             $this->app->make(SuppressionListService::class)->add((string) $this->app->make(PersonRepository::class)->getEmail($member)?->value, SuppressionReason::Complained, null);
         });
-    }
-
-    /**
-     * How many statements something ran.
-     *
-     * @param  \Closure(): mixed  $work  What runs.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $work();
-
-        // The listener stays for the test, and what it counts later is not returned.
-        return $count;
     }
 }

@@ -16,7 +16,6 @@ use App\Services\Programs\ProgramInstructors;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\ProgramFixture;
 use Database\Fixtures\SessionFixture;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\WaitlistTestCase;
@@ -150,22 +149,5 @@ abstract class DemandTestCase extends WaitlistTestCase
 
         /** @var array<string, mixed> $demand */
         return $demand;
-    }
-
-    /**
-     * How many statements some work runs.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    protected function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $before = $count;
-        $work();
-
-        return $count - $before;
     }
 }

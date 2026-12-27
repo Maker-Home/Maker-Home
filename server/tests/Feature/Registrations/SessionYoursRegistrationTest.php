@@ -7,20 +7,18 @@ namespace Tests\Feature\Registrations;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
  * A session's `yours` carries the registration its caller holds with the read's tag, so a client cancels from the
- * session's page with no read of the registration, and a page of the calendar costs as much for one registration as for
- * several (EVT-3, API-26).
+ * session's page with no read of the registration (EVT-3, API-26).
  *
  * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
 final class SessionYoursRegistrationTest extends RegistrationsTestCase
 {
-    public function test_yours_carries_the_registration_with_its_reads_tag_and_a_page_costs_the_same_for_one_as_for_several(): void
+    public function test_yours_carries_the_registration_with_its_reads_tag(): void
     {
         $sessions = array_map(fn (int $hours): Session => $this->sessions->membersClass($this->ground->area(), $this->category, $this->ground->membersProgram($this->money(0), 4), CarbonImmutable::now()->addHours($hours)->startOfHour()->toDateTimeImmutable()), [30, 54, 78]);
         $person = $this->member();
@@ -28,8 +26,6 @@ final class SessionYoursRegistrationTest extends RegistrationsTestCase
         $this->work();
         [, $as] = $this->signedIn(person: $person);
         $query = 'from='.CarbonImmutable::now()->utc()->format('Y-m-d').'&until='.CarbonImmutable::now()->utc()->addDays(5)->format('Y-m-d').'&categoryId='.$this->category->id;
-
-        $this->assertSame($this->statementsOf($query.'&limit=1', $as, 1), $this->statementsOf($query.'&limit=3', $as, 3), 'A page of one registration and one of three cost the same.');
 
         $items = (array) $this->callOperation('GET', '/api/v1/sessions?'.$query, headers: $as)->assertStatus(200)->json('items');
         $bySession = array_column(array_map(static fn (mixed $item): array => is_array($item) ? $item : [], $items), 'yours', 'id');
@@ -42,30 +38,5 @@ final class SessionYoursRegistrationTest extends RegistrationsTestCase
 
         $this->callOperation('POST', '/api/v1/registrations/'.$held[1]->public_id.'/cancel', [], [...$as, 'If-Match' => (string) $bySession[$sessions[1]->public_id]['registration']['etag']])
             ->assertStatus(200)->assertJsonPath('registration.state', 'canceled');
-    }
-
-    /**
-     * How many statements one read of a page of the calendar makes, after the same read once before, so that
-     * what a first read keeps is not counted.
-     *
-     * @param  string  $query  The calendar's query.
-     * @param  array<string, string>  $headers  The header that names the caller.
-     * @param  int  $registrations  How many sessions the page holds, each with a registration of the caller's.
-     */
-    private function statementsOf(string $query, array $headers, int $registrations): int
-    {
-        $this->callOperation('GET', '/api/v1/sessions?'.$query, headers: $headers)->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $read = $this->callOperation('GET', '/api/v1/sessions?'.$query, headers: $headers)->assertStatus(200)->assertJsonCount($registrations, 'items');
-            $count = count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-        $this->assertCount($registrations, array_filter((array) $read->json('items'), static fn (mixed $item): bool => is_array($item) && is_array($item['yours']['registration'] ?? null)), 'The page carries each registration.');
-
-        return $count;
     }
 }

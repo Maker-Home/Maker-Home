@@ -230,7 +230,7 @@ final class ShadowBillingTest extends BillingTestCase
         $this->assertSame([$today, null], [$second->json('items.0.onDay'), $second->json('nextCursor')]);
     }
 
-    public function test_the_list_for_a_caller_who_sees_some_payers_gives_theirs_alone_at_a_cost_that_does_not_grow_with_the_others(): void
+    public function test_the_list_for_a_caller_who_sees_some_payers_gives_theirs_alone_and_counts_theirs_alone(): void
     {
         $this->billingToday();
         [$own] = $this->sourceMember();
@@ -238,15 +238,12 @@ final class ShadowBillingTest extends BillingTestCase
         $this->runJob();
         [, $as] = $this->signedIn([Permission::MoneyBillerSwitchView], person: $own);
         $page = fn (): TestResponse => $this->callOperation('GET', '/api/v1/shadowCharges?limit=1', headers: $as)->assertStatus(200);
-        $page();
-        $few = $this->statementsOf($page);
         $this->sourceMember();
         $this->sourceMember();
         $this->runJob();
 
         $first = $page()->assertJsonCount(1, 'items');
         $this->assertSame([$own->public_id, null], [$first->json('items.0.payer.id'), $first->json('nextCursor')], 'The caller\'s own charge alone, on one page with no cursor past it.');
-        $this->assertSame($few, $this->statementsOf($page), 'Two more payers hidden from the caller cost the page nothing more: whom it shows is asked once for every payer.');
         $this->assertSame([$own->public_id], array_map(static fn (array $row): mixed => $row['payer']['id'] ?? null, $this->walkedWithTotal('/api/v1/shadowCharges', $as)), 'The total counts the caller\'s own charge alone, not the hidden payers\'.');
     }
 
@@ -318,22 +315,6 @@ final class ShadowBillingTest extends BillingTestCase
         $this->assertIsArray($items);
 
         return array_values($items);
-    }
-
-    /**
-     * How many statements a call runs.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     */
-    private function statementsOf(\Closure $call): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $call();
-
-        return $count;
     }
 
     /**

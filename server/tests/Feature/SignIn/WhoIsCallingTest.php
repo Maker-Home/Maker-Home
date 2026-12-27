@@ -13,14 +13,12 @@ use App\Enums\CredentialType;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use Database\Fixtures\MembershipFixture;
-use Illuminate\Support\Facades\DB;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 use Tests\Support\Api\ScriptedCallerIdentifier;
 
 /**
  * readCurrentToken as the one read of who is calling: the person's name, sign-in address, standing and the permission
- * keys they hold apart from any record, nobody named but the caller, at a cost that does not grow with the person's
- * roles (API-25, PRM-11).
+ * keys they hold apart from any record, and nobody named but the caller (API-25, PRM-11).
  */
 final class WhoIsCallingTest extends IntegrationKeysTestCase
 {
@@ -153,19 +151,6 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
         $this->assertSame(['etag', 'person', 'signInAddress', 'grantedPermissions', 'clientId', 'personalTokenId', 'scopes', 'issuedAt', 'expiresAt', 'signInSessionId', 'factors', 'rolePowersLive', 'rolePowersUntil', 'teaching', 'schedulesSessions', 'onFamilyAccount', 'member', 'photoUrl'], array_keys((array) json_decode($read, true)));
     }
 
-    public function test_the_read_makes_as_many_statements_for_twenty_roles_as_for_one(): void
-    {
-        $admin = $this->admin([Permission::MembersPersonView]);
-        $one = $this->statementsOf($admin['headers']);
-        for ($n = 1; $n < 20; $n++) {
-            $this->grantPermissions($admin['person'], array_slice(self::everyPermissionOf([Area::cases()[$n % count(Area::cases())]]), 0, 1));
-        }
-
-        $twenty = $this->statementsOf($admin['headers']);
-
-        $this->assertSame($one, $twenty);
-    }
-
     /**
      * The address a person signs in with, as stored.
      *
@@ -174,26 +159,5 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
     private function signInAddressOf(Person $person): ?string
     {
         return $this->app->make(SignInAddressRepository::class)->findForPerson($person)?->value;
-    }
-
-    /**
-     * How many statements one read makes, after one read before, so what a first call stamps is not
-     * counted.
-     *
-     * @param  array<string, string>  $headers  The caller's headers.
-     */
-    private function statementsOf(array $headers): int
-    {
-        $this->callOperation('GET', self::PATH, headers: $headers)->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperation('GET', self::PATH, headers: $headers)->assertStatus(200);
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
     }
 }

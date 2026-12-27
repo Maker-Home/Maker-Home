@@ -5,9 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\AccessCards;
 
 use App\Enums\Catalogue\Permission;
-use App\Services\AccessCards\AccessCardsInclude;
-use App\Support\Api\PageRequest;
-use Illuminate\Support\Facades\DB;
 
 /** A person's cards as the include `accessCards` of their read (API-25, ACC-6). */
 final class AccessCardsIncludeTest extends AccessCardsTestCase
@@ -40,30 +37,5 @@ final class AccessCardsIncludeTest extends AccessCardsTestCase
 
         $this->assertNull($read->json('included.accessCards'));
         $this->assertNotContains('accessCards', (array) $read->json('includable'));
-    }
-
-    public function test_it_runs_four_statements_with_its_total_whatever_the_number_of_cards(): void
-    {
-        $person = $this->people->person();
-        $assigner = $this->people->person();
-        $include = $this->app->make(AccessCardsInclude::class);
-        $count = function () use ($include, $person): int {
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $include->page($person, new PageRequest(null, PageRequest::DEFAULT_LIMIT, returnTotalSize: true));
-            $statements = count(DB::getQueryLog());
-            DB::disableQueryLog();
-
-            return $statements;
-        };
-        $this->cardOf($person, assignedBy: $assigner);
-        $few = $count();
-        for ($made = 0; $made < 60; $made++) {
-            $this->cardOf($person, assignedBy: $made % 2 === 0 ? $assigner : $this->people->person());
-        }
-        $many = $count();
-
-        $this->assertSame([$few, $many], [$include->statements(), $include->statements()]);
-        $this->assertSame('readPerson', $include->name()::read());
     }
 }

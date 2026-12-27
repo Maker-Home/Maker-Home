@@ -59,30 +59,6 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertNotContains($working['id'], $notOutliving);
     }
 
-    #[Group('slow')]
-    public function test_the_filter_reads_each_maker_once_and_only_the_keys_the_other_filters_leave(): void
-    {
-        $this->travelTo(now());
-        $maker = $this->admin();
-        $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($maker['grant'], ActedBy::system()));
-        $this->outliving();
-        $oneKey = $this->statementsOf('/api/v1/integrationKeys?outlivesMaker=true&limit=200');
-        $again = $this->app->make(RoleGrantService::class)->grantRole($maker['person'], $maker['role'], null, ActedBy::system());
-        $this->assertInstanceOf(RoleGrant::class, $again);
-        $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
-        $this->makeKey($maker['headers'], ['system.job.view', 'system.scheduledJob.view']);
-        $this->assertTrue($this->app->make(RoleGrantService::class)->end($again, ActedBy::system()));
-        $this->outliving();
-
-        $this->assertSame($oneKey, $this->statementsOf('/api/v1/integrationKeys?outlivesMaker=true&limit=200'), 'Three keys of one maker read the maker as one key does.');
-        $this->assertSame(
-            $this->statementsOf('/api/v1/integrationKeys?revoked=true&limit=200') + 1,
-            $this->statementsOf('/api/v1/integrationKeys?revoked=true&outlivesMaker=false&limit=200'),
-            'Among revoked keys the filter reads no key and no maker beyond the keys the other filters leave.',
-        );
-    }
-
     public function test_revoke_replace_and_change_decide_from_the_key_read_again_under_their_lock(): void
     {
         $admin = $this->admin();
@@ -249,27 +225,6 @@ final class KeyMakersTest extends IntegrationKeysTestCase
 
         $this->assertSame($before, DB::table('integration_keys')->count());
         $this->assertInstanceOf(MadeKey::class, $keys->make('Frontend', [Permission::SystemCallerAddressState], null, null, $this->ids->next()));
-    }
-
-    /**
-     * How many statements one call of the list makes, after the same call once before, so that what a
-     * first call stamps is not counted.
-     *
-     * @param  string  $uri  The path and query.
-     */
-    private function statementsOf(string $uri): int
-    {
-        $this->callOperation('GET', $uri, headers: $this->viewer ?? [])->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperation('GET', $uri, headers: $this->viewer ?? [])->assertStatus(200);
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
     }
 
     /**

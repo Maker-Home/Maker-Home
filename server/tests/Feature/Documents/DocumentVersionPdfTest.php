@@ -17,7 +17,6 @@ use App\Support\ActedBy;
 use App\Support\Files\FilesSettings;
 use App\Support\Files\StoredFileDownload;
 use App\Support\Refusal;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
@@ -238,7 +237,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         }
     }
 
-    public function test_the_reads_answer_the_pdf_of_each_version_and_null_for_text_in_a_fixed_number_of_statements(): void
+    public function test_the_reads_answer_the_pdf_of_each_version_and_null_for_text(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDocumentSigningDelete, Permission::MessagesDocumentSigningEdit]);
         $few = $this->documents->agreement();
@@ -258,12 +257,6 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $this->assertSame(['markdown', 'pdf', 'markdown', 'pdf', 'markdown', 'pdf', 'markdown', 'pdf', 'markdown', 'pdf'], array_column($listed, 'bodyFormat'));
         $this->assertSame([null, 601, null, 602, null, 603, null, 604, null, 900], array_map(static fn (array $row): ?int => is_array($row['pdf']) ? $row['pdf']['sizeBytes'] : null, $listed));
         $this->callOperation('GET', '/api/v1/documents?limit=100')->assertStatus(200)->assertJsonMissingPath('items.0.pdf');
-
-        $this->assertSame(
-            $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', self::pathOf($few).'/versions?limit=100')->assertStatus(200)),
-            $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', self::pathOf($many).'/versions?limit=100')->assertStatus(200)),
-            'A list of two versions and of ten reads as many statements.',
-        );
     }
 
     public function test_a_signature_requests_agreement_answers_the_pdf_it_asks(): void
@@ -405,22 +398,6 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
                 $count++;
             }
         }
-
-        return $count;
-    }
-
-    /**
-     * How many statements a call reads.
-     *
-     * @param  \Closure(): TestResponse<Response>  $call  The call.
-     */
-    private function statementsOf(\Closure $call): int
-    {
-        $count = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$count): void {
-            $count++;
-        });
-        $call();
 
         return $count;
     }

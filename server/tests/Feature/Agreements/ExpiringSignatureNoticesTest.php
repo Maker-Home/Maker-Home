@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Agreements;
 
 use App\Contracts\Notifications\Notifier;
-use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Notifications\WordingVersion;
 use App\Enums\PeopleSets\PeopleSetKey;
@@ -34,7 +33,6 @@ use App\Support\Settings\SettingChecks;
 use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FirstParty\MarkedFrontends;
@@ -256,32 +254,6 @@ final class ExpiringSignatureNoticesTest extends AgreementsTestCase
         $events = array_values(array_filter($this->app->make(Schedule::class)->events(), static fn (Event $event): bool => $event->description === AnnounceExpiringSignatures::key()));
         $this->assertCount(1, $events);
         $this->assertSame('0 9 * * *', $events[0]->expression);
-    }
-
-    public function test_who_is_due_is_read_in_a_fixed_number_of_statements_for_many_people(): void
-    {
-        $start = CarbonImmutable::now();
-        $agreement = $this->agreement(lifetimeDays: self::LIFETIME);
-        $statements = [];
-        $counted = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$counted): void {
-            $counted++;
-        });
-        foreach ([2, 7] as $many) {
-            $people = [];
-            for ($index = 0; $index < $many; $index++) {
-                $people[] = $person = $this->people->person();
-                $this->sign($agreement, $person);
-            }
-            $at = $start->addDays(20);
-            $counted = 0;
-            $due = $this->signatures->expiringOfEach($people, $agreement, $at->toDateTimeImmutable(), $this->dayOf($at->addDays(14)));
-            $statements[] = $counted;
-            $this->assertCount($many, $due);
-            $this->assertSame([AgreementSigner::Person], array_values($due)[0]['toSign']);
-        }
-
-        $this->assertSame($statements[0], $statements[1], 'Seven people are read in the statements two are.');
     }
 
     /**

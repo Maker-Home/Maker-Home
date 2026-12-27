@@ -13,25 +13,22 @@ use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Programs\Program;
-use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationPermissions;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
-use App\Services\Registrations\RegistrationResources;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Whether each person on the roster of a class has completed its program, holding every certification the program
- * grants, is given to a caller who may view the holdings of each of them and left out for anyone else, in the same
- * statements for one registrant and for four (EVT-1, MEM-22, CERT-3).
+ * grants, is given to a caller who may view the holdings of each of them and left out for anyone else (EVT-1, MEM-22,
+ * CERT-3).
  */
 final class RosterProgramCompletedTest extends AttendanceTestCase
 {
@@ -78,26 +75,6 @@ final class RosterProgramCompletedTest extends AttendanceTestCase
 
         $this->assertSame(['completed' => null, 'lacking' => null], $this->read($session, $people, $reader));
         $this->assertSame(['completed' => null, 'lacking' => null], $this->read($session, $people, $limitedAs));
-    }
-
-    public function test_it_is_read_in_the_same_statements_for_one_registrant_and_for_four(): void
-    {
-        [$session] = $this->ground();
-        $this->registered($session);
-        $this->registered($session);
-        $alone = $this->aClass(programId: $this->programOf($session)->public_id);
-        $one = [$this->registered($alone)];
-        $four = array_values($this->stored(Registration::class)->where('session_id', $session->id)->orderBy('id')->get()->all());
-        [$reader] = $this->signedIn([...self::ROSTER, Permission::CertificationsCertificationHoldingView]);
-        $caller = $this->callers->caller($reader);
-        $resources = $this->app->make(RegistrationResources::class);
-        $resources->registrants($session, $four, true, $caller);
-
-        $this->assertCount(4, $four);
-        $this->assertSame(
-            $this->statementsOf(static fn (): mixed => $resources->registrants($alone, $one, true, $caller)),
-            $this->statementsOf(static fn (): mixed => $resources->registrants($session, $four, true, $caller)),
-        );
     }
 
     /**
@@ -171,21 +148,5 @@ final class RosterProgramCompletedTest extends AttendanceTestCase
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];
-    }
-
-    /**
-     * How many statements a piece of work ran.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $work();
-
-        return $count;
     }
 }

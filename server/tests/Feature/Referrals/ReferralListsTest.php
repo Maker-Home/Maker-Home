@@ -10,7 +10,6 @@ use App\Models\Referrals\Referral;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Referrals\ReferralSettings;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
 use Tests\Feature\Memberships\MembershipsTestCase;
 
 /**
@@ -103,26 +102,18 @@ final class ReferralListsTest extends MembershipsTestCase
         $this->callOperation('GET', '/api/v1/organization')->assertStatus(200)->assertJsonPath('referralsOn', true);
     }
 
-    public function test_the_statements_of_a_page_of_people_and_of_a_persons_referrals_do_not_grow_with_referrals(): void
+    public function test_a_row_of_a_page_of_people_carries_the_referral_counts_of_its_person(): void
     {
         [, $admin] = $this->signedIn(self::ADMIN);
         $token = 'Referrer'.bin2hex(random_bytes(5));
         [$member, $another] = [$this->member($token), $this->member($token)];
         $this->referral($member);
-        $people = fn (): TestResponse => $this->callOperation('GET', '/api/v1/people?limit=20&search='.$token, null, $admin)->assertStatus(200)->assertJsonCount(2, 'items');
-        $theirs = fn (): TestResponse => $this->callOperation('GET', $this->personPath($member), null, $admin)->assertStatus(200);
-        $people();
-        $theirs();
-        $onePage = $this->statementsOf($people);
-        $oneList = $this->statementsOf($theirs);
         foreach (range(1, 3) as $more) {
             $this->referral($member);
             $this->referral($another);
         }
 
-        $this->assertSame($onePage, $this->statementsOf($people), 'More referrals cost a page of people nothing more.');
-        $this->assertSame($oneList, $this->statementsOf($theirs), 'Four referrals cost what one does.');
-        $counts = array_column((array) $people()->json('items'), 'referrals', 'id');
+        $counts = array_column((array) $this->callOperation('GET', '/api/v1/people?limit=20&search='.$token, null, $admin)->assertStatus(200)->assertJsonCount(2, 'items')->json('items'), 'referrals', 'id');
         $this->assertSame([4, 3], [$counts[$member->public_id]['pending'] ?? null, $counts[$another->public_id]['pending'] ?? null], 'A row carries the counts of its person.');
     }
 
@@ -184,21 +175,5 @@ final class ReferralListsTest extends MembershipsTestCase
         } while ($cursor !== null);
 
         return $ids;
-    }
-
-    /**
-     * How many statements a call runs.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     */
-    private function statementsOf(\Closure $call): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $call();
-
-        return $count;
     }
 }

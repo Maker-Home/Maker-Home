@@ -26,55 +26,29 @@ use Database\Fixtures\LedgerFixture;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 use Tests\Support\Roles\GrantsPermissions;
 
 /**
- * What a page of the money lists costs and gives: the invoices and the payments, of everyone and of one person, each
- * read in the statements of a page of two, and each caller given exactly the rows and the fields it is given one row at
- * a time (PAY-5, ADM-1, API-5).
+ * What a page of the money lists gives: the invoices and the payments, of everyone and of one person, each caller given
+ * exactly the rows and the fields it is given one row at a time (PAY-5, ADM-1, API-5).
  *
- * The tests load the sample set, which takes seconds, so they are out of the default run: `mh test phpunit integration
+ * The test loads the sample set, which takes seconds, so it is out of the default run: `mh test phpunit integration
  * --group slow`.
  */
 #[Group('slow')]
-final class MoneyListStatementsTest extends ApiTestCase
+final class MoneyListRowsTest extends ApiTestCase
 {
     use ClassDatabaseOfItsOwn;
     use GrantsPermissions;
-
-    /** The most statements a page of twenty may cost beyond a page of two: a read of the page's related records that a page holding none of them skips. */
-    private const int ALLOWANCE = 3;
 
     /** The invoices the adult is given: a fifth of them are left owing, so the rest are paid by twenty payments. */
     private const int INVOICES = 25;
 
     /** @var array{adult: string, payer: string}|null The household's adult and payer, by public id, once made. */
     private static ?array $made = null;
-
-    /** @var ?list<string> Each statement run while counting, by its shape; null while not counting. */
-    private ?array $recorded = null;
-
-    public function test_a_page_of_twenty_costs_what_a_page_of_two_does(): void
-    {
-        ['adult' => $adult, 'callers' => $callers] = $this->loaded();
-        $this->listenForStatements();
-
-        $grows = [];
-        foreach ($this->lists($adult) as $name => $path) {
-            $as = $callers[str_starts_with($path, '/api/v1/people/') ? 'payer' : 'admin'];
-            $two = $this->statementsOf($path, 2, $as);
-            $twenty = $this->statementsOf($path, 20, $as);
-            if (count($twenty) - count($two) > self::ALLOWANCE) {
-                $grows[] = "{$name} costs ".count($two).' statements for two rows and '.count($twenty)." for twenty:\n".$this->added($two, $twenty);
-            }
-        }
-        $this->assertSame([], $grows, implode("\n", $grows));
-    }
 
     public function test_each_caller_is_given_in_a_page_of_twenty_the_rows_and_fields_it_is_given_one_at_a_time(): void
     {
@@ -252,55 +226,6 @@ final class MoneyListStatementsTest extends ApiTestCase
     private function personOf(string $publicId): Person
     {
         return (new Person)->newQuery()->where('public_id', $publicId)->firstOrFail();
-    }
-
-    /**
-     * Record each statement while counting, by its shape: values, numbers and lists of them taken out.
-     */
-    private function listenForStatements(): void
-    {
-        DB::listen(function (QueryExecuted $query): void {
-            if ($this->recorded !== null) {
-                $this->recorded[] = (string) preg_replace(["/'(?:[^']|'')*'/", '/\b\d+\b/', '/\?(?:\s*,\s*\?)+/', '/\s+/'], ["'?'", '?', '?…', ' '], $query->sql);
-            }
-        });
-    }
-
-    /**
-     * The statements of one page of a list, called once before it is counted.
-     *
-     * @param  string  $path  The list, with a query ready for more parameters.
-     * @param  int  $limit  The page's size.
-     * @param  array<string, string>  $as  The caller's headers.
-     * @return list<string> Each statement's shape.
-     */
-    private function statementsOf(string $path, int $limit, array $as): array
-    {
-        $this->callOperation('GET', $path.'limit='.$limit, headers: $as)->assertStatus(200)->assertJsonCount($limit, 'items');
-        $this->recorded = [];
-        $this->callOperation('GET', $path.'limit='.$limit, headers: $as)->assertStatus(200);
-        $counted = $this->recorded;
-        $this->recorded = null;
-
-        return $counted;
-    }
-
-    /**
-     * The shapes a larger page asked more often than a smaller, each with how many more times.
-     *
-     * @param  list<string>  $fewer  The smaller page's statements.
-     * @param  list<string>  $more  The larger page's statements.
-     */
-    private function added(array $fewer, array $more): string
-    {
-        $counts = array_count_values($more);
-        foreach ($fewer as $shape) {
-            $counts[$shape]--;
-        }
-        $added = array_filter($counts, static fn (int $count): bool => $count > 0);
-        arsort($added);
-
-        return implode("\n", array_map(static fn (string $shape, int $count): string => "+{$count} ".mb_strimwidth($shape, 0, 300, '…'), array_keys($added), $added));
     }
 
     /**

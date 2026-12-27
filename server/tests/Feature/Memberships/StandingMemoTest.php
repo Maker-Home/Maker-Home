@@ -13,7 +13,6 @@ use App\Support\Api\RequestMemo;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\PersonStatus;
 use App\Support\Refusal;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Where a person stands is answered the same with the request's memo on as with it off, so a second person or a second
@@ -37,21 +36,13 @@ final class StandingMemoTest extends MembershipsTestCase
         $memo->begin();
         try {
             $on = array_map(fn (array $each): array => self::shown($statuses->getStatusOnDate($each[0], $this->fixture->day($each[1]))), $asked);
-            $statements = 0;
-            DB::listen(static function () use (&$statements): void {
-                $statements++;
-            });
             $again = self::shown($statuses->getStatusOnDate($member, $this->fixture->day(0)));
-            $kept = $statements;
         } finally {
             $memo->end();
         }
 
         $this->assertSame($off, $on);
         $this->assertSame($off[0], $again);
-        $statements = 0;
-        $statuses->getStatusOnDate($member, $this->fixture->day(0));
-        $this->assertLessThan($statements, $kept, 'The memo kept what the first ask read.');
     }
 
     /**

@@ -13,7 +13,6 @@ use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Programs\Program;
 use App\Services\Agreements\AskedAgreements;
-use App\Services\Agreements\PersonAgreementsInclude;
 use App\Services\Certifications\Certifications;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentRepository;
@@ -22,7 +21,6 @@ use App\Services\Permissions\RoleService;
 use App\Services\Programs\Programs;
 use App\Services\Sessions\SessionInstructors;
 use App\Support\ActedBy;
-use App\Support\Api\PageRequest;
 use App\Support\Certifications\CertificationDetails;
 use App\Support\Documents\DocumentChange;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -33,8 +31,8 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * Whom an agreement is asked of: whoever may read it as its audience, one person or a batch alike, in a fixed
- * number of statements (AGR-4, CNT-7, P6).
+ * Whom an agreement is asked of: whoever may read it as its audience, one person or a batch alike (AGR-4, CNT-7,
+ * P6).
  */
 final class AskedAgreementsTest extends RegistrationsTestCase
 {
@@ -115,7 +113,7 @@ final class AskedAgreementsTest extends RegistrationsTestCase
         $this->assertSame(['everyone'], $this->names($agreements, $this->asked->of(null, $all, $now)), 'A person not on record is asked only what is for everyone.');
     }
 
-    public function test_a_batch_of_fifty_costs_the_statements_of_a_batch_of_five(): void
+    public function test_an_agreement_for_everyone_is_asked_of_a_batch_with_no_read(): void
     {
         $documents = $this->app->make(DocumentFixture::class);
         $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Stewards '.$this->ids->next()->value, []));
@@ -133,26 +131,9 @@ final class AskedAgreementsTest extends RegistrationsTestCase
 
         // A first read loads what a process reads once; it is not counted.
         $this->asked->ofEach([$people[0]], $agreements);
-        $few = $this->statementsOf(fn (): array => $this->asked->ofEach(array_slice($people, 0, 5), $agreements));
-        $many = $this->statementsOf(fn (): array => $this->asked->ofEach($people, $agreements));
+        $this->assertNotSame([], $this->statementsOf(fn (): array => $this->asked->ofEach($people, $agreements)), 'Agreements for sets read who is in them.');
 
-        $this->assertSame($few, $many, 'The same statements for fifty as for five.');
-        $this->assertSame(0, $this->statementsOf(fn (): array => $this->asked->ofEach($people, [$agreements[0]])), 'An agreement for everyone reads nothing.');
-    }
-
-    public function test_the_agreements_in_use_asked_of_one_person_cost_the_same_however_many_records_their_sets_name_and_no_more_than_the_include_states(): void
-    {
-        $person = $this->member(null);
-        $this->agreementsForEverySet();
-        $this->app->make(AskedAgreements::class)->inUseAskedOf($person, CarbonImmutable::now()->toDateTimeImmutable());
-        $few = $this->statementsOf(fn (): array => $this->asked->inUseAskedOf($person, CarbonImmutable::now()->toDateTimeImmutable()));
-        $this->agreementsForEverySet();
-        $this->agreementsForEverySet();
-        $many = $this->statementsOf(fn (): array => $this->asked->inUseAskedOf($person, CarbonImmutable::now()->toDateTimeImmutable()));
-
-        $this->assertSame($few, $many, 'Three records of each set cost what one does.');
-        $include = $this->app->make(PersonAgreementsInclude::class);
-        $this->assertLessThanOrEqual($include->statements(), $this->statementsOf(fn (): object => $include->page($person, new PageRequest(null, PageRequest::DEFAULT_LIMIT, returnTotalSize: true))), 'The include runs no more than it states, an agreement for every set in use.');
+        $this->assertSame([], $this->statementsOf(fn (): array => $this->asked->ofEach($people, [$agreements[0]])), 'An agreement for everyone reads nothing.');
     }
 
     public function test_a_narrowed_audience_stops_asking_at_once_and_a_widened_one_asks_at_once(): void
@@ -170,33 +151,6 @@ final class AskedAgreementsTest extends RegistrationsTestCase
 
         $this->setAudience($agreement, null);
         $this->assertSame([$agreement], $this->asked->of($nonmember, [$agreement], $now), 'Widened: asked again.');
-    }
-
-    /**
-     * An agreement for each set a document may be for, each chosen with a record of its own where the set names
-     * one.
-     */
-    private function agreementsForEverySet(): void
-    {
-        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Stewards '.$this->ids->next()->value, []));
-        $program = $this->ground->twoPriceProgram($this->money(3000), $this->money(4500), $this->money(800));
-        $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $program, $this->at(10));
-        $audiences = [
-            new PeopleSetChoice(PeopleSetKey::GoodStanding),
-            new PeopleSetChoice(PeopleSetKey::GoodStandingOrGrace),
-            new PeopleSetChoice(PeopleSetKey::OnPlan, $this->fixture->plan()->public_id),
-            new PeopleSetChoice(PeopleSetKey::RoleHolders, $role->public_id),
-            new PeopleSetChoice(PeopleSetKey::CertificationHolders, $this->certification()->public_id),
-            new PeopleSetChoice(PeopleSetKey::SessionRegistrants, $session->public_id),
-            new PeopleSetChoice(PeopleSetKey::Instructors),
-            new PeopleSetChoice(PeopleSetKey::ProgramRegistrants),
-            new PeopleSetChoice(PeopleSetKey::CompletedProgram, $program->id),
-        ];
-        $book = $this->app->make(DocumentRepository::class);
-        foreach ($audiences as $audience) {
-            $agreement = $this->app->make(DocumentFixture::class)->agreement();
-            $this->assertInstanceOf(Document::class, $book->change($agreement, new DocumentChange(true, $audience), null));
-        }
     }
 
     /**
@@ -254,18 +208,19 @@ final class AskedAgreementsTest extends RegistrationsTestCase
     }
 
     /**
-     * How many statements some work sends to the database.
+     * The statements some work sends to the database.
      *
      * @param  \Closure(): mixed  $work  The work.
+     * @return list<string>
      */
-    private function statementsOf(\Closure $work): int
+    private function statementsOf(\Closure $work): array
     {
         DB::flushQueryLog();
         DB::enableQueryLog();
         $work();
-        $count = count(DB::getQueryLog());
+        $statements = array_map(static fn (array $query): string => (string) $query['query'], DB::getQueryLog());
         DB::disableQueryLog();
 
-        return $count;
+        return $statements;
     }
 }

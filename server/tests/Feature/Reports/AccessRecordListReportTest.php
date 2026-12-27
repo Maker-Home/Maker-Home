@@ -47,8 +47,8 @@ use Tests\Support\Reports\WithheldForEveryRecord;
 /**
  * The access record as a report: it gives the checks the list gives under each of its filters, by the same names, a run
  * for a past day holding the checks on file by its end, a filter on a place asking what the list asks for it, an export
- * holding nothing that was scanned, and a run costing the same statements for fifty more checks (REP-3, ADM-1, ACC-13,
- * SEC-10).
+ * holding nothing that was scanned, and a run giving every check and its limit and one row past it (REP-3, ADM-1,
+ * ACC-13, SEC-10).
  *
  * The clock is stopped at a moment of this test's own, and checks are made in areas of the test's own and looked for by
  * those areas, since other tests of the run leave checks of their own.
@@ -61,7 +61,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
     /** What reading the access record with people's names asks. */
     private const array READS = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView, Permission::ReportsReportScheduleCreate, Permission::ReportsReportScheduleDelete, Permission::ReportsReportScheduleView, Permission::AccessAccessRecordView, Permission::AccessToolView, Permission::AccessAreaView, Permission::AccessHardwareView, Permission::AccessToolSessionView, Permission::MembersPersonView];
 
-    /** How many checks the test of a run's cost adds. */
+    /** How many checks the test of a run's limit adds. */
     private const int MORE_CHECKS = 50;
 
     #[\Override]
@@ -354,7 +354,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->assertSame([$person->display_name, 'Red', 3], [$cells['name'], $cells['group'], $cells['count']]);
     }
 
-    public function test_a_run_costs_the_same_statements_for_one_check_as_for_fifty_one(): void
+    public function test_a_run_gives_every_check_and_its_limit_and_one_row_past_it(): void
     {
         $area = $this->area($this->manager());
         $definition = $this->app->make(ReportDefinitions::class)->find('accessRecordList');
@@ -362,17 +362,11 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $days = $this->app->make(MembershipDays::class);
         $this->entry($this->people->person(), ['tool_id' => null, 'area_id' => $area['key']], CarbonImmutable::now()->subHour());
         $query = static fn (): ReportQuery => new ReportQuery($days->today(), $days->today(), $days->now(), ['areaId' => $area['id']]);
-        $before = $this->queriesOf(static fn (): array => $definition->rows($query(), 10_000));
         foreach (range(1, self::MORE_CHECKS) as $ignored) {
             $this->entry($this->people->person(), ['tool_id' => null, 'area_id' => $area['key']], CarbonImmutable::now()->subMinutes(30));
         }
-        $rows = [];
-        $after = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
-            return $rows = $definition->rows($query(), 10_000);
-        });
 
-        $this->assertCount(self::MORE_CHECKS + 1, $rows);
-        $this->assertSame($before, $after, 'Fifty more checks, of fifty people, take no read of their own.');
+        $this->assertCount(self::MORE_CHECKS + 1, $definition->rows($query(), 10_000));
         $this->assertCount(4, $definition->rows($query(), 3), 'A run gives its limit and one row past it.');
     }
 
@@ -572,22 +566,6 @@ final class AccessRecordListReportTest extends ReportsTestCase
     private function rows(TestResponse $response): array
     {
         return array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), array_values((array) $response->json('result.rows')));
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function queriesOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

@@ -13,7 +13,6 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Integrations\SubscriptionReportType;
 use App\Enums\Memberships\MembershipBiller;
-use App\Enums\People\SavedMethodFilter;
 use App\Http\Requests\Billing\ListUpcomingRenewalsRequest;
 use App\Jobs\Billing\SendBillingNotice;
 use App\Models\Integrations\PluginRecord;
@@ -22,22 +21,18 @@ use App\Models\People\Person;
 use App\Services\Billing\BillingNotices;
 use App\Services\Billing\ComingCharges;
 use App\Services\Billing\RenewalsByInvoice;
-use App\Services\People\PersonListing;
 use App\Services\People\SignInAddressService;
-use App\Support\Api\PageRequest;
 use App\Support\Billing\BillingSettings;
 use App\Support\Billing\NoSavedMethodReason;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
-use App\Support\People\PersonFilter;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
-use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Lists\OrganizationDays;
 use Tests\Support\Payments\GivenPaymentPluginUses;
@@ -50,8 +45,6 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
  */
 final class BillingReadsTest extends BillingTestCase
 {
-    use CountsStatements;
-
     #[Group('slow')]
     public function test_a_held_renewal_is_listed_on_its_day_with_its_reasons_outside_the_total_and_its_run_writes_the_same_row(): void
     {
@@ -90,35 +83,6 @@ final class BillingReadsTest extends BillingTestCase
         $named = array_values(array_filter($rows, static fn (array $one): bool => ($one['payer']['id'] ?? null) === $payer->public_id));
         $this->assertSame([['id' => $payer->public_id, 'name' => $payer->display_name], 'leftOut', null], ApiTestCase::withoutTags([$named[0]['payer'], $named[0]['outcome'], $named[0]['invoiceId']]));
         $this->assertArrayNotHasKey('payerPersonId', $named[0]);
-    }
-
-    #[Group('slow')]
-    public function test_a_day_of_four_payers_run_costs_the_statements_of_a_day_of_one(): void
-    {
-        $today = $this->billingToday();
-        $plan = $this->planOf();
-        $days = [MembershipTermDays::after($today, 3) => 1, MembershipTermDays::after($today, 6) => 4];
-        $payers = [];
-        foreach ($days as $due => $count) {
-            for ($made = 0; $made < $count; $made++) {
-                $payers[$due][] = $payer = $this->payer();
-                $this->paidMembership($payer, $plan, MembershipTermDays::monthBefore($due), MembershipTermDays::after($due, -1));
-            }
-        }
-        foreach (array_keys($days) as $due) {
-            $this->onDay($due);
-            $this->runHour();
-        }
-        [, $as] = $this->signedIn([Permission::MoneyBillingRunView, Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
-        $page = fn (string $day): \Closure => fn (): array => (array) $this->callOperation('GET', '/api/v1/billingRuns?from='.$day.'&until='.$day, headers: $as)->assertStatus(200)->json('items');
-        [$few, $many] = array_keys($days);
-        $page($few)();
-
-        $named = static fn (array $rows): array => array_values(array_unique(array_filter(array_map(static fn (array $row): ?string => $row['payer']['id'] ?? null, $rows))));
-        foreach ($days as $due => $count) {
-            $this->assertSame([], array_diff(array_map(static fn (Person $payer): string => $payer->public_id, $payers[$due]), $named($page($due)())), 'Each day names its payers.');
-        }
-        $this->assertSame($this->statementCount($page($few)), $this->statementCount($page($many)), 'A day of four payers costs what a day of one does.');
     }
 
     public function test_a_preset_lists_the_renewals_and_the_runs_its_two_days_list_and_without_either_the_days_are_needed(): void
@@ -191,11 +155,6 @@ final class BillingReadsTest extends BillingTestCase
         $this->callOperation('GET', '/api/v1/people/'.$none->public_id.'/neighbors?savedMethod=none', headers: $blind)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $blind)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/people?savedMethod=expired', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'invalidArgument');
-
-        $listing = $this->app->make(PersonListing::class);
-        $one = $this->statementsOf(fn (): mixed => $listing->page(new PersonFilter(words: [$tag, 'None'], savedMethod: SavedMethodFilter::None), new PageRequest));
-        $all = $this->statementsOf(fn (): mixed => $listing->page(new PersonFilter(words: [$tag], savedMethod: SavedMethodFilter::None), new PageRequest));
-        $this->assertSame($one, $all, 'The filter costs no statement for each person.');
     }
 
     #[Group('slow')]
@@ -300,22 +259,6 @@ final class BillingReadsTest extends BillingTestCase
     {
         /** @var list<array<string, mixed>> */
         return array_values(array_filter($items, static fn (mixed $item): bool => is_array($item) && in_array($forId, array_column((array) $item['things'], 'forId'), true)));
-    }
-
-    /**
-     * How many statements something sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

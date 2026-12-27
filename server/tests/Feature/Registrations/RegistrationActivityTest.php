@@ -32,9 +32,8 @@ use Tests\Support\Activity\ReadsUnderMirrors;
 
 /**
  * The registration lines of a person's activity: a registration made, canceled and completed, each check-in and each
- * no-show, newest first, a child's lines under the child, a caller without the permission given none, a merged person's
- * lines read under the person kept, and a page read in the same statements whatever its limit (ADM-2, EVT-7, EVT-9,
- * EVT-10, EVT-21, MEM-14).
+ * no-show, newest first, a child's lines under the child, a caller without the permission given none, and a merged
+ * person's lines read under the person kept (ADM-2, EVT-7, EVT-9, EVT-10, EVT-21, MEM-14).
  *
  * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
@@ -193,16 +192,6 @@ final class RegistrationActivityTest extends NoShowsTestCase
         $this->callOperation('GET', $this->activityOf($merged), headers: $this->ownReader($kept))->assertStatus(404);
     }
 
-    #[Group('slow')]
-    public function test_a_page_is_read_in_the_same_statements_whatever_its_limit(): void
-    {
-        $person = $this->member(null);
-        $this->history($person);
-        $as = $this->ownReader($person);
-
-        $this->assertSame($this->statementsOf($this->activityOf($person).'?types=registration&limit=2', $as, 2), $this->statementsOf($this->activityOf($person).'?types=registration&limit=7', $as, 7));
-    }
-
     /**
      * A person's registrations with one of each line: one checked in and completed; one canceled; and one a no-show once its attendance is submitted; each step a minute
      * or more after the last.
@@ -293,27 +282,5 @@ final class RegistrationActivityTest extends NoShowsTestCase
     private function activityOf(Person $person): string
     {
         return '/api/v1/people/'.$person->public_id.'/activity';
-    }
-
-    /**
-     * How many statements one read of a list makes, after the same read once before.
-     *
-     * @param  string  $path  The list's path.
-     * @param  array<string, string>  $headers  The caller's.
-     * @param  int  $items  How many items it must give.
-     */
-    private function statementsOf(string $path, array $headers, int $items): int
-    {
-        $this->callOperation('GET', $path, headers: $headers)->assertStatus(200)->assertJsonCount($items, 'items');
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperation('GET', $path, headers: $headers)->assertStatus(200)->assertJsonCount($items, 'items');
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
     }
 }

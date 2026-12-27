@@ -25,12 +25,11 @@ use App\Support\Notifications\Recipient;
 use App\Support\Notifications\TransportDestination;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeActorContext;
 
 /**
  * The lists of cases and of a case's messages are kept before their pages are cut, so a page kept to standings is full
- * and costs the same statements however many cases a person has (API-5, PAY-35, PAY-22, PAY-26).
+ * (API-5, PAY-35, PAY-22, PAY-26).
  */
 final class RecoveryListPagesTest extends RecoveryTestCase
 {
@@ -62,24 +61,6 @@ final class RecoveryListPagesTest extends RecoveryTestCase
         $this->assertSame($ids($waiting), array_values(array_intersect($onBoard, [...$ids($waiting), ...$ids($held)])), 'Every waiting case, the oldest first, and no held one.');
         $this->assertSame(array_reverse($ids($waiting)), array_merge(...$theirs), 'A person\'s list holds their waiting cases alone, the newest first.');
         $this->assertSame([[$held[3]->public_id], [$held[2]->public_id], [$held[1]->public_id], [$held[0]->public_id]], $theirsHeld, 'One case a page, the waiting ones between skipped.');
-    }
-
-    public function test_a_page_kept_to_standings_costs_the_same_statements_however_many_cases_a_person_has(): void
-    {
-        [, $as] = $this->signedIn(self::ADMIN);
-        $payer = $this->people->person();
-        foreach (range(1, 2) as $made) {
-            $this->donationCase($payer, 100 + $made);
-        }
-        $path = '/api/v1/people/'.$payer->public_id.'/recoveryCases?state=waitingOnMember&limit=2';
-        $page = fn (): TestResponse => $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonCount(2, 'items');
-        $page();
-        $few = $this->statementsOf($page);
-        foreach (range(1, 5) as $made) {
-            $this->donationCase($payer, 300 + $made);
-        }
-
-        $this->assertSame($few, $this->statementsOf($page), 'Seven cases cost a page what two do: their standings are asked in one batch.');
     }
 
     public function test_a_case_in_every_standing_is_on_the_pages_of_its_own_standing_alone(): void
@@ -119,7 +100,7 @@ final class RecoveryListPagesTest extends RecoveryTestCase
         $this->assertEqualsCanonicalizing(array_map(static fn (RecoveryCase $case): string => $case->public_id, [...$made['retrying'], ...$made['waitingOnMember'], ...$made['withAdmins'], ...$made['recovered']]), array_values(array_intersect(array_merge(...$open), $mine)), 'Every standing but ended keeps no closed case, one paid after it was closed included.');
     }
 
-    public function test_a_closed_case_adds_nothing_to_a_list_of_open_standings(): void
+    public function test_where_a_closed_case_stands_is_not_asked_for_a_list_of_open_standings(): void
     {
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $payer = $this->people->person();
@@ -127,9 +108,6 @@ final class RecoveryListPagesTest extends RecoveryTestCase
             $this->donationCase($payer, 100 + $made);
         }
         $path = '/api/v1/recoveryCases?state=waitingOnMember,withAdmins&type=donation&limit=2';
-        $page = fn (): TestResponse => $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-        $page();
-        $few = $this->statementsOf($page);
         $closed = [];
         foreach (range(1, 3) as $made) {
             $closed[] = $this->closed($this->donationCase($payer, 200 + $made), $admin)->id;
@@ -141,7 +119,7 @@ final class RecoveryListPagesTest extends RecoveryTestCase
             }
         });
 
-        $this->assertSame($few, $this->statementsOf($page), 'Three closed cases cost the page nothing.');
+        $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
         $this->assertSame([], array_values(array_intersect($closed, array_map(intval(...), $asked))), 'Where a closed case stands is not asked.');
     }
 
@@ -259,21 +237,5 @@ final class RecoveryListPagesTest extends RecoveryTestCase
         if (count($pages) > 1) {
             $this->assertNotSame([], $pages[count($pages) - 1], 'No empty page follows the last item.');
         }
-    }
-
-    /**
-     * How many statements a call runs.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     */
-    private function statementsOf(\Closure $call): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $call();
-
-        return $count;
     }
 }

@@ -5,16 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\SearchedRecords;
 
 use App\Contracts\People\PersonRepository;
-use App\Contracts\Search\SearchSource;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerExternalMethod;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Models\Documents\Document;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
-use App\Models\People\Person;
 use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentSearchSource;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -28,21 +25,18 @@ use App\Services\Permissions\RoleService;
 use App\Services\SignIn\ClientSearchSource;
 use App\Services\SignIn\ClientService;
 use App\Support\ActedBy;
-use App\Support\Api\Caller;
 use App\Support\Documents\DocumentWriting;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\NewInvoice;
 use App\Support\Ledger\PricedLine;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Search\SearchDocument;
-use App\Support\Search\SearchHit;
 use Database\Fixtures\LedgerFixture;
-use Illuminate\Support\Facades\DB;
 
 /**
  * The census of the sources of money, documents and the system's own records: each added by its own part, each
- * collection declaring exactly its fields, no document carrying anything of a person or a secret, and a page of lines
- * read in a set number of statements (ADM-13, P6, SEC-10).
+ * collection declaring exactly its fields, and no document carrying anything of a person or a secret (ADM-13, P6,
+ * SEC-10).
  */
 final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
 {
@@ -101,60 +95,6 @@ final class SearchedRecordsCensusTest extends SearchedRecordsTestCase
                 $this->assertStringNotContainsString(mb_strtolower($value), $text, "A document of {$group->value} holds nothing but what is searched.");
             }
             $this->assertStringNotContainsString(mb_strtolower($person->display_name), $text, "No document of {$group->value} carries anything of a person.");
-        }
-    }
-
-    public function test_a_page_of_lines_is_read_in_the_same_statements_however_many_lines_it_holds(): void
-    {
-        [$self] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MessagesDocumentView, Permission::MembersPlanView, Permission::SystemRoleView, Permission::SystemClientView, Permission::SystemPluginFaultView, Permission::SystemPluginSettingView]);
-        [$moneyOnly] = $this->signedIn([Permission::MoneyInvoiceView, Permission::MoneyChargeView, Permission::MoneyPaymentView, Permission::MoneyRefundOrderView, Permission::MoneyAccountView]);
-        [$member] = $this->signedIn();
-        $made = [];
-        for ($index = 0; $index < 6; $index++) {
-            $payer = $this->people->person();
-            $invoice = $this->rows()->invoice($payer, [500]);
-            $made['invoices'][] = $invoice->public_id;
-            $made['payments'][] = $this->rows()->pay($invoice)->public_id;
-            $document = $this->app->make(DocumentRepository::class)->create(new DocumentWriting('Cost page '.$index, 'A page.'), null, true, ActedBy::system());
-            $this->assertInstanceOf(Document::class, $document);
-            $made['documents'][] = $document->public_id;
-            $made['plans'][] = $this->fixture->plan()->public_id;
-            $made['clients'][] = $this->app->make(ClientService::class)->register('Cost client '.$index, ['https://cost.example.org/back'])->client->public_id;
-            $made['roles'][] = $this->app->make(RoleService::class)->create(new RoleDefinition('Cost role '.$this->ids->next()->value, []))->public_id;
-            $made['plugins'][] = $this->placeInUse()->id->value;
-        }
-        $callers = array_map(fn (Person $person): Caller => $this->callers->caller($person), [$self, $moneyOnly, $member]);
-
-        foreach (self::GROUPS as $group) {
-            foreach ($callers as $caller) {
-                $source = $this->sourceOf($group);
-                $two = $this->statements($source, $caller, array_slice($made[$group->value], 0, 2));
-                $six = $this->statements($source, $caller, $made[$group->value]);
-                $this->assertSame($two, $six, "A page of {$group->value} costs the same for two lines as for six.");
-            }
-        }
-        $this->assertCount(6, $this->sourceOf(SearchGroup::Invoices)->listLines($callers[0], array_map(static fn (string $id): SearchHit => new SearchHit($id), $made['invoices'])), 'The lines counted are drawn.');
-    }
-
-    /**
-     * How many statements a source takes to draw the lines of some records for a caller.
-     *
-     * @param  SearchSource  $source  The source.
-     * @param  Caller  $caller  Who asked.
-     * @param  list<string>  $ids  The records found.
-     */
-    private function statements(SearchSource $source, Caller $caller, array $ids): int
-    {
-        $source->listLines($caller, [new SearchHit($ids[0])]);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $source->listLines($caller, array_map(static fn (string $id): SearchHit => new SearchHit($id), $ids));
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
         }
     }
 

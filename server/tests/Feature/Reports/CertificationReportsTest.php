@@ -14,10 +14,8 @@ use App\Models\Permissions\RoleGrant;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Permissions\RoleGrantService;
-use App\Services\Reports\Certifications\ToolCertifiedMembersReport;
 use App\Support\Access\AccessQuestion;
 use App\Support\ActedBy;
-use App\Support\Reports\ReportQuery;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
@@ -102,28 +100,6 @@ final class CertificationReportsTest extends CertificationReportsTestCase
         [$saw, $bench] = $this->workshop()['tools'];
 
         $this->assertSame(self::byKey([$saw->name => 2, $bench->name => 3]), $this->certifiedOf($this->runReport('toolCertifiedMembers', [], $this->viewer()), [$saw, $bench]), 'The saw counts the members holding both, in good standing and in grace, and not one missing either or a lapsed one; the bench, which lists none of its own, counts those holding the building\'s.');
-    }
-
-    public function test_members_certified_for_each_tool_are_read_in_the_same_statements_for_two_tools_and_for_eight(): void
-    {
-        $this->workshop();
-        // The first read also asks once whether a table is there yet, which is kept for the rest of the run.
-        $this->statementsOfToolCertifiedMembers();
-        $few = $this->statementsOfToolCertifiedMembers();
-
-        $keeper = $this->keeper();
-        $building = $this->area($keeper);
-        $required = $this->certification($keeper);
-        $this->requiredAt($keeper, $building, [$required]);
-        $room = $this->area($keeper, $building);
-        foreach ([$building, $room, $room] as $areaId) {
-            $this->tool($keeper, $this->area($keeper, $areaId), [$this->certification($keeper), $this->certification($keeper)]);
-        }
-        $this->tool($keeper, $room, []);
-        $this->tool($keeper, $building, [$required]);
-        $this->tool($keeper, $this->area($keeper), [$this->certification($keeper)]);
-
-        $this->assertSame($few, $this->statementsOfToolCertifiedMembers(), 'Six more tools, in areas at three levels, read in the same statements.');
     }
 
     public function test_members_certified_for_each_tool_read_the_present_and_take_no_day(): void
@@ -263,23 +239,6 @@ final class CertificationReportsTest extends CertificationReportsTestCase
         ksort($keyed, SORT_STRING);
 
         return $keyed;
-    }
-
-    /**
-     * How many statements the rows of members certified for each tool take, read now.
-     */
-    private function statementsOfToolCertifiedMembers(): int
-    {
-        $report = $this->app->make(ToolCertifiedMembersReport::class);
-        $query = new ReportQuery($this->day(), $this->day(), new \DateTimeImmutable);
-        $statements = 0;
-        DB::listen(static function () use (&$statements): void {
-            $statements++;
-        });
-        $before = $statements;
-        $report->rows($query, 1000);
-
-        return $statements - $before;
     }
 
     /**

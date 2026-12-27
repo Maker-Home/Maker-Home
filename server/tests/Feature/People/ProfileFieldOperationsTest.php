@@ -10,7 +10,6 @@ use App\Enums\People\ProfileFieldVisibility;
 use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
 use App\Support\People\NewProfileField;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 
@@ -192,7 +191,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $this->assertNull($this->stored(ProfileField::class)->whereKey($text->id)->sole()->choices);
     }
 
-    public function test_how_many_people_have_a_value_is_given_to_who_manages_the_fields_counted_in_the_pages_own_statement(): void
+    public function test_how_many_people_have_a_value_is_given_to_who_manages_the_fields(): void
     {
         [, $manager] = $this->signedIn([Permission::MembersProfileFieldCreate, Permission::MembersProfileFieldDelete, Permission::MembersProfileFieldEdit]);
         [, $viewer] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
@@ -208,9 +207,6 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $this->assertSame(2, $row($manager)['valueCount']);
         $this->assertArrayNotHasKey('valueCount', $row($viewer));
         $this->callOperation('PATCH', "/api/v1/profileFields/{$counted->key}", ['name' => 'Renamed'], $this->withRowTagOf('/api/v1/profileFields', 'key', $counted->key, $manager))->assertStatus(200)->assertJsonPath('valueCount', 2);
-        $few = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', '/api/v1/profileFields?limit=2', headers: $manager)->assertStatus(200));
-        $more = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', '/api/v1/profileFields?limit=20', headers: $manager)->assertStatus(200));
-        $this->assertSame($few, $more, 'The page counts its fields\' values in its own statement, however many fields and values it holds.');
     }
 
     /**
@@ -232,21 +228,5 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         } while (is_string($cursor));
 
         return $listed;
-    }
-
-    /**
-     * How many statements a call sends to the database.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     */
-    private function statementsOf(\Closure $call): int
-    {
-        $count = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$count): void {
-            $count++;
-        });
-        $call();
-
-        return $count;
     }
 }

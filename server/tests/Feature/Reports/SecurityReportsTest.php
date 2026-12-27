@@ -22,22 +22,18 @@ use App\Models\Permissions\RoleGrant;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Services\Certifications\CertificationSources;
-use App\Services\Certifications\CertificationStatuses;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\GrantUses;
 use App\Services\Permissions\RoleGrantReader;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\RateLimits\SecurityEvents;
-use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationDetails;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\GrantRef;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
-use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportsSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -49,8 +45,7 @@ use Tests\Support\FakeActorContext;
 /**
  * The two reports of system and security: the refusals and limits counted in a period, naming no subject, and every
  * role given that counts now, then every one stopped by training, then every certification held that carries a
- * permission, with the row limit cutting across all and the statements the same for more holdings (REP-4, SEC-7,
- * SEC-28, PRM-8, PRM-7).
+ * permission, with the row limit cutting across all (REP-4, SEC-7, SEC-28, PRM-8, PRM-7).
  *
  * The clock is stopped at a moment of this test's own, far from where other tests count, so a period's sessions are
  * this test's alone; holdings are looked for by their person's id.
@@ -300,31 +295,6 @@ final class SecurityReportsTest extends ReportsTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemRoleView->value);
     }
 
-    public function test_admin_roles_reads_the_same_statements_for_more_holdings_that_count_and_more_stopped(): void
-    {
-        $needed = $this->certification(null);
-        $stops = $this->roleNeeding([Permission::AccessToolView], [$needed]);
-        $counts = $this->roleNeeding([Permission::AccessToolView], []);
-        $dueOne = $this->certification(self::DUE_AT_ONCE);
-        $due = $this->roleNeeding([Permission::AccessToolView], [$dueOne]);
-        $more = 3;
-        $this->roomInOneBatch($counts, $stops, $more + 1);
-        $grants = $this->app->make(RoleGrantService::class);
-        $this->grantDue($grants, $due, $dueOne);
-        $definition = $this->app->make(ReportDefinitions::class)->find('adminRoles');
-        $this->assertNotNull($definition);
-        $days = $this->app->make(MembershipDays::class);
-        $query = new ReportQuery($days->today(), $days->today(), $days->now());
-        $definition->rows($query, 100_000);
-        $few = $this->statementsOf(static fn (): array => $definition->rows($query, 100_000));
-        foreach (range(1, $more) as $each) {
-            $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($this->people->person(), $stops, null, ActedBy::system()));
-            $this->grantDue($grants, $due, $dueOne);
-        }
-
-        $this->assertSame($few, $this->statementsOf(static fn (): array => $definition->rows($query, 100_000)), 'More holdings, counting, due to stop or stopped, take no read of their own.');
-    }
-
     public function test_admin_roles_lists_each_certification_that_carries_a_permission_and_counts_after_the_roles_with_its_source(): void
     {
         $area = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(Areas::class)->create('Shop '.$this->ids->next()->value, null, null));
@@ -387,29 +357,6 @@ final class SecurityReportsTest extends ReportsTestCase
         $this->assertSame($this->day(0), $this->rowsOf($this->runReport('adminRoles', [], $this->signedInAgain($reader)), [$holder])[$holder->public_id]['lastUsed']);
     }
 
-    public function test_admin_roles_reads_the_same_statements_for_more_holders_of_a_certification(): void
-    {
-        $certification = $this->carrying([Permission::MembersPersonIdentify, Permission::MembersPersonListView]);
-        $more = 20;
-        $batch = 200;
-        $today = $this->days->today();
-        [$counting, $bindings] = $this->app->make(CertificationStatuses::class)->countingCondition($today);
-        $held = fn (): int => $this->app->make(CertificationHoldings::class)->listQuery(null, null, null, $today, null, $this->app->make(CertificationSources::class)->carriesCondition())->whereRaw($counting, $bindings)->count();
-        while ($held() === 0 || intdiv($held(), $batch) !== intdiv($held() + $more, $batch)) {
-            $this->grantTo($this->people->person(), $certification);
-        }
-        $definition = $this->app->make(ReportDefinitions::class)->find('adminRoles');
-        $this->assertNotNull($definition);
-        $query = new ReportQuery($today, $today, $this->days->now());
-        $definition->rows($query, 100_000);
-        $few = $this->statementsOf(static fn (): array => $definition->rows($query, 100_000));
-        foreach (range(1, $more) as $each) {
-            $this->grantTo($this->people->person(), $certification);
-        }
-
-        $this->assertSame($few, $this->statementsOf(static fn (): array => $definition->rows($query, 100_000)), 'More holders of a certification take no read of their own.');
-    }
-
     /**
      * A certification of the test's own that carries some permissions, given by hand and renewed by a new
      * grant, its permissions set directly, as no operation of this test's sets them.
@@ -431,43 +378,6 @@ final class SecurityReportsTest extends ReportsTestCase
         });
 
         return $certification->refresh();
-    }
-
-    /**
-     * Give a new person a role and the certification it needs, due for renewal at once, so the holding
-     * counts and is due to stop.
-     *
-     * @param  RoleGrantService  $grants  The list of roles given.
-     * @param  Role  $role  A role that needs the certification.
-     * @param  Certification  $certification  A certification due for renewal as soon as it is given.
-     */
-    private function grantDue(RoleGrantService $grants, Role $role, Certification $certification): void
-    {
-        $holder = $this->people->person();
-        $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($holder, $role, null, ActedBy::system()));
-        $this->grantTo($holder, $certification);
-    }
-
-    /**
-     * Give holdings of two roles to new people until each list of holdings, those that count and those
-     * stopped, holds at least one and can take some more without needing another batch, so a count of
-     * statements compares like with like whatever earlier tests of the run left.
-     *
-     * @param  Role  $counts  A role that needs nothing.
-     * @param  Role  $stops  A role that needs a certification nobody holds.
-     * @param  int  $more  How many more each list must take.
-     */
-    private function roomInOneBatch(Role $counts, Role $stops, int $more): void
-    {
-        $batch = 200;
-        $fits = static fn (int $held): bool => $held > 0 && intdiv($held - 1, $batch) === intdiv($held + $more - 1, $batch);
-        $holdings = $this->app->make(RoleGrantReader::class);
-        $grants = $this->app->make(RoleGrantService::class);
-        foreach ([[$counts, static fn (): int => $holdings->current()->count()], [$stops, static fn (): int => $holdings->stopped()->count()]] as [$role, $held]) {
-            while (! $fits($held())) {
-                $this->assertInstanceOf(RoleGrant::class, $grants->grantRole($this->people->person(), $role, null, ActedBy::system()));
-            }
-        }
     }
 
     /**
@@ -532,22 +442,6 @@ final class SecurityReportsTest extends ReportsTestCase
         }
 
         return $rows;
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

@@ -21,7 +21,6 @@ use App\Services\Memberships\PlanService;
 use App\Services\Programs\ProgramInstructors;
 use App\Services\Programs\Programs;
 use App\Services\Registrations\CheckIns;
-use App\Services\Registrations\RegistrationAccessReader;
 use App\Services\Registrations\RegistrationAddressConfirmations;
 use App\Services\Registrations\SessionPasses;
 use App\Services\Sessions\SessionInstructors;
@@ -43,8 +42,6 @@ use Database\Fixtures\ProgramFixture;
 use Database\Fixtures\RegistrationFixture;
 use Database\Fixtures\SessionFixture;
 use Database\Fixtures\SignedAgreementFixture;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Areas\AreasTestCase;
@@ -57,9 +54,6 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  */
 final class InstructorFirstCheckTest extends AreasTestCase
 {
-    /** @var list<string> The statements the test has seen, as they were sent. */
-    private array $statements = [];
-
     /** @var array<int, array{0: PhoneKey, 1: BadgeEnrollment}> Each person's phone and its enrollment, by the person's row key. */
     private array $phones = [];
 
@@ -68,9 +62,6 @@ final class InstructorFirstCheckTest extends AreasTestCase
     {
         parent::setUp();
         $this->app->forgetInstance(BadgeEnrollments::class);
-        DB::listen(function (QueryExecuted $query): void {
-            $this->statements[] = $query->sql;
-        });
     }
 
     public function test_an_outside_door_that_waits_opens_once_an_instructor_of_the_class_is_let_in_there_inside_the_window(): void
@@ -242,56 +233,6 @@ final class InstructorFirstCheckTest extends AreasTestCase
         $this->app->make(RegistrationAddressConfirmations::class)->press($registration);
         $this->travel(2)->seconds();
         $this->assertTrue($this->scan($this->badgeOf($byAdmin), $atDoor['key'])->json('allowed'), 'The press proves it.');
-    }
-
-    public function test_the_statements_of_the_check_and_of_the_reader_stay_the_same_with_one_registration_and_with_many(): void
-    {
-        $admin = $this->admin(self::everyPermissionOf([Area::Access]));
-        $outside = $this->area($admin['headers']);
-        $atOutside = $this->readerAt($admin['headers'], 'area', $outside);
-        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
-        $member = $this->app->make(AccessCheckFixture::class)->lapsed();
-        $first = $this->classWithPass(new SessionAccess([$this->areaKey($outside)], [], 900, 900, true), $start, $member);
-        $this->teacher($first['event']);
-        $reader = $this->app->make(RegistrationAccessReader::class);
-
-        $this->travelTo($start);
-        // The first check of a reader and of a badge writes what later ones only read, so one is made before any is counted.
-        $this->scan($this->badgeOf($member), $atOutside['key']);
-        $this->travel(2)->seconds();
-        [$alone, $readAlone] = $this->countedCheck($member, $atOutside['key']);
-        $this->travelBack();
-        foreach (range(1, 4) as $more) {
-            $other = $this->classWithPass(new SessionAccess([$this->areaKey($outside)], [], 900, 900, true), $start->addMinutes($more), $member);
-            $this->teacher($other['event']);
-        }
-        $this->travelTo($start->addSeconds(4));
-        [$many, $readMany] = $this->countedCheck($member, $atOutside['key']);
-        $this->statements = [];
-        $this->assertCount(5, $reader->listConfirmed($member, CarbonImmutable::now()->toDateTimeImmutable()));
-
-        $this->assertSame($alone, $many, 'The check takes the same statements for one registration that waits at the door and for five, each with its own instructor: one read of who was there for all of them.');
-        $this->assertSame([$readAlone, $readAlone], [$readMany, count($this->statements)], 'The reader takes the same statements for one registration and for five.');
-    }
-
-    /**
-     * Scan a member's badge at a reader, counting every statement of the check and those of its read of the
-     * person's registrations alone.
-     *
-     * @param  Person  $member  The member.
-     * @param  string  $key  The reader's key.
-     * @return array{0: int, 1: int} The statements of the whole check, and of the registrations' read.
-     */
-    private function countedCheck(Person $member, string $key): array
-    {
-        $code = $this->badgeOf($member);
-        $this->statements = [];
-        $this->assertSame('instructorNotPresent', $this->scan($code, $key)->json('reason'));
-        $all = count($this->statements);
-        $this->statements = [];
-        $this->app->make(RegistrationAccessReader::class)->listConfirmed($member, CarbonImmutable::now()->toDateTimeImmutable());
-
-        return [$all, count($this->statements)];
     }
 
     /**

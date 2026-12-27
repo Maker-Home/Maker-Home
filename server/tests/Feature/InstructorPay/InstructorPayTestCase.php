@@ -175,21 +175,4 @@ abstract class InstructorPayTestCase extends AttendanceTestCase
 
         return ['amount' => $money->amount, 'currency' => $money->currency];
     }
-
-    /**
-     * How many statements some work runs.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    protected function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $before = $count;
-        $work();
-
-        return $count - $before;
-    }
 }

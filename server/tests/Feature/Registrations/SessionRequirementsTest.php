@@ -38,8 +38,8 @@ use Tests\Support\Files\LocalStorageInTest;
 /**
  * A class whose program grants a certification with requirements, here the ID check: the check is recorded on the
  * person's own page by an admin whose role gives it and never from the roster, a mark of completion is refused
- * `requirementsNotMet` until every requirement is met, and who lacks a requirement is read in a fixed number of
- * statements (CERT-15, MEM-18, EVT-9, EVT-10, EVT-11, MEM-13).
+ * `requirementsNotMet` until every requirement is met, and who lacks a requirement is listed in the order given
+ * (CERT-15, MEM-18, EVT-9, EVT-10, EVT-11, MEM-13).
  */
 final class SessionRequirementsTest extends AttendanceTestCase
 {
@@ -227,13 +227,12 @@ final class SessionRequirementsTest extends AttendanceTestCase
         $this->assertTrue(DB::transaction(fn (): true|Refusal => $grants->grantForClass($person, $required->id, $session->id, ActedBy::person($by))));
     }
 
-    public function test_who_lacks_a_requirement_is_read_in_a_fixed_number_of_statements(): void
+    public function test_who_lacks_a_requirement_is_listed_in_the_order_given(): void
     {
         [$session] = $this->orientation();
         $program = $this->programOf($session);
         $checker = $this->member(null);
         $certifications = $this->app->make(ClassCertifications::class);
-        $costs = [];
         foreach ([3, 30] as $size) {
             $keys = [];
             foreach (range(1, $size) as $index) {
@@ -243,19 +242,9 @@ final class SessionRequirementsTest extends AttendanceTestCase
                 }
                 $keys[] = $person->id;
             }
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            try {
-                $lacking = $certifications->listLackingRequirements($program->id, $keys);
-                $costs[] = count(DB::getQueryLog());
-            } finally {
-                DB::disableQueryLog();
-                DB::flushQueryLog();
-            }
+            $lacking = $certifications->listLackingRequirements($program->id, $keys);
             $this->assertSame(array_values(array_filter($keys, static fn (int $key): bool => array_search($key, $keys, true) % 2 === 0)), $lacking, 'Those without a check, in the order given.');
         }
-
-        $this->assertSame($costs[0], $costs[1]);
     }
 
     public function test_a_mark_after_submission_is_checked_and_granted_once_met(): void

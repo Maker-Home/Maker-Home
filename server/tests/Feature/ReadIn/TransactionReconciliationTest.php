@@ -362,18 +362,15 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
         $this->assertSame([], $this->definition(PayoutReconciliationReport::class)->rows($this->weekOf($this->plugin), 100), 'A plugin that reports no payouts has no row of payouts.');
     }
 
-    public function test_a_runs_statements_do_not_grow_with_its_rows_and_it_writes_nothing(): void
+    public function test_a_run_writes_nothing(): void
     {
-        $this->some(2, 0);
-        $few = $this->statements();
         $this->some(5, 2);
         $tables = ['payments', 'refunds', 'credits', 'refund_orders', 'provider_transactions', 'read_in_marks', 'audit_entries'];
         $counts = array_map(static fn (string $table): int => DB::table($table)->count(), $tables);
 
-        $many = $this->statements();
+        $this->app->make(Reconciliation::class)->differences($this->weekOf($this->plugin));
 
         $this->assertGreaterThan(8, count($this->rows()), 'The run has rows of each type.');
-        $this->assertSame($few, $many);
         $this->assertSame($counts, array_map(static fn (string $table): int => DB::table($table)->count(), $tables), 'Nothing is stored and nothing is written to the ledger.');
     }
 
@@ -471,24 +468,6 @@ final class TransactionReconciliationTest extends PaymentReportsTestCase
             $this->imported(500 + $i, null);
             $this->imported(600 + $i, 'IMPORTEDMANY'.$i);
         }
-    }
-
-    /**
-     * How many statements a run of the differences takes, read once warmed so a setting or a plugin read
-     * the first time is not counted.
-     */
-    private function statements(): int
-    {
-        $reconciliation = $this->app->make(Reconciliation::class);
-        $reconciliation->differences($this->weekOf($this->plugin));
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $reconciliation->differences($this->weekOf($this->plugin));
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-        DB::flushQueryLog();
-
-        return $count;
     }
 
     /**

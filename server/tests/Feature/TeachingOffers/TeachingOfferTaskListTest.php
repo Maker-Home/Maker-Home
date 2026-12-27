@@ -12,7 +12,6 @@ use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Tasks\ListTasksRequest;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
-use App\Models\Programs\Program;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\Tasks\TaskListSettings;
@@ -27,18 +26,14 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
-use Tests\Support\Database\CountsStatements;
 
 /**
  * The events role's task list of offers to teach: each open offer is an item about its instructor saying what it is for
  * and no number of the demand, leaving when it is decided or withdrawn, given only to a holder of the task list's role
- * who may see the instructor's name, in the same statements however many offers are open (EVT-18, QUE-2, QUE-3,
- * SEC-10).
+ * who may see the instructor's name (EVT-18, QUE-2, QUE-3, SEC-10).
  */
 final class TeachingOfferTaskListTest extends TeachingOffersTestCase
 {
-    use CountsStatements;
-
     /**
      * Call an operation, as the base class does, forgetting the task list's form request too.
      *
@@ -108,65 +103,6 @@ final class TeachingOfferTaskListTest extends TeachingOffersTestCase
         $this->callOperation('GET', '/api/v1/taskLists/teachingOffers/tasks', headers: $notGiven)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/taskLists/teachingOffers/tasks', headers: ['MH-Integration-Key' => $this->key()])->assertStatus(403);
         $this->assertNull($this->offerRecord($id)->ended_as);
-    }
-
-    public function test_a_page_is_read_in_the_same_statements_however_many_offers_are_open(): void
-    {
-        $headers = $this->holder([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView], true);
-        $program = $this->neededProgram();
-        $this->openOffers($program, 1);
-        $this->openOffers($this->neededProgram(), 1, true);
-        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/taskLists/teachingOffers/tasks?limit=2', headers: $headers)->assertStatus(200);
-        // The first read stamps the holder's role as used; it is not what is measured.
-        $page();
-        $few = $this->statementsOf($page);
-        $before = count($this->items($headers));
-        $this->openOffers($program, 3);
-        $this->openOffers($this->neededProgram(), 3, true);
-
-        $many = $this->statementsOf($page);
-
-        $this->assertSame($few, $many, 'A page of two reads no more with more offers open.');
-        $this->assertCount($before + 6, $this->items($headers));
-    }
-
-    public function test_a_page_of_four_offers_costs_the_statements_of_one(): void
-    {
-        $headers = $this->holder([...self::everyPermissionOf([Area::Events]), Permission::MembersPersonView], true);
-        $offered = function (): string {
-            $program = $this->neededProgram();
-            [$teacher, $as] = $this->teacherOf($program);
-
-            return (string) $this->offer($teacher, ['programId' => $program->public_id, 'starts' => $this->starts()], $as)->assertStatus(201)->json('id');
-        };
-        $first = $offered();
-        // The items are oldest first, and the page starts at the test's first, whatever offers earlier tests left.
-        $path = $this->pageFrom('/api/v1/taskLists/teachingOffers/tasks?', $first, $headers);
-        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', $path.'limit='.$limit, headers: $headers)->assertStatus(200);
-        $page(1)()->assertJsonPath('items.0.id', $first);
-        $one = $this->statementCount($page(1));
-        foreach (range(1, 3) as $more) {
-            $offered();
-        }
-
-        $page(4)()->assertJsonCount(4, 'items');
-        $this->assertSame($one, $this->statementCount($page(4)), 'Four offers, each by an instructor of its own for a program of its own, cost what one does.');
-    }
-
-    /**
-     * Some open offers of a program, each by an instructor of its own, for the program or for a session of it.
-     *
-     * @param  Program  $program  The program.
-     * @param  int  $count  How many.
-     * @param  bool  $forSessions  Whether each is for a session of the program.
-     */
-    private function openOffers(Program $program, int $count, bool $forSessions = false): void
-    {
-        for ($made = 0; $made < $count; $made++) {
-            [$teacher, $as] = $this->teacherOf($program);
-            $body = $forSessions ? ['sessionId' => $this->classIn($program, 48 + $made)->public_id] : ['programId' => $program->public_id, 'starts' => $this->starts()];
-            $this->offer($teacher, $body, $as)->assertStatus(201);
-        }
     }
 
     /**

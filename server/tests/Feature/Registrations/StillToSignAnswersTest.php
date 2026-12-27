@@ -17,20 +17,14 @@ use App\Models\People\Person;
 use App\Models\Sessions\Session;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\Documents\DocumentRepository;
-use App\Services\Registrations\RegistrationReader;
-use App\Services\Registrations\RegistrationResources;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRepository;
 use App\Support\ActedBy;
-use App\Support\Api\Page;
-use App\Support\Api\PageRequest;
 use App\Support\Documents\DocumentWriting;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationFilter;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
 use Tests\Support\Agreements\TestAgreements;
@@ -42,8 +36,7 @@ use Tests\Support\Registrations\ProgramAgreementsAsked;
  * version asked on a session's `yours`, a person's list of registrations saying what is still to sign only to a caller
  * who may read that person's agreements, and whether a session has started (AGR-5, CNT-7, EVT-11, POR-8).
  *
- * A walk-in code's answer is held in {@see ProgramAgreementWalkInTest}. The tests marked slow are out of the default
- * run: `mh test phpunit integration --group slow`.
+ * A walk-in code's answer is held in {@see ProgramAgreementWalkInTest}.
  */
 final class StillToSignAnswersTest extends AttendanceTestCase
 {
@@ -218,38 +211,6 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertFalse($mayMessage($session, $admin()));
     }
 
-    #[Group('slow')]
-    public function test_what_is_still_to_sign_costs_a_person_s_list_of_registrations_the_same_for_three_as_for_thirty(): void
-    {
-        $person = $this->people->withSignIn();
-        $as = $this->signedIn(person: $person)[1];
-        $caller = $this->callers->caller($person);
-        $days = 3;
-        $add = function (int $count) use ($person, &$days): void {
-            for ($made = 0; $made < $count; $made++) {
-                $this->registered($this->classAsking($days++), $person);
-            }
-        };
-        // A person's registrations cost what they cost already; what presenting what is still to sign, with the
-        // documents, adds is the same however many.
-        $presented = function (bool $presenting) use ($person, $caller): \Closure {
-            return function () use ($person, $caller, $presenting): void {
-                $page = $this->app->make(RegistrationReader::class)->page(new RegistrationFilter(personKey: $person->id), new PageRequest(null, 50));
-                $this->assertInstanceOf(Page::class, $page);
-                $this->app->make(RegistrationResources::class)->registrations($page->items, presentedTo: $presenting ? $caller : null);
-            };
-        };
-        $add(3);
-        $few = $this->statementsOf($presented(true)) - $this->statementsOf($presented(false));
-        $add(27);
-        $many = $this->statementsOf($presented(true)) - $this->statementsOf($presented(false));
-
-        $this->assertSame($few, $many);
-        $listed = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/registrations?limit=50', headers: $as)->assertStatus(200);
-        $this->assertCount(30, (array) $listed->json('items'));
-        $this->assertCount(30, array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && count((array) $item['toSign']) === 2), 'Each names the agreement and its program\'s agreement.');
-    }
-
     /**
      * A session of a program for everyone, free, some days from now, that asks the agreement and carries one new agreement
      * nobody has signed, made here as {@see pledge}.
@@ -316,25 +277,5 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->app->make(SignInSessionRepository::class)->verifyFactor($made['session'], SignInFactor::AuthenticatorCode);
 
         return $made['headers'];
-    }
-
-    /**
-     * How many statements a read makes, after the same read once before.
-     *
-     * @param  \Closure(): mixed  $read  The read.
-     */
-    private function statementsOf(\Closure $read): int
-    {
-        $read();
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $read();
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
     }
 }

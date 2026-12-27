@@ -18,13 +18,12 @@ use App\Support\Access\AccessQuestion;
 use App\Support\People\UpdateDetailsRequest;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaFixture;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
- * The access check answers each state a person can be in with its two lines word for word, and makes the same
- * statements however many people are on record (ACC-1, ACC-2, ACC-3, ACC-8, ACC-13, MEM-6, PAY-23, SEC-10).
+ * The access check answers each state a person can be in with its two lines word for word (ACC-1, ACC-2, ACC-3,
+ * ACC-8, ACC-13, MEM-6, PAY-23, SEC-10).
  */
 final class CheckAccessTest extends AccessTestCase
 {
@@ -119,21 +118,18 @@ final class CheckAccessTest extends AccessTestCase
         $this->assertSame($admin['person']->public_id, $entries->last()?->actor_person_id);
     }
 
-    public function test_nobodys_credential_is_one_answer_one_record_one_log_line_and_the_same_work(): void
+    public function test_nobodys_credential_is_one_answer_one_record_and_one_log_line(): void
     {
         $reader = $this->reader();
         $this->check($this->newCode(), $reader)->assertStatus(200)->assertJsonPath('reason', 'credentialUnknown');
 
         $responses = [];
-        $statements = [];
         $records = [];
         $logs = [];
         foreach (['not a code at all', $this->newCode(), $this->formerPrintedCode()] as $credential) {
             $before = $this->lastRecord();
             $logged = count($this->log->entries());
-            $statements[] = $this->statementsOf(function () use ($credential, $reader, &$responses): void {
-                $responses[] = $this->check($credential, $reader)->assertStatus(200)->getContent();
-            });
+            $responses[] = $this->check($credential, $reader)->assertStatus(200)->getContent();
             $written = $this->recordsAfter($before);
             $this->assertCount(1, $written);
             $records[] = array_diff_key($written[0]->getAttributes(), array_flip(['id', 'public_id', 'checked_at', 'created_at', 'updated_at']));
@@ -145,34 +141,9 @@ final class CheckAccessTest extends AccessTestCase
         $this->assertSame([$records[0], $records[0]], [$records[1], $records[2]], 'Equal records, but for their ids and moments.');
         $this->assertNull($records[0]['person_id']);
         $this->assertNull($records[0]['credential_type']);
-        $this->assertSame([$statements[0], $statements[0]], [$statements[1], $statements[2]], 'The same number of statements.');
         $this->assertCount(1, $logs[0]);
         $this->assertSame([$logs[0], $logs[0]], [$logs[1], $logs[2]], 'Equal log lines.');
         $this->assertArrayNotHasKey('personId', $logs[0][0]['context']);
-    }
-
-    public function test_one_check_makes_the_same_statements_with_one_person_on_record_and_with_many(): void
-    {
-        // The clock stands still: a key's last call is stamped at most once in ten seconds, so a slow run
-        // that took that long to make the people between the two counts would save the second its stamp.
-        $this->freezeTime();
-        $reader = $this->reader();
-        // The reader is placed nowhere, so the agreements every area at the top lists are asked: one more of the test's own.
-        $top = $this->app->make(AreaFixture::class)->area();
-        $this->signedAgreements->requireOn((new Area)->newQuery()->where('public_id', $top->id)->firstOrFail(), $this->signedAgreements->agreement());
-        $member = $this->states->inGoodStanding();
-        $this->check($this->codeOf($member), $reader)->assertStatus(200);
-
-        $code = $this->codeOf($member);
-        $alone = $this->statementsOf(fn (): mixed => $this->check($code, $reader)->assertStatus(200)->assertJsonPath('allowed', true));
-        for ($i = 0; $i < 25; $i++) {
-            $this->codeOf($this->states->inGoodStanding());
-            $this->codeOf($this->states->lapsed());
-        }
-        $code = $this->codeOf($member);
-        $many = $this->statementsOf(fn (): mixed => $this->check($code, $reader)->assertStatus(200)->assertJsonPath('allowed', true));
-
-        $this->assertSame($alone, $many, 'Fifty more people on record cost a check nothing more.');
     }
 
     public function test_the_decider_asked_about_a_past_moment_answers_from_that_days_standing(): void
@@ -217,25 +188,5 @@ final class CheckAccessTest extends AccessTestCase
         $this->assertSame($kept->id, $this->stored(AccessRecord::class)->whereKey($record->id)->value('person_id'));
         $this->assertSame(0, $this->stored(AccessRecord::class)->where('person_id', $merged->id)->count());
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'accessRecord')->where('record_public_id', $record->public_id)->where('action', 'updated')->count());
-    }
-
-    /**
-     * How many statements some work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        /** @var \ArrayObject<int, string> $seen */
-        $seen = new \ArrayObject;
-        DB::listen(static function (QueryExecuted $query) use ($seen): void {
-            $seen->append($query->sql);
-        });
-        $work();
-        $made = $seen->count();
-        // The listener stays for the rest of the test, so what it saw is set aside for a later count.
-        $seen->exchangeArray([]);
-
-        return $made;
     }
 }

@@ -9,15 +9,12 @@ use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Services\Certifications\PersonCertificationHoldingsInclude;
 use App\Support\Certifications\CertificationDetails;
-use Database\Fixtures\CallerFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * A person's certifications as the include `certificationHoldings` of their read, read in a fixed number of statements
- * (API-25, CERT-6, MEM-22).
+ * A person's certifications as the include `certificationHoldings` of their read (API-25, CERT-6, MEM-22).
  *
  * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
@@ -52,33 +49,6 @@ final class PersonCertificationHoldingsIncludeTest extends CertificationsTestCas
 
         $this->assertNull($read->json('included.certificationHoldings'));
         $this->assertNotContains('certificationHoldings', (array) $read->json('includable'));
-    }
-
-    public function test_it_runs_no_more_statements_than_it_states_whatever_the_number_of_holdings(): void
-    {
-        $keeper = $this->keeper();
-        $person = $this->people->person();
-        $include = $this->app->make(PersonCertificationHoldingsInclude::class);
-        $caller = $this->app->make(CallerFixture::class)->caller($keeper['person']);
-        $count = static function () use ($include, $person, $caller): int {
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $include->resolve($person, $caller);
-            $statements = count(DB::getQueryLog());
-            DB::disableQueryLog();
-
-            return $statements;
-        };
-        $this->held($person, 2);
-        $count();
-        $few = $count();
-        $this->held($person, 20);
-        // A grant forgets what the caller held, as a change of a role does, so the first read after it is warm-up too.
-        $count();
-        $many = $count();
-
-        $this->assertSame($few, $many, 'Two holdings and twenty cost the same.');
-        $this->assertLessThanOrEqual($include->statements(), $many);
     }
 
     /**

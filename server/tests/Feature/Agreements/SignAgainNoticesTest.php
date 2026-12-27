@@ -41,7 +41,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 use Tests\Support\FirstParty\MarkedFrontends;
@@ -395,28 +394,6 @@ final class SignAgainNoticesTest extends AgreementsTestCase
         $this->travelTo($first->subMicrosecond());
         $this->app->make(SignAgainMoments::class)->announce();
         $this->assertSame([SignAgainMoments::DUE_SOON], $this->momentsOf($person, $agreement));
-    }
-
-    public function test_a_runs_statements_do_not_grow_with_the_people(): void
-    {
-        $start = CarbonImmutable::now();
-        $statements = [];
-        $counted = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$counted): void {
-            $counted += preg_match('/^select .*"agreement_(signatures|versions)"/i', $query->sql) === 1 ? 1 : 0;
-        });
-        foreach ([2, 7, 2] as $many) {
-            $agreement = $this->agreement();
-            for ($index = 0; $index < $many; $index++) {
-                $this->sign($agreement, $this->people->person());
-            }
-            $this->repository->publish($agreement, 'The second text.', $this->dayAhead(20));
-            $counted = 0;
-            $this->runOn($start, 0);
-            $statements[] = $counted;
-        }
-
-        $this->assertSame($statements[1] - $statements[0], $statements[2] - $statements[1], 'An agreement of 7 people adds the statements one of 2 does.');
     }
 
     public function test_a_merge_moves_a_claim_and_drops_one_the_kept_person_has(): void

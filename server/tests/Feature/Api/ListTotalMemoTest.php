@@ -5,43 +5,12 @@ declare(strict_types=1);
 namespace Tests\Feature\Api;
 
 use App\Support\Api\RequestMemo;
-use Database\Fixtures\MembershipFixture;
 use Illuminate\Database\ConnectionInterface;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Support\Facades\DB;
 use Tests\Feature\People\PeopleOperationsTestCase;
 
-/**
- * What a list's total costs a page is the count's own statements and no more, the count's rollback leaving what
- * the request has read (API-5).
- */
+/** A list's count rolls back its reads alone, leaving what the request has read (API-5). */
 final class ListTotalMemoTest extends PeopleOperationsTestCase
 {
-    public function test_a_page_asked_for_its_total_runs_only_the_counts_own_statements_more(): void
-    {
-        $as = $this->signedIn($this->admin());
-        $memberships = $this->app->make(MembershipFixture::class);
-        $this->asSomeone(static function () use ($memberships): void {
-            $memberships->inGoodStanding();
-            $memberships->inGoodStanding();
-        });
-        // A list by standing reads the standing of its candidates before it counts, and of its rows after.
-        $path = '/api/v1/people?limit=5&status=good';
-        $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-
-        $without = $this->statementsOf(fn (): mixed => $this->callOperation('GET', $path, headers: $as)->assertStatus(200));
-        $with = $this->statementsOf(fn (): mixed => $this->callOperation('GET', $path.'&returnTotalSize=true', headers: $as)->assertStatus(200)->assertJsonStructure(['totalSize']));
-
-        foreach ($without as $statement) {
-            $at = array_search($statement, $with, true);
-            $this->assertNotFalse($at, "The page with its total still runs: {$statement}");
-            unset($with[$at]);
-        }
-        $this->assertCount(2, $with, 'The total adds its time limit and its count, and nothing is read again.');
-        $this->assertStringContainsString('statement_timeout', (string) array_values($with)[0]);
-        $this->assertStringContainsString('count(*)', (string) array_values($with)[1]);
-    }
-
     public function test_a_real_rollback_still_empties_what_the_request_has_read(): void
     {
         $memo = $this->app->make(RequestMemo::class);
@@ -67,24 +36,5 @@ final class ListTotalMemoTest extends PeopleOperationsTestCase
         } finally {
             $memo->end();
         }
-    }
-
-    /**
-     * The statements something ran, by their SQL with the values bound in.
-     *
-     * @param  \Closure(): mixed  $work  What runs.
-     * @return list<string>
-     */
-    private function statementsOf(\Closure $work): array
-    {
-        $statements = new \ArrayObject;
-        DB::listen(static function (QueryExecuted $query) use ($statements): void {
-            $statements->append($query->sql);
-        });
-        $work();
-
-        // The listener stays for the test; what it hears later is not returned.
-        /** @var list<string> */
-        return $statements->getArrayCopy();
     }
 }

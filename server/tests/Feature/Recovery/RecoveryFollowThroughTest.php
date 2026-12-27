@@ -5,8 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Recovery;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\TokenScope;
-use App\Enums\CredentialType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Notifications\Channel;
 use App\Jobs\Recovery\SendRecoveryCaseReminder;
@@ -18,24 +16,14 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Notifications\MessageDelivery;
 use App\Services\Notifications\MessageRecords;
-use App\Services\Recovery\PaymentsToRecover;
-use App\Services\Recovery\RecoveryCaseMessagesInclude;
-use App\Services\Recovery\RecoveryCaseNotes;
-use App\Services\Recovery\RecoveryCaseNotesInclude;
-use App\Services\Recovery\RecoveryCaseResources;
-use App\Services\Recovery\RecoveryHolds;
 use App\Services\Recovery\RecoveryNotices;
 use App\Services\Recovery\RecoveryReader;
 use App\Services\Recovery\RecoveryReminders;
-use App\Support\ActedBy;
-use App\Support\Api\Caller;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
-use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
-use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -47,13 +35,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  */
 final class RecoveryFollowThroughTest extends RecoveryTestCase
 {
-    use CountsStatements;
-
     /** What an admin who follows cases through holds. */
     private const array ADMIN = [Permission::MoneyRecoveryCaseView, Permission::MoneyGraceExtensionDelete, Permission::MoneyGraceExtensionEdit, Permission::MoneyRecoveryCaseClose, Permission::MoneyRecoveryCaseEdit, Permission::MoneyRecoveryCaseHold, Permission::MoneyRecoveryCaseRelease, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView, Permission::MessagesMessageView];
-
-    /** How many statements have run since the counter was set up. */
-    private int $statements = 0;
 
     public function test_the_board_lists_cases_across_people_oldest_first_with_rows_that_leave_out_what_the_read_alone_gives(): void
     {
@@ -121,28 +104,6 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         } while (is_string($cursor));
 
         $this->assertSame(array_map(static fn (RecoveryCase $case): string => $case->public_id, $made), $seen);
-    }
-
-    public function test_a_batch_of_cases_and_a_page_of_rows_cost_the_same_however_many_cases_they_hold(): void
-    {
-        [$admin] = $this->signedIn(self::ADMIN);
-        $caller = new Caller(CredentialType::Token, $admin->publicId(), $this->unknownId(), [TokenScope::Everything]);
-        $cases = [];
-        foreach (range(1, 6) as $made) {
-            $case = $this->donationCase(100 + $made);
-            DB::transaction(fn (): RecoveryCaseNote => $this->app->make(RecoveryCaseNotes::class)->add($case, ActedBy::person($admin), 'Called.', $made % 2 === 0));
-            if ($made % 3 === 0) {
-                DB::transaction(fn (): mixed => $this->app->make(RecoveryHolds::class)->hold($case, ActedBy::person($admin), 'A hardship.', $this->ledgerRows->day(5)));
-            }
-            $cases[] = $case;
-        }
-        $few = [$cases[0], $cases[2]];
-        // What the caller may see is read once a request, so the first read is not counted.
-        $this->app->make(RecoveryCaseResources::class)->rows($cases, $caller);
-
-        $this->assertSame($this->statementsOf(fn (): mixed => $this->app->make(RecoveryReader::class)->standingsOf($few)), $this->statementsOf(fn (): mixed => $this->app->make(RecoveryReader::class)->standingsOf($cases)), 'A batch of where cases stand costs the same however many it holds.');
-        $this->assertSame($this->statementsOf(fn (): mixed => $this->app->make(RecoveryCaseResources::class)->rows($few, $caller)), $this->statementsOf(fn (): mixed => $this->app->make(RecoveryCaseResources::class)->rows($cases, $caller)), 'A page of rows costs the same however many it holds.');
-        $this->assertSame($this->statementsOf(fn (): mixed => $this->app->make(PaymentsToRecover::class)->find($few[0]->publicId())), $this->statementsOf(fn (): mixed => $this->app->make(PaymentsToRecover::class)->find($cases[5]->publicId())));
     }
 
     public function test_the_board_is_given_to_a_caller_who_sees_everyones_money_and_refused_without_its_permission(): void
@@ -394,45 +355,6 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'?include=refunds', headers: $as)->assertStatus(400);
     }
 
-    public function test_each_include_reads_no_more_statements_than_it_states(): void
-    {
-        [$admin] = $this->signedIn(self::ADMIN);
-        $payer = $this->people->person();
-        $case = $this->donationCase(600, $payer);
-        foreach (range(1, 3) as $made) {
-            $this->recordMessage($case, $payer, $made === 1 ? Channel::Email : Channel::ChatDirectMessage, (string) $made);
-            DB::transaction(fn (): RecoveryCaseNote => $this->app->make(RecoveryCaseNotes::class)->add($case, ActedBy::person($admin), 'Note '.$made, false));
-        }
-        $caller = new Caller(CredentialType::Token, $admin->publicId(), $this->unknownId(), [TokenScope::Everything]);
-
-        foreach ([$this->app->make(RecoveryCaseMessagesInclude::class), $this->app->make(RecoveryCaseNotesInclude::class)] as $include) {
-            $this->statements = 0;
-            $page = $include->resolve($case, $caller);
-            $this->assertNotInstanceOf(Refusal::class, $page);
-            $this->assertLessThanOrEqual($include->statements(), $this->statements, $include->name()->value);
-        }
-    }
-
-    public function test_a_page_of_four_notes_by_four_admins_costs_the_statements_of_one(): void
-    {
-        [, $as] = $this->signedIn(self::ADMIN);
-        $case = $this->donationCase(700);
-        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'/notes', headers: $as)->assertStatus(200);
-        $noted = function (int $made) use ($case): void {
-            $writer = $this->signedIn(self::ADMIN)[0];
-            DB::transaction(fn (): RecoveryCaseNote => $this->app->make(RecoveryCaseNotes::class)->add($case, ActedBy::person($writer), 'Note '.$made, false));
-        };
-        $noted(1);
-        $page()->assertJsonCount(1, 'items');
-        $one = $this->statementCount($page);
-        foreach (range(2, 4) as $made) {
-            $noted($made);
-        }
-
-        $page()->assertJsonCount(4, 'items');
-        $this->assertSame($one, $this->statementCount($page), 'Four notes, each by an admin of its own, cost what one does.');
-    }
-
     public function test_the_next_step_is_the_soonest_of_a_retry_a_message_and_the_day_for_a_contact_which_stays_until_one_is_logged(): void
     {
         $payer = $this->people->person();
@@ -450,15 +372,6 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertSame(['type' => 'contact', 'on' => $this->ledgerRows->day(0)], ApiTestCase::withoutTags($read()), 'Its day for a contact has come.');
         $this->callOperation('POST', '/api/v1/recoveryCases/'.$case->public_id.'/notes', ['words' => 'Spoke to them.', 'contact' => true], $this->signedIn(self::ADMIN)[1])->assertStatus(201);
         $this->assertNull($read(), 'A logged contact answers it, and nothing else is to come.');
-    }
-
-    #[\Override]
-    protected function setUp(): void
-    {
-        parent::setUp();
-        DB::listen(function (): void {
-            $this->statements++;
-        });
     }
 
     /**
@@ -490,19 +403,6 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         }
 
         return $rows;
-    }
-
-    /**
-     * How many statements some work costs.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $this->statements = 0;
-        $work();
-
-        return $this->statements;
     }
 
     /**

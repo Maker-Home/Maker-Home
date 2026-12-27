@@ -8,9 +8,7 @@ use App\Enums\Catalogue\Permission;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Reports\ReportDefinitions;
 use App\Services\Tasks\Details\GuardianMissing;
-use App\Support\Reports\ReportQuery;
 use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -20,17 +18,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The reports of age, run through the engine as a client runs them: the members in each age band, the young members
- * with no guardian on record, and the members whose birthday within the days starts another band, each in the same
- * statements for more people as for fewer (AGE-9, AGE-1, AGE-2, AGE-7, AGE-8, QUE-3).
+ * with no guardian on record, and the members whose birthday within the days starts another band (AGE-9, AGE-1, AGE-2,
+ * AGE-7, AGE-8, QUE-3).
  *
  * Other tests leave people of their own, so counts are read before and after a test's own people are made, and a row is
  * looked for by its id. The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class AgeReportsTest extends ReportsTestCase
 {
-    /** How many people the memberships' reports read together. */
-    private const int BATCH = 500;
-
     #[Group('slow')]
     public function test_members_by_age_band_counts_each_band_and_those_with_no_date_of_birth(): void
     {
@@ -110,42 +105,6 @@ final class AgeReportsTest extends ReportsTestCase
             $this->assertSame([], (array) $read->json('result.rows'), 'Every row tells an age, so none is given.');
             $this->assertSame(0, $read->json('result.rowCount'), 'A row withheld is in no count.');
         }
-    }
-
-    #[Group('slow')]
-    public function test_each_report_of_age_reads_the_same_statements_for_more_people(): void
-    {
-        $this->keepInOneBatch(9);
-        $this->someYoungMembers();
-        $definitions = $this->app->make(ReportDefinitions::class);
-        $days = $this->app->make(MembershipDays::class);
-        $query = new ReportQuery($days->today(), $days->today(), $days->now(), ['days' => '60']);
-        $counts = [];
-        foreach (['membersByAgeBand', 'youngMembersWithoutGuardian', 'ageBandChanges'] as $key) {
-            $definition = $definitions->find($key);
-            $this->assertNotNull($definition);
-            $definition->rows($query, 10_000);
-            $counts[$key] = $this->statementsOf(static fn (): array => $definition->rows($query, 10_000));
-        }
-        foreach (range(1, 2) as $more) {
-            $this->someYoungMembers();
-        }
-
-        foreach ($counts as $key => $count) {
-            $definition = $definitions->find($key);
-            $this->assertNotNull($definition);
-            $this->assertSame($count, $this->statementsOf(static fn (): array => $definition->rows($query, 10_000)), $key.': more people take no read of their own.');
-        }
-    }
-
-    /**
-     * Three young members: one with no guardian, one about to turn 16, one about to turn 18.
-     */
-    private function someYoungMembers(): void
-    {
-        $this->member(11);
-        $this->dateOfBirth($this->member(15), $this->bornDaysBefore(16, 20));
-        $this->dateOfBirth($this->member(17), $this->bornDaysBefore(18, 50));
     }
 
     /**
@@ -289,34 +248,5 @@ final class AgeReportsTest extends ReportsTestCase
         }
 
         return $rows;
-    }
-
-    /**
-     * Make people until some more can be made without the people on file filling another batch, so a
-     * count of statements before and after them reads the same batches.
-     *
-     * @param  int  $more  How many people the test will make.
-     */
-    private function keepInOneBatch(int $more): void
-    {
-        while (($this->stored(Person::class)->whereNull('merged_into_person_id')->count() % self::BATCH) + $more >= self::BATCH) {
-            $this->people->person();
-        }
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

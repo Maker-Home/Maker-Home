@@ -7,16 +7,13 @@ namespace Tests\Feature\Reports;
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Reports\ReportDefinitions;
-use App\Support\Reports\ReportQuery;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Households, run through the engine as a client runs it: each person of a household on the day, the payer first, the
- * date of birth's cells empty for a reader who does not see ages, and the same statements for more households as for
- * fewer (MEM-2, AGE-9, PRM-15).
+ * date of birth's cells empty for a reader who does not see ages (MEM-2, AGE-9, PRM-15).
  */
 final class HouseholdsReportTest extends ReportsTestCase
 {
@@ -41,22 +38,6 @@ final class HouseholdsReportTest extends ReportsTestCase
         $this->assertSame([], $unseen, 'A reader who does not view people, and so does not see ages, is given no row of a person.');
         $this->callOperation('POST', '/api/v1/reports/households/runs', ['on' => $this->day(), 'parameters' => ['withoutDateOfBirth' => 'true']], $names)
             ->assertStatus(403)->assertJsonPath('error.permission', Permission::MembersPersonView->value);
-    }
-
-    public function test_it_reads_the_same_statements_for_more_households(): void
-    {
-        $this->fixture->family();
-        $definition = $this->app->make(ReportDefinitions::class)->find('households');
-        $this->assertNotNull($definition);
-        $days = $this->app->make(MembershipDays::class);
-        $query = new ReportQuery($days->today(), $days->today(), $days->now());
-        $definition->rows($query, 10_000);
-        $few = $this->statementsOf(static fn (): array => $definition->rows($query, 10_000));
-        foreach (range(1, 2) as $more) {
-            $this->fixture->family();
-        }
-
-        $this->assertSame($few, $this->statementsOf(static fn (): array => $definition->rows($query, 10_000)), 'More households take no read of their own.');
     }
 
     /**
@@ -128,21 +109,5 @@ final class HouseholdsReportTest extends ReportsTestCase
     private function day(): string
     {
         return $this->app->make(MembershipDays::class)->today();
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

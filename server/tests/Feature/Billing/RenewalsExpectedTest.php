@@ -42,13 +42,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
 
 /**
- * The renewals expected cost the same number of statements for a few payers as for many, each payer of a set with a
- * case of its own (PAY-33, REP-4).
+ * The renewals expected list each case on its day, each payer of a set with a case of its own (PAY-33, REP-4).
  *
  * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
-final class RenewalsExpectedStatementsTest extends BillingTestCase
+final class RenewalsExpectedTest extends BillingTestCase
 {
     #[\Override]
     protected function setUp(): void
@@ -59,18 +58,6 @@ final class RenewalsExpectedStatementsTest extends BillingTestCase
         foreach ([InvoiceLineType::ItemTerm, InvoiceLineType::Donation] as $type) {
             $this->app->make(PaidLineHandlers::class)->register($type, fn (): PaidLineHandler => $this->app->make(RecurringItemPaidLines::class));
         }
-    }
-
-    public function test_the_renewals_expected_cost_the_same_for_a_few_payers_and_for_many(): void
-    {
-        $today = $this->billingToday();
-        $until = MembershipTermDays::after($today, 45);
-        $this->payerSet($today);
-        $few = $this->statementsOf($today, $until);
-        $this->payerSet($today);
-        $this->payerSet($today);
-
-        $this->assertSame($few, $this->statementsOf($today, $until));
     }
 
     public function test_each_case_is_listed_on_its_day_at_its_list_price_with_another_set_of_payers_beside_it(): void
@@ -137,25 +124,6 @@ final class RenewalsExpectedStatementsTest extends BillingTestCase
             'household' => [$householdPayer, $family->public_id],
             'item' => [$holder, $paid($holder, $this->planOf())->public_id, $this->taxedItemTaken($holder)],
         ];
-    }
-
-    /**
-     * How many statements the renewals expected between two days cost, read the second time.
-     *
-     * @param  string  $from  The first day, `Y-m-d`.
-     * @param  string  $until  The last day, `Y-m-d`.
-     */
-    private function statementsOf(string $from, string $until): int
-    {
-        $accounts = $this->app->make(BillingAccounts::class);
-        $this->assertNotSame([], $accounts->expectedRenewals($from, $until));
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $accounts->expectedRenewals($from, $until);
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

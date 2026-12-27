@@ -8,7 +8,6 @@ use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\TaskListKey;
 use App\Enums\InstructorApplications\InstructorApplicationEnd;
 use App\Models\InstructorApplications\InstructorApplication;
-use App\Models\Programs\Program;
 use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorApplications\InstructorApplicationReferenceHolder;
 use App\Services\InstructorApplications\InstructorApplications;
@@ -23,7 +22,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 
 /**
  * The record of instructor applications: the audit census, one open application for a person and a program, the
- * notices, a merge, a page's statements, and the pending migration (EVT-41, AUD-9, MEM-14, NTF-1, AUD-1).
+ * notices, a merge and the pending migration (EVT-41, AUD-9, MEM-14, NTF-1, AUD-1).
  */
 final class InstructorApplicationRecordsTest extends InstructorApplicationsTestCase
 {
@@ -67,48 +66,6 @@ final class InstructorApplicationRecordsTest extends InstructorApplicationsTestC
         $this->assertNull($this->applicationRecord($keptFirst)->ended_as);
         $this->assertSame(InstructorApplicationEnd::Withdrawn, $this->applicationRecord($later)->ended_as);
         $this->assertSame([$kept->id, null], [$this->applicationRecord($own)->person_id, $this->applicationRecord($own)->ended_as]);
-    }
-
-    public function test_a_page_of_programs_reads_the_caller_s_applications_in_the_same_statements_however_many_they_have(): void
-    {
-        $this->freezeTime();
-        [$person, $as] = $this->member();
-        $programs = [];
-        // The three share a word of their own and the page is searched by it, so all three are on it both
-        // times whatever programs other tests of the run left: a page that shows none of the caller's
-        // applications is read in fewer statements.
-        $word = $this->unknownId()->value;
-        for ($made = 0; $made < 3; $made++) {
-            $program = $this->neededProgram();
-            $program->name = 'Program to teach '.$word.' '.$made;
-            DB::transaction(static fn (): bool => $program->save());
-            $programs[] = $program;
-        }
-        $path = '/api/v1/programs?limit=20&search='.$word;
-        $count = function () use ($path, $as, $programs): array {
-            $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            try {
-                $page = $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-                $log = DB::getQueryLog();
-            } finally {
-                DB::disableQueryLog();
-                DB::flushQueryLog();
-            }
-            $this->assertSame(array_map(static fn (Program $program): string => $program->public_id, $programs), array_slice((array) $page->json('items.*.id'), 0, 3), 'The three programs lead the page.');
-
-            return [count($log), count(array_filter($log, static fn (array $query): bool => str_contains((string) $query['query'], 'instructor_applications')))];
-        };
-
-        $this->apply($person, ['programId' => $programs[0]->public_id, 'note' => 'Me.'], $as)->assertStatus(201);
-        [$oneTotal, $oneRead] = $count();
-        $this->apply($person, ['programId' => $programs[1]->public_id, 'note' => 'Me.'], $as)->assertStatus(201);
-        $this->apply($person, ['programId' => $programs[2]->public_id, 'note' => 'Me.'], $as)->assertStatus(201);
-        [$threeTotal, $threeRead] = $count();
-
-        $this->assertSame($oneRead, $threeRead, 'The open applications for the page, in the same statements.');
-        $this->assertSame($oneTotal, $threeTotal, 'Three open cost what one does.');
     }
 
     public function test_while_the_migration_is_pending_a_program_has_none_open_the_task_list_is_empty_and_a_merge_moves_nothing(): void

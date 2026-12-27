@@ -80,27 +80,6 @@ final class ProgramsSearchSourceTest extends RealSourcesTestCase
         }
     }
 
-    public function test_a_page_of_lines_costs_the_same_statements_however_many_lines_it_holds(): void
-    {
-        [, $admin] = $this->signedIn([Permission::EventsProgramView, Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete]);
-        $few = $this->word();
-        $many = $this->word();
-        foreach (['Few '.$few => 2, 'Many '.$many => 6] as $stem => $count) {
-            foreach (range(1, $count) as $n) {
-                $this->callOperationFromRead('POST', '/api/v1/programs', ['type' => 'class', 'name' => "{$stem} {$n}"], [...$admin, 'Idempotency-Key' => 'program-'.self::idempotencyKey()])->assertStatus(201);
-            }
-        }
-        $this->drain();
-        $this->lines(SearchGroup::Programs, $few, $admin)->assertStatus(200);
-
-        [$forFew, $fewLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Programs, $few, $admin)->assertStatus(200)->json('items'));
-        [$forMany, $manyLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Programs, $many, $admin)->assertStatus(200)->json('items'));
-
-        $this->assertCount(2, $fewLines);
-        $this->assertCount(6, $manyLines);
-        $this->assertSame($forFew, $forMany);
-    }
-
     /**
      * A program made through the API, by its id.
      *

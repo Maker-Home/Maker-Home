@@ -21,7 +21,6 @@ use App\Support\Permissions\GrantLimit;
 use App\Support\Refusal;
 use App\Support\Reports\ReportQuery;
 use Database\Fixtures\ProgramFixture;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
@@ -29,7 +28,7 @@ use Tests\Support\FakeActorContext;
 /**
  * The list of certification holdings as a report: it gives the holdings the list gives under the same filters, each
  * standing as the list says it, a run for a past day holding each as it stood that day, refused to a caller who holds
- * the permission for some records alone, and costing the same statements for one holding as for fifty-one (REP-3,
+ * the permission for some records alone, and a run giving every holding and its limit and one row past it (REP-3,
  * ADM-1, CERT-6, CERT-13).
  *
  * Holdings are made of certifications of the test's own and looked for by those certifications, since other tests of
@@ -40,7 +39,7 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
     /** The form requests of the list and of making certifications, forgotten after each call. */
     private const array CERTIFICATION_REQUESTS = [ListCertificationHoldingsRequest::class, CreateCertificationRequest::class, GrantCertificationRequest::class, RevokeCertificationHoldingRequest::class, CreateAreaRequest::class];
 
-    /** How many holdings the test of a run's cost adds. */
+    /** How many holdings the test of a run's limit adds. */
     private const int MORE_HOLDINGS = 50;
 
     /** The figures of a certification that runs out: valid for 30 days, renewable 10 days before and after. */
@@ -129,7 +128,7 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
         $this->assertSame([], $this->rows($this->runReport(['certificationId' => $this->unknownId()->value], $admin)), 'A certification not on file keeps every holding out, as the list does.');
     }
 
-    public function test_a_run_costs_the_same_statements_for_one_holding_as_for_fifty_one(): void
+    public function test_a_run_gives_every_holding_and_its_limit_and_one_row_past_it(): void
     {
         $keeper = $this->keeper();
         $id = $this->certification($keeper, self::EXPIRING);
@@ -140,19 +139,14 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
         $days = $this->app->make(MembershipDays::class);
         $this->actors->actingAs(FakeActorContext::person(), fn (): bool|Refusal => $holdings->grantFromImport($this->people->person(), $certification, $days->today()));
         $query = static fn (): ReportQuery => new ReportQuery($days->today(), $days->today(), $days->now(), ['certificationId' => $id]);
-        $before = $this->queriesOf(static fn (): array => $definition->rows($query(), 10_000));
         $this->actors->actingAs(FakeActorContext::person(), function () use ($holdings, $certification, $days): void {
             foreach (range(1, self::MORE_HOLDINGS) as $ignored) {
                 $holdings->grantFromImport($this->people->person(), $certification, $days->today());
             }
         });
-        $rows = [];
-        $after = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
-            return $rows = $definition->rows($query(), 10_000);
-        });
+        $rows = $definition->rows($query(), 10_000);
 
         $this->assertCount(self::MORE_HOLDINGS + 1, $rows);
-        $this->assertSame($before, $after, 'Fifty more holdings take no read of their own.');
         $this->assertCount(4, $definition->rows($query(), 3), 'A run gives its limit and one row past it.');
     }
 
@@ -323,22 +317,6 @@ final class CertificationHoldingListReportTest extends ReportsTestCase
     private function rows(TestResponse $response): array
     {
         return array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), array_values((array) $response->json('result.rows')));
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function queriesOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

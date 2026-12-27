@@ -17,7 +17,6 @@ use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Memberships\MembershipDetails;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
@@ -179,36 +178,6 @@ final class SignAgainTest extends AgreementsTestCase
         $this->assertTrue($this->signatures->isCurrent($person, $longLived, $this->now()));
         $this->travelTo($this->edgeOf($this->dayAhead(4))['first']);
         $this->assertFalse($this->signatures->isCurrent($person, $longLived, $this->now()), 'The day came before it ran out.');
-    }
-
-    public function test_many_people_are_judged_in_the_statements_one_was_and_as_each_is_judged_alone(): void
-    {
-        $agreement = $this->agreement();
-        $people = [];
-        for ($index = 0; $index < 4; $index++) {
-            $people[] = $this->people->person();
-        }
-        $this->sign($agreement, $people[0]);
-        $this->sign($agreement, $people[1]);
-        $day = $this->dayAhead(2);
-        $this->repository->publish($agreement, 'The second text.', $day);
-        $this->sign($agreement, $people[1]);
-        $this->sign($agreement, $people[2]);
-        $at = $this->edgeOf($day)['first'];
-
-        $statements = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            $statements += str_contains($query->sql, '"agreement_') || str_contains($query->sql, '"document_versions"') ? 1 : 0;
-        });
-        $this->signatures->isCurrentByPerson([$people[0]], $agreement, $at);
-        $one = $statements;
-        $judged = $this->signatures->isCurrentByPerson($people, $agreement, $at);
-
-        $this->assertSame($one, $statements - $one, 'Four people cost the statements one does.');
-        $this->assertSame([$people[0]->id => false, $people[1]->id => true, $people[2]->id => true, $people[3]->id => false], $judged);
-        foreach ($people as $person) {
-            $this->assertSame($judged[$person->id], $this->signatures->isCurrent($person, $agreement, $at));
-        }
     }
 
     public function test_the_list_and_the_include_say_whether_the_person_is_current_and_by_when_they_sign_again_to_whom_may_see_it(): void

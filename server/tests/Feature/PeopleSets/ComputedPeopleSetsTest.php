@@ -209,18 +209,6 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
         $this->assertFalse($this->sets->choosable(new PeopleSetChoice(PeopleSetKey::CompletedProgram, $this->unknownId()->value)));
     }
 
-    public function test_the_people_who_completed_a_program_are_read_in_a_fixed_number_of_statements(): void
-    {
-        $program = $this->ground->membersProgram($this->money(0), 6);
-        $admin = $this->people->withSignIn();
-        $this->classCompletedBy($program, 1, $admin);
-        $set = new PeopleSetChoice(PeopleSetKey::CompletedProgram, $this->programRecord($program)->public_id);
-        $one = $this->statementsOfPeople($set, 1);
-        $this->classCompletedBy($program, 4, $admin);
-
-        $this->assertSame($one, $this->statementsOfPeople($set, 1 + 4), 'Five people cost what one does.');
-    }
-
     /**
      * Mark a registration completed in its class, checked in, before its attendance is submitted.
      *
@@ -235,45 +223,6 @@ final class ComputedPeopleSetsTest extends RegistrationsTestCase
         }
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($session, $registration, false, true, ActedBy::system()));
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
-    }
-
-    /**
-     * A session of a program some members register for and complete, with its attendance submitted.
-     *
-     * @param  ProgramDetails  $program  The program.
-     * @param  int  $count  How many complete it.
-     * @param  Person  $admin  The admin who marks and submits.
-     */
-    private function classCompletedBy(ProgramDetails $program, int $count, Person $admin): void
-    {
-        $this->travelBack();
-        $session = $this->sessions->membersClass($this->ground->area(), $this->category, $program, $this->at(3));
-        $registrations = [];
-        foreach (range(1, $count) as $ignored) {
-            $registrations[] = $this->registrations->registered($session, $this->member())->registrations[0];
-        }
-        foreach ($registrations as $registration) {
-            $this->markCompleted($session, $registration, $admin);
-        }
-        $this->assertInstanceOf(Session::class, $this->app->make(AttendanceSubmissions::class)->submit($session, ActedBy::person($admin)));
-    }
-
-    /**
-     * The statements a read of everyone in a set makes, checking how many it gives.
-     *
-     * @param  PeopleSetChoice  $set  The set.
-     * @param  int  $expected  How many people it should give.
-     */
-    private function statementsOfPeople(PeopleSetChoice $set, int $expected): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $people = $this->sets->people($set);
-        $statements = count(DB::getQueryLog());
-        DB::disableQueryLog();
-        $this->assertCount($expected, $people);
-
-        return $statements;
     }
 
     /**

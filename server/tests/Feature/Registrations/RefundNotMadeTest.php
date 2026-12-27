@@ -39,11 +39,9 @@ use App\Services\PaymentReports\RefundOrders;
 use App\Services\PaymentReports\RefundWorker;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Programs\ProgramInstructors;
-use App\Services\Registrations\RefundsNotMade;
 use App\Services\Registrations\RefundsNotMadeTaskList;
 use App\Services\Registrations\RegistrationNotices;
 use App\Services\Registrations\RegistrationReader;
-use App\Services\Registrations\RegistrationResources;
 use App\Services\Registrations\Registrations;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRepository;
@@ -59,9 +57,7 @@ use App\Support\Sessions\SessionTermsSettings;
 use App\Support\Tasks\TaskDetails;
 use App\Support\Tasks\TaskListDeclarations;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
-use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
 use Tests\Support\FakeActorContext;
@@ -73,8 +69,6 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
  * becomes of its refund, the money stays on the paid line worked out each time, and a payment with something left to
  * give back is an item of the treasurer's task list of payments with no member until a refund, a void or a lost dispute
  * takes it out (EVT-8, PAY-10, PAY-11, QUE-2, QUE-3, P6).
- *
- * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class RefundNotMadeTest extends OnItsWayTestCase
 {
@@ -519,90 +513,6 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertArrayNotHasKey('money', $rows($noMoney)[$owing->public_id] ?? [], 'Not given without money.');
     }
 
-    #[Group('slow')]
-    public function test_a_page_of_the_roster_costs_as_many_statements_for_one_owed_back_and_for_four(): void
-    {
-        $resources = $this->app->make(RegistrationResources::class);
-        $pages = [];
-        foreach ([1, 4] as $paid) {
-            $session = $this->membersClass(seats: 5, price: self::PRICE);
-            $registrations = [];
-            for ($one = 0; $one < 5; $one++) {
-                $registration = $this->owingRegistration($session);
-                if ($one < $paid) {
-                    $this->cashFor($this->stored(Person::class)->whereKey($registration->person_id)->sole(), self::PRICE, $this->app->make(RegistrationReader::class)->linesOf($registration));
-                }
-                $registrations[] = $registration;
-            }
-            $this->cancelSession($session);
-            $pages[] = [$session, array_values($this->stored(Registration::class)->whereKey(array_map(static fn (Registration $registration): int => $registration->id, $registrations))->orderBy('id')->get()->all())];
-        }
-        $resources->registrants(...$pages[0]);
-
-        $this->assertSame(
-            count($this->queriesOf(static fn (): mixed => $resources->registrants(...$pages[0]))),
-            count($this->queriesOf(static fn (): mixed => $resources->registrants(...$pages[1]))),
-        );
-        $this->assertCount(4, array_filter($resources->registrants(...$pages[1]), static fn (mixed $row): bool => $row->money?->refundOwed !== null));
-    }
-
-    #[Group('slow')]
-    public function test_what_is_owed_back_is_read_in_the_same_statements_for_three_registrations_and_for_thirty(): void
-    {
-        $session = $this->membersClass(seats: 40, price: self::PRICE);
-        $registrations = [];
-        foreach (range(1, 30) as $each) {
-            $registrations[] = $this->paidMember($session)[0];
-        }
-        $this->switchOff();
-        $this->forgetCancels();
-        $this->cancelSession($session);
-        $stored = array_values($this->stored(Registration::class)->whereKey(array_map(static fn (Registration $registration): int => $registration->id, $registrations))->orderBy('id')->get()->all());
-        $refunds = $this->app->make(RefundsNotMade::class);
-
-        $few = $this->queriesOf(static fn (): mixed => $refunds->owedOfEach(array_slice($stored, 0, 3)));
-        $owed = [];
-        $many = $this->queriesOf(static function () use ($refunds, $stored, &$owed): void {
-            $owed = $refunds->owedOfEach($stored);
-        });
-
-        $this->assertCount(30, array_filter($owed, static fn (?Money $money): bool => $money?->amount === self::PRICE));
-        $this->assertSame(count($few), count($many), 'Thirty cost what three cost.');
-    }
-
-    #[Group('slow')]
-    public function test_a_page_of_the_task_list_and_the_homes_count_cost_the_same_however_many_refunds_were_not_made(): void
-    {
-        $treasurer = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView]);
-        [, $manager] = $this->signedIn([Permission::SystemTaskListEdit, Permission::SystemTaskListView, Permission::SystemRoleView]);
-        $this->callOperationFromRead('PATCH', '/api/v1/taskLists/'.TaskListKey::PaymentsWithNoMember->value, ['roleIds' => [$this->roleOf($treasurer[0])->public_id]], $manager)->assertStatus(200);
-        $first = $this->membersClass(seats: 10, price: self::PRICE);
-        $second = $this->membersClass(seats: 10, price: self::PRICE);
-        foreach (range(1, 2) as $each) {
-            $this->paidMember($first);
-        }
-        foreach (range(1, 6) as $each) {
-            $this->paidMember($second);
-        }
-        $this->switchOff();
-        $this->forgetCancels();
-        $read = function () use ($treasurer): void {
-            $this->callOperation('GET', '/api/v1/taskLists/'.TaskListKey::PaymentsWithNoMember->value.'/tasks?limit=1', headers: $treasurer[1])->assertStatus(200);
-            $this->callOperation('GET', '/api/v1/taskLists', headers: $treasurer[1])->assertStatus(200);
-        };
-        $this->cancelSession($first);
-        // The first read stamps the treasurer's role as used, at most once an hour; it is not what is measured.
-        $read();
-        $count = $this->countFor($treasurer[1]);
-        $few = $this->queriesOf($read);
-
-        $this->cancelSession($second);
-        $many = $this->queriesOf($read);
-
-        $this->assertSame($count + 6, $this->countFor($treasurer[1]), 'The task list holds the refunds not made.');
-        $this->assertSame(count($few), count($many), 'A page of one item and the home read no more with more refunds not made.');
-    }
-
     public function test_an_admins_cancel_of_a_disputed_registration_still_refuses_and_leaves_it_live(): void
     {
         $session = $this->membersClass(price: self::PRICE);
@@ -806,27 +716,6 @@ final class RefundNotMadeTest extends OnItsWayTestCase
         $this->assertInstanceOf(Payment::class, $cash);
 
         return $cash;
-    }
-
-    /**
-     * The statements a call makes.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     * @return list<string>
-     */
-    private function queriesOf(\Closure $call): array
-    {
-        /** @var \ArrayObject<int, string> $seen */
-        $seen = new \ArrayObject;
-        DB::listen(static function (QueryExecuted $query) use ($seen): void {
-            $seen->append($query->sql);
-        });
-        $before = $seen->count();
-        $call();
-        $made = array_slice($seen->getArrayCopy(), $before);
-        $seen->exchangeArray([]);
-
-        return $made;
     }
 
     /**

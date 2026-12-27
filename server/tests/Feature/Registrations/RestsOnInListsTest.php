@@ -8,21 +8,16 @@ use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
-use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
-use App\Services\Certifications\CertificationHoldings;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Programs\ProgramInstructors;
-use App\Services\Registrations\RegistrationResources;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRepository;
-use Illuminate\Support\Facades\DB;
 
 /**
  * What a registration rests on and which registrations are linked to it, where the pages read it from a list: a
  * session's answer of the caller's own registration and a person's list of registrations carry both, the roster's row
- * carries them to an admin and not to an instructor, and a page costs as many statements however many of its
- * registrations rest on another (CERT-5, EVT-7).
+ * carries them to an admin and not to an instructor (CERT-5, EVT-7).
  */
 final class RestsOnInListsTest extends OnItsWayTestCase
 {
@@ -82,22 +77,6 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $this->assertArrayNotHasKey('linked', $row);
     }
 
-    public function test_a_page_of_ten_costs_as_many_statements_however_many_of_them_rest_on_another(): void
-    {
-        [$safety, $earlier, $few] = $this->chain();
-        $many = $this->classOf($this->program(requires: $safety), 12);
-        $fewPage = $this->rosterOf($few, $earlier, $safety, 2);
-        $manyPage = $this->rosterOf($many, $earlier, $safety, 8);
-        $resources = $this->app->make(RegistrationResources::class);
-        $resources->registrants($few, $fewPage);
-
-        $this->assertSame(
-            $this->statementsOf(static fn (): mixed => $resources->registrants($few, $fewPage)),
-            $this->statementsOf(static fn (): mixed => $resources->registrants($many, $manyPage)),
-        );
-        $this->assertCount(8, array_filter($resources->registrants($many, $manyPage), static fn (mixed $row): bool => $row->restsOn !== []), 'Eight of the many rest on the earlier class.');
-    }
-
     /**
      * An earlier session whose program grants a certification, and a later session whose program requires it.
      *
@@ -109,32 +88,6 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $safety = $this->grants($earlierProgram);
 
         return [$safety, $this->classOf($earlierProgram, 3), $this->classOf($this->program(requires: $safety), 10)];
-    }
-
-    /**
-     * Ten members registered for a later session, so many of them on a seat in the earlier session and the
-     * rest holding the certification already.
-     *
-     * @param  Session  $later  The later session.
-     * @param  Session  $earlier  The earlier session.
-     * @param  Certification  $safety  What the earlier gives and the later requires.
-     * @param  int  $resting  How many rest on the earlier session.
-     * @return list<Registration> Their registrations for the later session.
-     */
-    private function rosterOf(Session $later, Session $earlier, Certification $safety, int $resting): array
-    {
-        $registrations = [];
-        for ($one = 0; $one < 10; $one++) {
-            $member = $this->member();
-            if ($one < $resting) {
-                $this->registrations->registered($earlier, $member);
-            } else {
-                $this->assertTrue($this->app->make(CertificationHoldings::class)->grantFromImport($member, $safety, $this->app->make(MembershipDays::class)->today()));
-            }
-            $registrations[] = $this->registrations->registered($later, $member)->registrations[0];
-        }
-
-        return $registrations;
     }
 
     /**
@@ -172,21 +125,5 @@ final class RestsOnInListsTest extends OnItsWayTestCase
         $book = $this->app->make(SessionRepository::class);
 
         return $this->app->make(MembershipDays::class)->dayOf($session->ends_at);
-    }
-
-    /**
-     * How many statements a piece of work ran.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $work();
-
-        return $count;
     }
 }

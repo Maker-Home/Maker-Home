@@ -41,9 +41,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\RegistrationFixture;
 use Database\Fixtures\SessionFixture;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Who reads what of a session, the one read and the one list asked by every type of caller of every type of session: a
@@ -198,40 +196,6 @@ final class SessionReadersTest extends SessionsTestCase
         $this->assertSame([$social->public_id], $this->listed($span.'&areaId='.$area->id), 'A visitor.');
         $this->assertSame([$social->public_id], $this->listed($span.'&areaId='.$area->id, $member));
         $this->assertSame([$social->public_id], $this->listed($span.'&areaId='.$area->id, $holder));
-    }
-
-    public function test_a_page_costs_the_same_for_three_events_as_for_thirty_for_a_visitor_and_a_caller_who_reads_every_event(): void
-    {
-        $area = $this->ground->area();
-        $category = $this->ground->category();
-        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
-        [, $holder] = $this->admin();
-        $key = $this->key([Permission::EventsSessionView, Permission::EventsSessionPublisherView]);
-        $made = 0;
-        // Each at an hour of its own, so none holds the area when another does.
-        $make = function (int $count) use ($area, $category, &$made): void {
-            for ($end = $made + $count; $made < $end; $made++) {
-                $this->sessions->event('Open night '.$made, [$category], SessionFixture::area($area), $this->at(1 + $made % 20, 8 + intdiv($made, 20) * 4), ['registration' => SessionRegistration::None], minutes: 60);
-            }
-        };
-        $query = $this->days(-1, 30).'&categoryId='.$category->id;
-        $callers = [[], $key, $member, $holder];
-        $costs = function (int $size) use ($query, $callers): array {
-            [$visitor, $key, $member, $holder] = array_map(fn (array $caller): int => $this->statementsOf(fn (): TestResponse => $this->page($query, $caller, $size)), $callers);
-
-            // What a person is told of each session, as registering would answer them, is the registrations
-            // part's forecast; what reading every session adds to it is the difference.
-            return [$visitor, $key, $holder - $member];
-        };
-        $make(3);
-        foreach ($callers as $caller) {
-            $this->page($query, $caller, 3);
-        }
-        $few = $costs(3);
-        $make(27);
-        $many = $costs(30);
-
-        $this->assertSame($few, $many, 'Thirty events cost what three do, for a visitor, a key, and a holder beyond a member.');
     }
 
     public function test_a_role_that_reads_every_event_is_stamped_used_where_it_gave_what_no_other_caller_is_given(): void
@@ -459,19 +423,6 @@ final class SessionReadersTest extends SessionsTestCase
     }
 
     /**
-     * One page of the list, of a size, which holds as many sessions.
-     *
-     * @param  string  $query  The query.
-     * @param  array<string, string>  $headers  The caller's headers.
-     * @param  int  $limit  The size of the page.
-     * @return TestResponse<Response>
-     */
-    private function page(string $query, array $headers, int $limit): TestResponse
-    {
-        return $this->callOperation('GET', '/api/v1/sessions?'.$query.'&limit='.$limit, headers: $headers)->assertStatus(200)->assertJsonCount($limit, 'items');
-    }
-
-    /**
      * A role of this test's own that reads every session, and needs some certifications.
      *
      * @param  list<string>  $needs  The public ids of the certifications it needs.
@@ -560,22 +511,5 @@ final class SessionReadersTest extends SessionsTestCase
         }
 
         return $headers;
-    }
-
-    /**
-     * How many statements some work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

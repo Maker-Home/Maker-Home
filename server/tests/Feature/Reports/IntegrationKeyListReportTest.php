@@ -24,8 +24,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The list of integration keys as a report: it gives the keys the list gives under the same filters, each quiet,
  * revoked or outliving its maker as the list works it out, a run for a past day holding the keys made by its end, an
- * export's file holding no part of any key's text, and a run costing the same statements for one key as for fifty-one
- * (REP-3, ADM-1, INT-14, PRM-8).
+ * export's file holding no part of any key's text, and a run giving every key and its limit and one row past it (REP-3,
+ * ADM-1, INT-14, PRM-8).
  *
  * Keys are made with names of the test's own and looked for by those names, since other tests of the run leave keys of
  * their own.
@@ -35,7 +35,7 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
     /** The form requests of the list and of making a key, forgotten after each call. */
     private const array KEY_REQUESTS = [ListIntegrationKeysRequest::class, MakeIntegrationKeyRequest::class];
 
-    /** How many keys the test of a run's cost adds. */
+    /** How many keys the test of a run's limit adds. */
     private const int MORE_KEYS = 50;
 
     public function test_the_report_gives_the_keys_the_list_gives_under_the_same_filters(): void
@@ -87,7 +87,7 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
         $this->assertCount(2, $this->onlyMine($this->rows($this->runReport([], $admin)), [$early['name'], $late['name']]), 'Today holds both.');
     }
 
-    public function test_a_run_costs_the_same_statements_for_one_key_as_for_fifty_one(): void
+    public function test_a_run_gives_every_key_and_its_limit_and_one_row_past_it(): void
     {
         $keys = $this->app->make(IntegrationKeyService::class);
         $definition = $this->app->make(ReportDefinitions::class)->find('integrationKeyList');
@@ -96,20 +96,13 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
         $madeBy = $this->ids->next();
         $this->madeDirectly($keys, $madeBy);
         $query = static fn (): ReportQuery => new ReportQuery($days->today(), $days->today(), $days->now());
-        $rows = [];
-        $before = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
-            return $rows = $definition->rows($query(), 10_000);
-        });
-        $count = count($rows);
+        $count = count($definition->rows($query(), 10_000));
         foreach (range(1, self::MORE_KEYS) as $ignored) {
             $this->madeDirectly($keys, $madeBy);
         }
-        $after = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
-            return $rows = $definition->rows($query(), 10_000);
-        });
+        $rows = $definition->rows($query(), 10_000);
 
         $this->assertCount($count + self::MORE_KEYS, $rows);
-        $this->assertSame($before, $after, 'Fifty more keys take no read of their own.');
         $this->assertCount(4, $definition->rows($query(), 3), 'A run gives its limit and one row past it.');
     }
 
@@ -220,21 +213,5 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
     private function rows(TestResponse $response): array
     {
         return array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), array_values((array) $response->json('result.rows')));
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function queriesOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

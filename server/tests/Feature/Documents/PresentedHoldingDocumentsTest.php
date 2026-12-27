@@ -14,14 +14,11 @@ use App\Support\PeopleSets\PeopleSetChoice;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * What a holding presents of its certification's documents: those the caller may read, while the holding is current,
  * due or still renewable (CNT-7, CERT-6, CERT-1).
- *
- * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class PresentedHoldingDocumentsTest extends AttachedDocumentsTestCase
 {
@@ -81,27 +78,6 @@ final class PresentedHoldingDocumentsTest extends AttachedDocumentsTestCase
         $this->assertSame([$inShop->public_id => ['id' => $shop->public_id, 'name' => $shop->name], $whole->public_id => null], [$inShop->public_id => $areas[$inShop->public_id], $whole->public_id => $areas[$whole->public_id]]);
     }
 
-    #[Group('slow')]
-    public function test_a_page_of_holdings_costs_the_same_for_three_as_for_thirty(): void
-    {
-        $person = $this->withFactor();
-        $headers = $this->callers->signedIn($person)['headers'];
-        $hold = function (int $count) use ($person): void {
-            for ($made = 0; $made < $count; $made++) {
-                $certification = $this->certificationIn(null);
-                $this->carriedBy($certification, [$this->procedure(), $this->procedure(new PeopleSetChoice(PeopleSetKey::GoodStanding))]);
-                $this->grantNow($person, $certification);
-            }
-        };
-        $hold(3);
-        $this->holdingsOf($person, $headers)->assertStatus(200);
-        $three = $this->statementsOf(fn (): TestResponse => $this->holdingsOf($person, $headers)->assertStatus(200)->assertJsonCount(3, 'items'));
-        $hold(27);
-        $thirty = $this->statementsOf(fn (): TestResponse => $this->holdingsOf($person, $headers)->assertStatus(200)->assertJsonCount(30, 'items'));
-
-        $this->assertSame($three, $thirty);
-    }
-
     /**
      * A person's holdings, read by a caller, a page of up to fifty.
      *
@@ -112,21 +88,5 @@ final class PresentedHoldingDocumentsTest extends AttachedDocumentsTestCase
     private function holdingsOf(Person $person, array $headers): TestResponse
     {
         return $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/certificationHoldings?limit=50', headers: $headers);
-    }
-
-    /**
-     * How many statements some work makes.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

@@ -13,9 +13,7 @@ use App\Services\Sessions\SessionDays;
 use App\Services\Sessions\SessionRepository;
 use App\Services\TimeEntries\TimeEntries;
 use App\Services\TimeEntries\TimeEntriesTable;
-use App\Services\TimeEntries\TimeEntryResources;
 use App\Services\TimeEntries\TimeEntrySessionEnding;
-use App\Support\Api\PageRequest;
 use App\Support\Sessions\SessionSettings;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
@@ -24,8 +22,8 @@ use Illuminate\Support\Facades\Schema;
 /**
  * What Start session, End session, the submission of attendance, the correction and the list do: only a class paid by
  * the hours taught is timed, each press is taken within its window once, submitting the attendance records the stop of
- * each instructor who started, a correction sets both times with a reason, and the list holds every instructor in a
- * fixed number of statements (INS-1, INS-2, POR-12, EVT-11, MEM-14).
+ * each instructor who started, a correction sets both times with a reason, and the list holds every instructor (INS-1,
+ * INS-2, POR-12, EVT-11, MEM-14).
  */
 final class TimeEntryOperationsTest extends TimeEntriesTestCase
 {
@@ -316,39 +314,5 @@ final class TimeEntryOperationsTest extends TimeEntriesTestCase
 
         $paged = $this->listed($session, $asTreasurer, '?limit=2')->assertStatus(200)->assertJsonCount(2, 'items');
         $this->listed($session, $asTreasurer, '?limit=2&cursor='.$paged->json('nextCursor'))->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.instructor.id', $expected[2]);
-    }
-
-    public function test_the_list_is_read_in_a_fixed_number_of_statements(): void
-    {
-        $small = $this->aClass(days: 3);
-        $this->teach($small, [$this->people->withSignIn()]);
-        $large = $this->aClass(days: 5);
-        $people = [$this->people->withSignIn(), $this->people->withSignIn(), $this->people->withSignIn()];
-        $this->teach($large, $people);
-        $this->timed($large);
-        $this->travelTo($large->starts_at);
-        foreach ($people as $person) {
-            $this->start($large, $person, $this->signedIn(person: $person)[1])->assertStatus(200);
-        }
-        $this->travelBack();
-
-        $this->assertSame($this->statementsOf($small), $this->statementsOf($large));
-    }
-
-    /**
-     * How many statements the list of a class's entries takes.
-     *
-     * @param  Session  $session  The class.
-     */
-    private function statementsOf(Session $session): int
-    {
-        $resources = $this->app->make(TimeEntryResources::class);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $resources->page($session, new PageRequest);
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

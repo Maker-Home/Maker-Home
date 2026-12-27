@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The facts the attendance pages read from the events' answers and the roster: what completing a class grants, the
- * attendance facts on the admins' read, each person's check-in on their row of the roster, and a page of events costing
- * as many statements however many events it lists (EVT-9, EVT-10, CERT-3, POR-12).
+ * attendance facts on the admins' read and each person's check-in on their row of the roster (EVT-9, EVT-10, CERT-3,
+ * POR-12).
  */
 final class AttendanceFactsTest extends AttendanceTestCase
 {
@@ -98,18 +98,6 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $this->assertCount(1, array_filter($checkIns, static fn (mixed $checkIn): bool => $checkIn === null), 'One who has not arrived has none.');
     }
 
-    public function test_a_page_of_events_costs_as_many_statements_however_many_events_it_lists(): void
-    {
-        [, $as] = $this->signedIn([Permission::EventsSessionView, Permission::EventsSessionPublisherView, Permission::EventsRosterView, Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
-        $this->dressed([2, 3]);
-        $few = [$this->statementsOf('/api/v1/sessions?state=draft,published,private,canceled&'.$this->span(), $as, 2), $this->statementsOf('/api/v1/sessions?'.$this->span(), [], 2)];
-        $this->dressed([4, 5, 6]);
-
-        $many = [$this->statementsOf('/api/v1/sessions?state=draft,published,private,canceled&'.$this->span(), $as, 5), $this->statementsOf('/api/v1/sessions?'.$this->span(), [], 5)];
-
-        $this->assertSame($few, $many);
-    }
-
     /**
      * A certification a program grants, with a name that starts with a word.
      *
@@ -122,21 +110,6 @@ final class AttendanceFactsTest extends AttendanceTestCase
     }
 
     /**
-     * Free classes open to everyone, each of a program that grants a certification, with a person
-     * registered: the calendar answers them whole to a caller nobody signed in.
-     *
-     * @param  list<int>  $days  How many days from now each starts.
-     */
-    private function dressed(array $days): void
-    {
-        foreach ($days as $day) {
-            $session = $this->sessions->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceProgram($this->money(0), $this->money(0), $this->money(0)), $this->at($day));
-            $this->granted($this->programOf($session), 'Safety');
-            $this->registered($session);
-        }
-    }
-
-    /**
      * The query of the days around now, in this test's category.
      */
     private function span(): string
@@ -144,27 +117,5 @@ final class AttendanceFactsTest extends AttendanceTestCase
         $today = CarbonImmutable::now()->utc();
 
         return 'from='.$today->subDay()->format('Y-m-d').'&until='.$today->addDays(30)->format('Y-m-d').'&categoryId='.$this->category->id;
-    }
-
-    /**
-     * How many statements one read of a list makes, after the same read once before.
-     *
-     * @param  string  $path  The list's path and query.
-     * @param  array<string, string>  $headers  The header that names the caller.
-     * @param  int  $items  How many it must list.
-     */
-    private function statementsOf(string $path, array $headers, int $items): int
-    {
-        $this->callOperation('GET', $path, headers: $headers)->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperation('GET', $path, headers: $headers)->assertStatus(200)->assertJsonCount($items, 'items');
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
     }
 }

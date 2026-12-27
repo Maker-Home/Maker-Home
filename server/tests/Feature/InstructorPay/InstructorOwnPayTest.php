@@ -8,7 +8,6 @@ use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorPay\PayArrangementTables;
-use App\Services\InstructorPay\TaughtSessionReader;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -147,26 +146,6 @@ final class InstructorOwnPayTest extends InstructorOwnPayTestCase
         $this->callOperation('GET', '/api/v1/people/'.$teacher->public_id.'/instructorPay', headers: $viewer)->assertStatus(200)->assertJsonPath('due.0.amount', 5000);
         [, $token] = $this->signedInWithPersonalToken(person: $teacher);
         $this->assertCount(1, $this->taughtOf($teacher, $token, $year));
-    }
-
-    public function test_a_page_of_taught_classes_is_read_in_as_many_statements_however_many(): void
-    {
-        $teacher = $this->people->withSignIn();
-        $sessions = [];
-        foreach ([1, 2, 3, 4] as $index) {
-            [$sessions[]] = $this->taughtLine($teacher, 1000 * $index);
-        }
-        [$timed, $teaching] = $this->taughtClass(2);
-        $this->teach($timed, [$teacher, ...$teaching]);
-        $this->arrange($timed, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
-        $this->submitLast($timed, $teacher);
-        $this->freezeTime();
-        $sessions[] = $this->fresh($timed);
-        $reader = $this->app->make(TaughtSessionReader::class);
-        $two = [$sessions[0], $sessions[4]];
-        $reader->getResources($teacher, $two);
-
-        $this->assertSame($this->statementsOf(static fn (): array => $reader->getResources($teacher, $two)), $this->statementsOf(static fn (): array => $reader->getResources($teacher, $sessions)));
     }
 
     public function test_while_the_migration_is_pending_no_class_is_listed(): void

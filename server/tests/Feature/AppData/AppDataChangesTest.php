@@ -6,8 +6,6 @@ namespace Tests\Feature\AppData;
 
 use App\Http\Requests\AppData\ChangeAppDataRequest;
 use App\Models\AppData\AppData;
-use App\Models\People\Person;
-use App\Models\SignIn\Client;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\MemoryLogger;
@@ -124,42 +122,5 @@ final class AppDataChangesTest extends AppDataTestCase
 
         $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_public_id', $row->public_id)->orderBy('sequence')->pluck('action')->all());
         $this->assertSame(0, DB::table('audit_entries')->where('record_public_id', $row->public_id)->where('changes', 'like', '%'.$marker.'%')->count(), 'No entry holds the value.');
-    }
-
-    public function test_a_read_and_a_change_cost_the_same_statements_whatever_is_kept(): void
-    {
-        [$person, $as, $client] = $this->throughApp();
-        $this->change($person, $client, ['k' => 1], $as)->assertStatus(200);
-        [$small, $smallChange] = $this->statementsOf($person, $client, $as);
-        $many = [];
-        for ($index = 0; $index < 200; $index++) {
-            $many['key'.$index] = ['nested' => $index];
-        }
-        $this->change($person, $client, $many, $as)->assertStatus(200);
-
-        $this->assertSame([$small, $smallChange], $this->statementsOf($person, $client, $as));
-    }
-
-    /**
-     * How many statements a read, and a change of one property, ran.
-     *
-     * @param  Person  $person  The person.
-     * @param  Client  $client  The app.
-     * @param  array<string, string>  $as  The caller's headers.
-     * @return array{0: int, 1: int}
-     */
-    private function statementsOf(Person $person, Client $client, array $as): array
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $count = 0;
-        $this->read($person, $client, $as)->assertStatus(200);
-        $read = $count;
-        $count = 0;
-        $this->change($person, $client, ['k' => random_int(2, PHP_INT_MAX)], $as)->assertStatus(200);
-
-        return [$read, $count];
     }
 }

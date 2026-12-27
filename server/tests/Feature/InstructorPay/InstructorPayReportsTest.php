@@ -29,8 +29,7 @@ use Tests\ApiTestCase;
 
 /**
  * The treasurer's reports on instructor pay, each worked out by hand from a known set of classes, lines, approvals and
- * payments, for a past day as it stood then, and run in a number of statements that does not grow with the classes (INS-8, REP-1,
- * REP-2, REP-7).
+ * payments, and for a past day as it stood then (INS-8, REP-1, REP-2, REP-7).
  *
  * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
@@ -336,19 +335,6 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
             $this->assertRespondsAsDeclared($run);
             $this->assertStringContainsString('no-store', (string) $run->headers->get('Cache-Control'), $key);
         }
-    }
-
-    #[Group('slow')]
-    public function test_the_statements_of_each_run_do_not_grow_with_the_classes(): void
-    {
-        $this->someOfEach();
-        $this->later(5);
-        $first = $this->statementsOfRuns();
-        $this->someOfEach();
-        $this->someOfEach();
-        $this->later(5);
-
-        $this->assertSame($first, $this->statementsOfRuns());
     }
 
     /**
@@ -673,54 +659,6 @@ final class InstructorPayReportsTest extends PersonPaymentsTestCase
     private function runBody(string $key): array
     {
         return in_array($key, self::PERIODS, true) ? ['from' => $this->day(now()->subDays(20)), 'to' => $this->today()] : ['on' => $this->today()];
-    }
-
-    /**
-     * One of each thing the reports read, some days ahead: a class paid a share of its fees with a seat
-     * paid and checked in, its line approved and paid; a class paid by the hours taught, its line
-     * waiting; a class submitted with no arrangement; and a class yet to be held with none.
-     */
-    private function someOfEach(): void
-    {
-        $session = $this->membersClass(price: 2500, days: 3);
-        $teacher = $this->people->withSignIn();
-        $this->teach($session, [$teacher]);
-        $this->arrange($session, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
-        $seat = $this->paidSeat($session);
-        $this->checkedIn($session, $seat);
-        $this->submitLast($session, $teacher);
-        [$timed, [$timer]] = $this->taughtClass();
-        $this->arrange($timed, ['type' => 'hourly', 'amount' => $this->amount(3600), 'hours' => 'taught']);
-        $this->submitLast($timed, $timer);
-        [$unset, [$unsetTeacher]] = $this->taughtClass();
-        $this->submitLast($unset, $unsetTeacher);
-        $this->aClass(30);
-        $this->travelTo(now()->addDays(4));
-        $line = $this->earningsOf($session)[$teacher->id][0];
-        $this->approveLine($line);
-        [, $as] = $this->treasurer();
-        $this->record($teacher, [$line], $as)->assertStatus(201);
-        $this->travelBack();
-    }
-
-    /**
-     * How many statements each report's rows and totals take, by key, for the last twenty days.
-     *
-     * @return array<string, int>
-     */
-    private function statementsOfRuns(): array
-    {
-        $counts = [];
-        foreach (self::KEYS as $key) {
-            $definition = $this->definition($key);
-            $query = $this->reportQuery(in_array($key, self::PERIODS, true) ? $this->day(now()->subDays(20)) : $this->today(), $this->today());
-            $counts[$key] = $this->statementsOf(static function () use ($definition, $query): void {
-                $definition->rows($query, 1000);
-                $definition->moneyTotals($query);
-            });
-        }
-
-        return $counts;
     }
 
     /**

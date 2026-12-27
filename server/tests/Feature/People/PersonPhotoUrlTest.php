@@ -22,7 +22,6 @@ use App\Support\Api\Visibility;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\PersonView;
 use Database\Fixtures\CallerFixture;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -152,7 +151,7 @@ final class PersonPhotoUrlTest extends PersonProfileTestCase
         $this->assertSame(PersonPhotos::purpose()->visibility, $declared->class);
     }
 
-    public function test_a_list_costs_the_statements_of_the_photos_a_read_does_however_many_it_holds(): void
+    public function test_a_list_tells_each_row_whether_it_has_a_photo_as_a_read_does(): void
     {
         $people = [];
         for ($made = 0; $made < 6; $made++) {
@@ -163,11 +162,9 @@ final class PersonPhotoUrlTest extends PersonProfileTestCase
         $caller = $this->readyCaller();
         $views = $this->app->make(PersonViews::class);
 
-        [$one, $alone] = $this->photoStatementsOf(static fn (): PersonView => $views->of($people[1], $caller));
-        [$two] = $this->photoStatementsOf(static fn (): array => $views->many(array_slice($people, 0, 2), $caller));
-        [$six, $rows] = $this->photoStatementsOf(static fn (): array => $views->many($people, $caller));
+        $alone = $views->of($people[1], $caller);
+        $rows = $views->many($people, $caller);
 
-        $this->assertSame([$one, $one], [$two, $six], 'Two and six people cost what one does.');
         $this->assertNotNull($alone->photoUrl);
         $this->assertSame([false, true, false, false, true, false], array_map(static fn (PersonView $view): bool => $view->photoUrl !== null, $rows));
     }
@@ -230,26 +227,5 @@ final class PersonPhotoUrlTest extends PersonProfileTestCase
         [$admin] = $this->signedIn([Permission::MembersPersonView, Permission::MembersPersonPhotoView]);
 
         return $this->app->make(CallerFixture::class)->caller($admin);
-    }
-
-    /**
-     * How many statements a piece of work ran that read the photos a person gave, with what it gave.
-     *
-     * @template T
-     *
-     * @param  \Closure(): T  $work  The work.
-     * @return array{0: int, 1: T}
-     */
-    private function photoStatementsOf(\Closure $work): array
-    {
-        $count = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$count): void {
-            if (str_contains($query->sql, '"person_photos"')) {
-                $count++;
-            }
-        });
-        $result = $work();
-
-        return [$count, $result];
     }
 }

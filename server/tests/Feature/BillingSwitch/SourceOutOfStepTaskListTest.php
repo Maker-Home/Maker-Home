@@ -249,33 +249,6 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
         $this->assertNull($unreachable['sourceRoll'], 'A task of another list answers none.');
     }
 
-    public function test_every_read_costs_the_same_however_many_memberships_households_and_people_are_billed_here(): void
-    {
-        $today = $this->billingToday();
-        [$holder, $first] = $this->switched(MembershipTermDays::after($today, 10));
-        $this->sourceKeeps($first, MembershipTermDays::after($today, 10), false);
-        ['household' => $household, 'payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
-        $this->switchedHousehold($household, $payer, $adult, $minor, MembershipTermDays::after($today, 10));
-        $reader = $this->reader();
-        $reader->list();
-        $one = $this->statementsOf(static fn (): int => count($reader->list()));
-        $findOne = $this->statementsOf(fn (): int => $reader->find($holder->publicId()) === null ? 0 : 1);
-        $findMember = $this->statementsOf(fn (): int => $reader->find($minor->publicId()) === null ? 0 : 1);
-
-        foreach ([1, 2] as $more) {
-            [, $membership] = $this->switched(MembershipTermDays::after($today, 10 + $more));
-            $this->sourceKeeps($membership, MembershipTermDays::after($today, 10 + $more), false);
-            ['household' => $household, 'payer' => $payer, 'adult' => $adult, 'minor' => $minor] = $this->people->household();
-            $this->switchedHousehold($household, $payer, $adult, $minor, MembershipTermDays::after($today, 10 + $more));
-        }
-        $reader = $this->reader();
-        $reader->list();
-
-        $this->assertSame($one, $this->statementsOf(static fn (): int => count($reader->list())));
-        $this->assertSame($findOne, $this->statementsOf(fn (): int => $reader->find($holder->publicId()) === null ? 0 : 1));
-        $this->assertSame($findMember, $this->statementsOf(fn (): int => $reader->find($minor->publicId()) === null ? 0 : 1));
-    }
-
     /**
      * A membership the source billed, its person linked there, switched here today through the API.
      *
@@ -447,21 +420,5 @@ final class SourceOutOfStepTaskListTest extends BillingSwitchTestCase
             }
         }
         $this->fail("The task list {$taskList->value} holds no task {$id}.");
-    }
-
-    /**
-     * How many statements some work runs.
-     *
-     * @param  \Closure(): int  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

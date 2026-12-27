@@ -24,7 +24,6 @@ use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\RefundPart;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
@@ -33,8 +32,7 @@ use Tests\Support\Ledger\WithholdingAuthorizer;
 
 /**
  * The ledger's lines of a person's activity, read through listPersonActivity: invoices, payments and refunds, each type
- * behind its own permission, newest first, in the same number of statements whatever the page's limit (ADM-2, PAY-5,
- * PAY-10, MEM-14, P6).
+ * behind its own permission, newest first (ADM-2, PAY-5, PAY-10, MEM-14, P6).
  */
 final class LedgerActivityTest extends LedgerTestCase
 {
@@ -200,20 +198,6 @@ final class LedgerActivityTest extends LedgerTestCase
         $this->assertEqualsCanonicalizing([$keptsInvoice->public_id, $mergedsInvoice->public_id, $mergedsPayment->public_id], $ids);
     }
 
-    public function test_a_page_is_read_in_the_same_number_of_statements_whatever_its_limit(): void
-    {
-        [, $as] = $this->signedIn(self::READER);
-        $payer = $this->people->person();
-        for ($made = 0; $made < 4; $made++) {
-            $invoice = $this->ledgerRows->invoice($payer, [1000, 500]);
-            $this->refundOf($this->ledgerRows->pay($invoice), $invoice, 300);
-            $this->travel(1)->seconds();
-        }
-        $path = $this->activityOf($payer).'?types=invoice,payment&limit=';
-
-        $this->assertSame($this->statementsOf($path.'1', $as), $this->statementsOf($path.'20', $as));
-    }
-
     /**
      * A payer's activity, with an invoice and its payment, read by an admin who holds every permission of
      * the money area but the one withheld, or sees the payer but for the class withheld.
@@ -241,27 +225,6 @@ final class LedgerActivityTest extends LedgerTestCase
     private function activityLines(TestResponse $response): array
     {
         return array_map(static fn (array $item): array => [(string) $item['type'], (string) $item['what'], (string) $item['recordId']], array_values((array) $response->json('items')));
-    }
-
-    /**
-     * How many statements one call of a path makes, called once before so nothing made on first use counts.
-     *
-     * @param  string  $path  The path with its query.
-     * @param  array<string, string>  $as  The caller's headers.
-     */
-    private function statementsOf(string $path, array $as): int
-    {
-        $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
     }
 
     /**

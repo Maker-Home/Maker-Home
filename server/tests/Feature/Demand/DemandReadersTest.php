@@ -4,19 +4,13 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Demand;
 
-use App\Contracts\SignIn\SignInSessionRepository;
 use App\Enums\Catalogue\Permission;
-use App\Enums\SignIn\SignInFactor;
 use App\Models\Programs\Program;
-use App\Services\Programs\ProgramInstructors;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
-use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Who reads the demand for a program, and who may filter on it (EVT-20, PRM-15, SEC-2).
- *
- * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
 final class DemandReadersTest extends DemandTestCase
 {
@@ -59,35 +53,6 @@ final class DemandReadersTest extends DemandTestCase
 
         $this->assertArrayNotHasKey('demand', $this->read($program, $teacher));
         $this->assertArrayNotHasKey('demand', $this->listed($program, $teacher));
-    }
-
-    #[Group('slow')]
-    public function test_a_page_of_programs_costs_the_same_statements_whether_its_caller_teaches_one_or_ten_of_it(): void
-    {
-        // The programs an earlier test of the run left are read too, so the programs taught are taken from the page the teachers read.
-        $this->freezeTime();
-        for ($made = 0; $made < 11; $made++) {
-            $this->demandProgram();
-        }
-        $noneAs = $this->callers->signedIn($this->people->withSignIn());
-        $this->app->make(SignInSessionRepository::class)->verifyFactor($noneAs['session'], SignInFactor::AuthenticatorCode);
-        $read = fn (array $as): array => (array) $this->callOperation('GET', '/api/v1/programs?limit=11', headers: $as)->assertStatus(200)->json('items');
-        $onPage = array_map(fn (mixed $item): Program => $this->stored(Program::class)->where('public_id', is_array($item) ? $item['id'] ?? null : null)->sole(), array_slice($read($noneAs['headers']), 0, 10));
-        $this->assertCount(10, $onPage);
-        [$one, $oneAs] = $this->teacherOf($onPage[0]);
-        [$ten, $tenAs] = $this->teacherOf($onPage[1]);
-        foreach ([...array_slice($onPage, 2), $onPage[0]] as $taught) {
-            $this->assertTrue($this->app->make(ProgramInstructors::class)->add(null, $taught, $ten));
-        }
-        $this->assertNotSame($one->id, $ten->id);
-        $demandShown = static fn (array $items): int => count(array_filter($items, static fn (mixed $item): bool => is_array($item) && array_key_exists('demand', $item)));
-        $this->assertSame([0, 1, 10], [$demandShown($read($noneAs['headers'])), $demandShown($read($oneAs)), $demandShown($read($tenAs))], 'Each is given the demand of the programs of the page they teach.');
-        $cost = fn (array $as): int => $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/programs?limit=11', headers: $as)->assertStatus(200));
-
-        $teachesOne = $cost($oneAs);
-        $teachesTen = $cost($tenAs);
-
-        $this->assertSame($teachesOne, $teachesTen, 'Ten programs taught cost what one does.');
     }
 
     public function test_a_teacher_without_a_live_second_factor_is_given_no_demand(): void

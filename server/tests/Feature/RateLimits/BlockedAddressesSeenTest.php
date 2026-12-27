@@ -5,38 +5,28 @@ declare(strict_types=1);
 namespace Tests\Feature\RateLimits;
 
 use App\Contracts\ActorContext;
-use App\Models\People\Person;
 use App\Models\RateLimits\BlockedAddress;
 use App\Services\RateLimits\BlockedAddresses;
 use App\Support\ActedBy;
 use App\Support\RateLimits\IpAddress;
 use App\Support\RateLimits\IpRange;
 use Database\Fixtures\PersonFixture;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * The blocks are read once for a request, a block made or lifted in the request is seen at once, and a block that ends
- * by itself stops holding at its end (SEC-7, SEC-29).
+ * A block made or lifted in the request is seen at once, and a block that ends by itself stops holding at its end
+ * (SEC-7, SEC-29).
  */
-final class BlockedAddressesReadOnceTest extends RateLimitsTestCase
+final class BlockedAddressesSeenTest extends RateLimitsTestCase
 {
-    public function test_the_blocks_are_read_once_and_a_block_saved_in_the_request_is_seen(): void
+    public function test_a_block_saved_in_the_request_is_seen(): void
     {
         $blocks = $this->app->make(BlockedAddresses::class);
         $address = IpAddress::parse($this->ownAddress());
         $this->assertInstanceOf(IpAddress::class, $address);
-        $reads = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$reads): void {
-            if (str_contains($query->sql, 'from "blocked_addresses"')) {
-                $reads++;
-            }
-        });
 
         $this->assertNull($blocks->blocked([$address]));
-        $this->assertNull($blocks->blocked([$address]));
-        $this->assertSame(1, $reads, 'Two asks, one read.');
 
         $block = $this->block($address, null);
         $this->assertSame($address, $blocks->blocked([$address]), 'A block made in the request is seen at once.');

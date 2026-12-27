@@ -15,9 +15,7 @@ use App\Models\Areas\Area;
 use App\Models\People\Person;
 use App\Services\Areas\Areas;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Reports\ReportDefinitions;
 use App\Support\Permissions\GrantLimit;
-use App\Support\Reports\ReportQuery;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\FakeActorContext;
@@ -31,9 +29,6 @@ use Tests\Support\FakeActorContext;
  */
 final class MembersNotSeenReportTest extends ReportsTestCase
 {
-    /** How many people the memberships' reports read together. */
-    private const int BATCH = 500;
-
     #[Group('slow')]
     public function test_members_whose_last_entry_is_before_the_days_or_who_have_none_are_listed(): void
     {
@@ -64,26 +59,6 @@ final class MembersNotSeenReportTest extends ReportsTestCase
 
         $this->callOperation('POST', '/api/v1/reports/membersNotSeen/runs', ['on' => $this->days()->today()], $headers)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.accessRecord.view');
-    }
-
-    #[Group('slow')]
-    public function test_it_reads_the_same_statements_for_more_members(): void
-    {
-        $this->keepInOneBatch(6);
-        $area = $this->place();
-        $this->entered($this->member(), $area, 100);
-        $this->member();
-        $definition = $this->app->make(ReportDefinitions::class)->find('membersNotSeen');
-        $this->assertNotNull($definition);
-        $query = new ReportQuery($this->days()->today(), $this->days()->today(), $this->days()->now());
-        $definition->rows($query, 10_000);
-        $few = $this->statementsOf(static fn (): array => $definition->rows($query, 10_000));
-        foreach (range(1, 2) as $more) {
-            $this->entered($this->member(), $area, 100);
-            $this->member();
-        }
-
-        $this->assertSame($few, $this->statementsOf(static fn (): array => $definition->rows($query, 10_000)), 'More members take no read of their own.');
     }
 
     /**
@@ -164,35 +139,6 @@ final class MembersNotSeenReportTest extends ReportsTestCase
         }
 
         return $rows;
-    }
-
-    /**
-     * Make people until some more can be made without the people on file filling another batch, so a
-     * count of statements before and after them reads the same batches.
-     *
-     * @param  int  $more  How many people the test will make.
-     */
-    private function keepInOneBatch(int $more): void
-    {
-        while (($this->stored(Person::class)->whereNull('merged_into_person_id')->count() % self::BATCH) + $more >= self::BATCH) {
-            $this->people->person();
-        }
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

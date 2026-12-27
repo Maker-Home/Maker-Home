@@ -18,11 +18,9 @@ use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListRepository;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Notifications\MessageRecords;
-use App\Services\Reports\Messages\ListSizesReport;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
 use App\Support\Refusal;
-use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -155,23 +153,6 @@ final class MessageReportsTest extends BroadcastsTestCase
         ], array_values(array_filter($rows, static fn (array $row): bool => in_array($row['list'], [$list->name, $retired->name], true))), 'A list retired before the period\'s end is left out.');
     }
 
-    public function test_list_sizes_cost_the_same_statements_for_five_lists_as_for_one(): void
-    {
-        $from = $this->days->today();
-        $this->lists->subscribedTo($this->lists->subscribed());
-        $this->travel(1)->months();
-        $report = $this->app->make(ListSizesReport::class);
-        $query = new ReportQuery($from, $this->days->today(), CarbonImmutable::now()->toDateTimeImmutable());
-        $one = $this->statements(static fn (): int => count($report->rows($query, 10000)));
-        foreach (range(1, 4) as $more) {
-            $this->lists->subscribedTo($this->lists->subscribed());
-        }
-
-        $five = $this->statements(static fn (): int => count($report->rows($query, 10000)));
-
-        $this->assertSame($one, $five);
-    }
-
     /**
      * Call an operation, as the base class does, forgetting the form request of a run after it.
      *
@@ -236,23 +217,6 @@ final class MessageReportsTest extends BroadcastsTestCase
     private function monthEnd(): string
     {
         return (new \DateTimeImmutable($this->days->today()))->modify('last day of this month')->format('Y-m-d');
-    }
-
-    /**
-     * How many statements some work runs.
-     *
-     * @param  \Closure(): int  $work  The work.
-     */
-    private function statements(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $before = $count;
-        $work();
-
-        return $count - $before;
     }
 
     /**

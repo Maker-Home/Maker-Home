@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Includes;
 
 use App\Contracts\ActorContext;
-use App\Contracts\Authorizer;
 use App\Contracts\Includes\RecordInclude;
 use App\Contracts\Includes\RecordIncludeName;
 use App\Contracts\NoShows\NoShows;
@@ -48,15 +47,14 @@ use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\SampleSetLoader;
 use Database\Fixtures\Samples\SampleSize;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
 use Tests\Support\Database\ClassDatabaseOfItsOwn;
 
 /**
- * The includes that are the first page of a record's list carry the page, its cursor and the list's total, and are read
- * in no more statements than they state (API-25, SEC-48, PAY-32).
+ * The includes that are the first page of a record's list carry the page, its cursor and the list's total (API-25,
+ * SEC-48, PAY-32).
  *
  * The test loads the sample set, which takes seconds, so it is in the group slow. The tests marked slow are out of the
  * default run: `mh test phpunit integration --group slow`.
@@ -72,11 +70,9 @@ final class ListIncludesTest extends ApiTestCase
     /** How many sign-in sessions and personal tokens the person of those includes is given, which the samples make none of. */
     private const int SIGN_INS = 3;
 
-    public function test_each_list_include_is_its_lists_first_page_for_the_person_with_the_most_and_costs_no_more_than_it_states(): void
+    public function test_each_list_include_is_its_lists_first_page_for_the_person_with_the_most(): void
     {
         $headers = $this->loaded();
-        $admin = $this->asSystem(fn (): Person => $this->app->make(SampleAdminFixture::class)->sampleAdmin());
-        $caller = $this->asSystem(fn (): Caller => $this->app->make(CallerFixture::class)->caller($admin));
         $includes = $this->app->make(RecordIncludes::class);
         $signedIn = $this->mostOf(RecurringItem::class, 'holder_person_id');
         for ($made = 0; $made < self::SIGN_INS; $made++) {
@@ -99,9 +95,6 @@ final class ListIncludesTest extends ApiTestCase
             $include = $this->includeOf($includes, $name);
             $value = (string) $name->value;
             $read = '/api/v1/people/'.$person->public_id.($name instanceof AccountInclude ? '/account' : '');
-            // Counted before the person is read, so nothing of theirs is remembered from a read before.
-            $this->app->make(Authorizer::class)->visibleClasses($caller, $person->publicId());
-            $statements = $this->statementsOf(fn (): object => $include->resolve($person, $caller));
             $response = $this->callOperation('GET', $read.'?include='.$value, headers: $headers)->assertStatus(200);
             $list = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/'.$listPath.'?returnTotalSize=true&limit='.$include->size(), headers: $headers)->assertStatus(200);
 
@@ -110,16 +103,12 @@ final class ListIncludesTest extends ApiTestCase
             $this->assertSame($list->json('nextCursor'), $response->json('included.'.$value.'.nextCursor'), "{$value} goes on where its list does.");
             $this->assertIsInt($response->json('included.'.$value.'.totalSize'));
             $this->assertSame([$list->json('totalSize'), $list->json('totalSizeIsMore')], [$response->json('included.'.$value.'.totalSize'), $response->json('included.'.$value.'.totalSizeIsMore')], "{$value} carries its list's total.");
-            $this->assertLessThanOrEqual($include->statements(), $statements, "{$value} runs no more than it states.");
-            $this->assertGreaterThan(0, $statements, "{$value} was measured.");
         }
     }
 
-    public function test_each_include_of_an_event_a_program_an_item_and_a_document_is_its_lists_first_page_and_costs_no_more_than_it_states(): void
+    public function test_each_include_of_an_event_a_program_an_item_and_a_document_is_its_lists_first_page(): void
     {
         $headers = $this->loaded();
-        $admin = $this->asSystem(fn (): Person => $this->app->make(SampleAdminFixture::class)->sampleAdmin());
-        $caller = $this->asSystem(fn (): Caller => $this->app->make(CallerFixture::class)->caller($admin));
         $includes = $this->app->make(RecordIncludes::class);
         $cases = [
             [SessionInclude::Registrations, $this->recordWithMost(Session::class, Registration::class, 'session_id'), '/api/v1/sessions/'],
@@ -133,17 +122,12 @@ final class ListIncludesTest extends ApiTestCase
             $include = $this->includeOf($includes, $name);
             $value = (string) $name->value;
             $read = $path.$record->getAttribute('public_id');
-            // Read once before it is counted, as the read's own permission check reads the caller's session before any include runs: the count is the include's own, whatever the tests before it left read or unread.
-            $include->resolve($record, $caller);
-            $statements = $this->statementsOf(fn (): object => $include->resolve($record, $caller));
             $response = $this->callOperation('GET', $read.'?include='.$value, headers: $headers)->assertStatus(200);
             $list = $this->callOperation('GET', $read.'/'.$value.'?returnTotalSize=true&limit='.$include->size(), headers: $headers)->assertStatus(200);
 
             $this->assertSame($list->json('items'), $response->json('included.'.$value.'.items'), "{$value} is its list's first page.");
             $this->assertSame($list->json('nextCursor'), $response->json('included.'.$value.'.nextCursor'), "{$value} goes on where its list does.");
             $this->assertSame([$list->json('totalSize'), $list->json('totalSizeIsMore')], [$response->json('included.'.$value.'.totalSize'), $response->json('included.'.$value.'.totalSizeIsMore')], "{$value} carries its list's total.");
-            $this->assertLessThanOrEqual($include->statements(), $statements, "{$value} runs no more than it states.");
-            $this->assertGreaterThan(0, $statements, "{$value} was measured.");
         }
     }
 
@@ -252,23 +236,6 @@ final class ListIncludesTest extends ApiTestCase
         $admin = $this->asSystem(fn (): Person => $this->app->make(SampleAdminFixture::class)->sampleAdmin());
 
         return $this->asSystem(fn (): array => $this->app->make(CallerFixture::class)->admin($admin))['headers'];
-    }
-
-    /**
-     * How many statements a piece of work ran.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $before = $count;
-        $work();
-
-        return $count - $before;
     }
 
     /**

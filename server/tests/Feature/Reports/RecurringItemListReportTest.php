@@ -23,14 +23,14 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * The list of recurring items as a report: it gives the holdings the list gives under the same filters, each standing
  * as the list works it out, a caller who may not see a holder's account given no row of that holder, Amount totaled
- * each currency apart, and a run costing the same statements for one holding as for fifty-one (REP-3, ADM-1, SVC-7).
+ * each currency apart, and a run giving every holding and its limit and one row past it (REP-3, ADM-1, SVC-7).
  *
  * Holdings are made of items of the test's own and looked for by those items, since other tests of the run leave
  * holdings of their own; they are brought as an import brings them, so each is paid through a day the test chooses.
  */
 final class RecurringItemListReportTest extends ReportsTestCase
 {
-    /** How many holdings the test of a run's cost adds. */
+    /** How many holdings the test of a run's limit adds. */
     private const int MORE_HOLDINGS = 50;
 
     /** What a caller who reads the whole of every holding holds. */
@@ -150,7 +150,7 @@ final class RecurringItemListReportTest extends ReportsTestCase
         $this->assertSame($expected, array_map(static fn (array $total): array => [$total['currency'], $total['value']], $totals));
     }
 
-    public function test_a_run_costs_the_same_statements_for_one_holding_as_for_fifty_one(): void
+    public function test_a_run_gives_every_holding_and_its_limit_and_one_row_past_it(): void
     {
         $item = $this->items->item(numbered: false);
         $term = $this->items->term($item, PlanTerm::Yearly);
@@ -159,19 +159,12 @@ final class RecurringItemListReportTest extends ReportsTestCase
         $days = $this->app->make(MembershipDays::class);
         $this->holdings->brought($this->people->person(), $term, null);
         $query = static fn (): ReportQuery => new ReportQuery($days->today(), $days->today(), $days->now(), ['itemId' => $item->public_id]);
-        // A first run reads once whether the included units' table is there, which the reader keeps.
-        $definition->rows($query(), 10_000);
-        $before = $this->queriesOf(static fn (): array => $definition->rows($query(), 10_000));
         foreach (range(1, self::MORE_HOLDINGS) as $ignored) {
             $this->holdings->brought($this->people->person(), $term, null);
         }
-        $rows = [];
-        $after = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
-            return $rows = $definition->rows($query(), 10_000);
-        });
+        $rows = $definition->rows($query(), 10_000);
 
         $this->assertCount(self::MORE_HOLDINGS + 1, $rows);
-        $this->assertSame($before, $after, 'Fifty more holdings take no read of their own.');
         $this->assertCount(4, $definition->rows($query(), 3), 'A run gives its limit and one row past it.');
     }
 
@@ -228,21 +221,5 @@ final class RecurringItemListReportTest extends ReportsTestCase
     private function rows(TestResponse $response): array
     {
         return array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), array_values((array) $response->json('result.rows')));
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function queriesOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

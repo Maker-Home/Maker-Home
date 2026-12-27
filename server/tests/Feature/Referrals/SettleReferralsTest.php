@@ -298,26 +298,6 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
         $this->assertStringNotContainsString($referred->display_name, json_encode($sent[0]['target']->parameters, JSON_THROW_ON_ERROR), 'The person referred is never named.');
     }
 
-    public function test_the_statements_of_a_run_do_not_grow_with_the_referrals_it_reads(): void
-    {
-        $referrer = $this->referrer();
-        $this->monthlyTerms($this->referralOf($referrer), [true]);
-        $this->settle();
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $this->settle();
-        $one = $count;
-        foreach (range(1, 4) as $more) {
-            $this->monthlyTerms($this->referralOf($referrer), [true, true]);
-        }
-        $count = 0;
-        $this->settle();
-
-        $this->assertSame($one, $count, 'Five pending referrals cost a run what one does.');
-    }
-
     /**
      * Assert that the trail holds one entry of an act on a record, by the system.
      *

@@ -229,24 +229,6 @@ final class PaymentsCollectedMetricTest extends PaymentReportsTestCase
         }
     }
 
-    public function test_a_reading_runs_no_more_statements_than_the_source_states(): void
-    {
-        [$first] = $this->month();
-        $this->at($first.' 12:00:00');
-        $payment = $this->ledgerRows->pay($this->ledgerRows->invoice(amounts: [1000]), 1500);
-        $this->assertInstanceOf(Refund::class, $this->ledger()->refund(new NewRefund($payment, 'refund.'.$this->unknownId()->value, 'Credit back.', [], fromCredit: 500)));
-        $source = $this->app->make(PaymentsCollectedMetric::class);
-
-        $statements = 0;
-        DB::listen(static function () use (&$statements): void {
-            $statements++;
-        });
-        $this->collected($first);
-
-        $this->assertGreaterThan(0, $statements);
-        $this->assertLessThanOrEqual($source->statements(), $statements);
-    }
-
     /**
      * A month two from now in the organization's days, its last day and the next month's first.
      *

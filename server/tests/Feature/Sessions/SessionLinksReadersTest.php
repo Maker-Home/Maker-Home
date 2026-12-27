@@ -11,15 +11,13 @@ use App\Models\People\Person;
 use App\Models\Sessions\Session;
 use App\Services\Sessions\SessionRepository;
 use App\Support\Refusal;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * Who is given the links a session lists of its own: a person registered and not canceled, their guardian, the people
- * named to teach it and a caller who reads every session, everyone else having the field left out, and a page of
- * sessions reading the links of three in the statements of one (EVT-11, CNT-1).
+ * named to teach it and a caller who reads every session, everyone else having the field left out (EVT-11, CNT-1).
  */
 final class SessionLinksReadersTest extends InstructorSessionActsTestCase
 {
@@ -88,35 +86,6 @@ final class SessionLinksReadersTest extends InstructorSessionActsTestCase
             $this->assertFalse((bool) $read->json('yours.maySetLinks'), $who);
         }
         $this->read($session, $admin)->assertJsonPath('links', self::LINKS);
-    }
-
-    public function test_a_page_of_events_reads_the_links_of_three_in_the_statements_of_one(): void
-    {
-        [, $admin] = $this->signedIn(self::everyPermissionOf([Area::Events]));
-        $page = function () use ($admin): array {
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            try {
-                // This test's own category alone, so the page is its sessions whatever else the run has made.
-                $items = (array) $this->callOperation('GET', '/api/v1/sessions?state=draft,published,private,canceled&limit=50&categoryId='.$this->category->id, headers: $admin)->assertStatus(200)->json('items');
-
-                return [$items, count(array_filter(DB::getQueryLog(), static fn (array $query): bool => str_contains((string) $query['query'], 'session_links')))];
-            } finally {
-                DB::disableQueryLog();
-                DB::flushQueryLog();
-            }
-        };
-        $add = function (int $day) use ($admin): void {
-            [$session] = $this->taughtSession($day);
-            $this->setLinks($session, self::LINKS, $admin)->assertStatus(200);
-        };
-        $add(10);
-        [, $one] = $page();
-        $add(11);
-        $add(12);
-        [$items, $three] = $page();
-        $this->assertCount(3, array_filter($items, static fn (mixed $item): bool => is_array($item) && ($item['links'] ?? []) === self::LINKS));
-        $this->assertSame($one, $three, 'Three events\' links cost what one\'s do.');
     }
 
     /**

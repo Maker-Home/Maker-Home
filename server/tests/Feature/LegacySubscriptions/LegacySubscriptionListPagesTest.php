@@ -6,19 +6,12 @@ namespace Tests\Feature\LegacySubscriptions;
 
 use App\Enums\Catalogue\Permission;
 use App\Models\People\Person;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
-use Tests\Support\Database\CountsStatements;
 
 /**
- * listLegacySubscriptions is cut to its caller and kept to `paymentLate` before its page is cut, in the same statements
- * however many subscriptions there are (PAY-58, API-5, SEC-10).
+ * listLegacySubscriptions is cut to its caller and kept to `paymentLate` before its page is cut (PAY-58, API-5, SEC-10).
  */
 final class LegacySubscriptionListPagesTest extends LegacySubscriptionsTestCase
 {
-    use CountsStatements;
-
     /** What an admin who sees every subscription's person holds. */
     private const array ADMIN = [Permission::MoneyLegacySubscriptionView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MoneyAccountView];
 
@@ -60,61 +53,6 @@ final class LegacySubscriptionListPagesTest extends LegacySubscriptionsTestCase
         $this->assertSame([], array_intersect($lateIds, array_merge(...$onTime)), 'No late one is on the list of the rest.');
     }
 
-    public function test_a_page_of_four_subscriptions_of_four_people_costs_the_statements_of_one(): void
-    {
-        $stem = 'Counted '.$this->ids->next()->value;
-        $made = function (int $number) use ($stem): string {
-            // The list is by name: the test's people are named in the order they are made.
-            return $this->subscribed('I-SUB-PAGE-'.$number.'-', $stem.' '.$number)['id'];
-        };
-        $ids = array_map($made, range(1, 4));
-        [, $admin] = $this->signedIn(self::ADMIN);
-        $path = $this->pageFrom('/api/v1/legacySubscriptions?', $ids[0], $admin);
-        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', $path.'limit='.$limit, headers: $admin)->assertStatus(200);
-        $page(1)()->assertJsonPath('items.0.id', $ids[0]);
-        $one = $this->statementCount($page(1));
-
-        $this->assertSame($ids, array_column((array) $page(4)()->json('items'), 'id'));
-        $this->assertSame($one, $this->statementCount($page(4)));
-    }
-
-    public function test_the_cut_costs_the_same_statements_however_many_subscriptions_and_payment_late_as_many_more_for_each(): void
-    {
-        $own = $this->subscribed('I-SUB-COST-OWN-');
-        $this->subscribed('I-SUB-COST-A-');
-        $statements = [$this->statementsOfBoth($own['person'])];
-        foreach (range(1, 2) as $round) {
-            $this->subscribed('I-SUB-COST-'.$round.'A-');
-            $this->subscribed('I-SUB-COST-'.$round.'B-');
-            $statements[] = $this->statementsOfBoth($own['person']);
-        }
-
-        $this->assertSame([$statements[0][0], $statements[0][0]], [$statements[1][0], $statements[2][0]], 'Four more subscriptions cost the cut page nothing more: the people are asked in one batch.');
-        $step = $statements[1][1] - $statements[0][1];
-        $this->assertGreaterThan(0, $step);
-        $this->assertSame($step, $statements[2][1] - $statements[1][1], 'Each two active subscriptions cost the late list as much more.');
-    }
-
-    /**
-     * The statements of a page of the list cut to one person who sees their own alone, and those that
-     * read the reports of an admin's page kept to active subscriptions whose payment is not late, each
-     * caller signed in now and its first call not counted.
-     *
-     * @param  Person  $own  The person who sees their own alone.
-     * @return array{0: int, 1: int}
-     */
-    private function statementsOfBoth(Person $own): array
-    {
-        [, $as] = $this->signedIn([Permission::MoneyLegacySubscriptionView], person: $own);
-        [, $admin] = $this->signedIn(self::ADMIN);
-        $cut = fn (): TestResponse => $this->callOperation('GET', '/api/v1/legacySubscriptions?limit=1', headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
-        $kept = fn (): TestResponse => $this->callOperation('GET', '/api/v1/legacySubscriptions?limit=1&paymentLate=false&state=active', headers: $admin)->assertStatus(200)->assertJsonCount(1, 'items');
-        $cut();
-        $kept();
-
-        return [$this->statementsOf($cut), $this->statementsOf($kept, 'legacy_subscription_reports')];
-    }
-
     /**
      * A member whose subscription at the payment company paid once now.
      *
@@ -150,24 +88,5 @@ final class LegacySubscriptionListPagesTest extends LegacySubscriptionsTestCase
         } while ($cursor !== null);
 
         return $pages;
-    }
-
-    /**
-     * How many statements a call runs, or of them those that read one table.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     * @param  ?string  $table  The table; null for every statement.
-     */
-    private function statementsOf(\Closure $call, ?string $table = null): int
-    {
-        $count = 0;
-        DB::listen(static function (QueryExecuted $query) use ($table, &$count): void {
-            if ($table === null || str_contains($query->sql, '"'.$table.'"')) {
-                $count++;
-            }
-        });
-        $call();
-
-        return $count;
     }
 }

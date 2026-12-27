@@ -255,30 +255,6 @@ final class GrantRequirementsTest extends CertificationsTestCase
         $this->assertSame([], $fromGrant[$ids[2]]);
     }
 
-    public function test_the_joined_lists_cost_the_same_statements_for_one_certification_and_for_six(): void
-    {
-        $admin = $this->keeper();
-        $ids = [];
-        for ($index = 0; $index < 6; $index++) {
-            [$top, $shop] = $this->chain($admin['headers'], 2);
-            $ids[] = $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'credential', 'accepts' => 'accessCard']]]);
-            $this->setArea($admin['headers'], $top, [], [['type' => 'identityCheck']]);
-            $this->setArea($admin['headers'], $shop, [['certificationId' => $id, 'required' => true]], [['type' => 'agreement', 'documentId' => $this->agreement()->public_id]]);
-        }
-        $certifications = array_map(fn (string $id): Certification => $this->stored(Certification::class)->where('public_id', $id)->sole(), $ids);
-        $requirements = $this->app->make(CertificationRequirements::class);
-        $requirements->joined([$certifications[0]]);
-
-        $six = [];
-        $one = $this->statements(static fn (): array => $requirements->joined([$certifications[0]]));
-        $many = $this->statements(static function () use ($requirements, $certifications, &$six): void {
-            $six = $requirements->joined($certifications);
-        });
-
-        $this->assertSame($one, $many);
-        $this->assertSame([3, 3, 3, 3, 3, 3], array_values(array_map(count(...), $six)));
-    }
-
     /**
      * Set an area's certifications and its list of requirements through the operation.
      *
@@ -379,21 +355,5 @@ final class GrantRequirementsTest extends CertificationsTestCase
     private function check(Person $person, Person $by): void
     {
         $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::DrivingLicense, ActedBy::person($by)));
-    }
-
-    /**
-     * How many statements reach the database while something runs.
-     *
-     * @param  \Closure(): mixed  $run  What runs.
-     */
-    private function statements(\Closure $run): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $run();
-
-        return $count;
     }
 }

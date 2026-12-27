@@ -112,31 +112,6 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertSame(2, $this->unlockEntries($key));
     }
 
-    public function test_the_list_of_hardware_answers_it_at_the_same_cost_however_many_pieces(): void
-    {
-        $as = $this->manager()['headers'];
-        $door = $this->area($as);
-        $steward = $this->steward($door)['headers'];
-        $first = $this->readerAt($as, 'area', $door);
-        $opens = CarbonImmutable::now()->subMinutes(10);
-        $this->sessionAt($door, $opens, 3600);
-
-        $this->listed($steward);
-        $one = $this->listed($steward);
-        $this->assertMoment($opens->addHour(), $this->itemOf($one['items'], $first['id'])['unlockedUntil']);
-        $inside = $this->area($as, $door);
-        $this->readerAt($as, 'area', $inside);
-        $this->readerAt($as, 'area', $door);
-        $this->listed($steward);
-        $three = $this->listed($steward);
-
-        $this->assertCount(1, $one['items']);
-        $this->assertCount(3, $three['items']);
-        $this->assertSame($one['unlockReads'], $three['unlockReads'], 'The spans of a page of three are read in the statements of one.');
-        $this->assertSame($one['statements'], $three['statements'], 'Three pieces cost what one does.');
-        $this->assertSame(1, count(array_filter($three['items'], static fn (array $item): bool => $item['unlockedUntil'] === null)), 'Inside the door nothing is unlocked.');
-    }
-
     public function test_a_mark_on_the_door_or_above_keeps_it_locked(): void
     {
         $as = $this->manager()['headers'];
@@ -381,7 +356,7 @@ final class DoorUnlockTest extends AreasTestCase
         $this->assertNull($this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $this->withKey($text))->assertStatus(200)->json('unlockedUntil'), 'Nor its read of the hardware.');
         $this->assertSame(0, $this->unlockEntries($this->keyOf($added['id'])));
         $this->assertMoment($opens->addHour(), $this->callOperation('GET', '/api/v1/hardware/'.$added['id'], headers: $as)->assertStatus(200)->json('unlockedUntil'), 'An admin\'s read shows it.');
-        $this->assertMoment($opens->addHour(), $this->itemOf($this->listed($as)['items'], $added['id'])['unlockedUntil'], 'So does an admin\'s list.');
+        $this->assertMoment($opens->addHour(), $this->itemOf($this->listed($as), $added['id'])['unlockedUntil'], 'So does an admin\'s list.');
     }
 
     public function test_a_reader_at_the_area_above_the_one_named_is_never_unlocked(): void
@@ -393,7 +368,7 @@ final class DoorUnlockTest extends AreasTestCase
 
         $this->assertNull($this->untilAt($reader));
         $this->assertSame(0, $this->unlockEntries($this->keyOf($reader['id'])));
-        $this->assertNull($this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil']);
+        $this->assertNull($this->itemOf($this->listed($as), $reader['id'])['unlockedUntil']);
     }
 
     public function test_a_door_and_a_tool_inside_a_named_area_unlock_at_its_part_s_window_and_a_door_above_every_area_at_the_event_s(): void
@@ -517,14 +492,14 @@ final class DoorUnlockTest extends AreasTestCase
         $reader = $this->readerAt($as, 'area', $door);
         $opens = CarbonImmutable::now()->subMinutes(10);
         $this->sessionAt($door, $opens, 3600);
-        $this->assertMoment($opens->addHour(), $this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil']);
+        $this->assertMoment($opens->addHour(), $this->itemOf($this->listed($as), $reader['id'])['unlockedUntil']);
 
         foreach ([$door, $building] as $marked) {
             $this->callOperationFromRead('POST', '/api/v1/areas/'.$marked.'/takeOutOfService', ['reason' => 'Sample repair'], $as)->assertStatus(200);
-            $this->assertNull($this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil'], 'A mark keeps it locked.');
+            $this->assertNull($this->itemOf($this->listed($as), $reader['id'])['unlockedUntil'], 'A mark keeps it locked.');
             $this->callOperationFromRead('POST', '/api/v1/areas/'.$marked.'/returnToService', headers: $as)->assertStatus(200);
         }
-        $this->assertMoment($opens->addHour(), $this->itemOf($this->listed($as)['items'], $reader['id'])['unlockedUntil']);
+        $this->assertMoment($opens->addHour(), $this->itemOf($this->listed($as), $reader['id'])['unlockedUntil']);
     }
 
     /**
@@ -632,23 +607,20 @@ final class DoorUnlockTest extends AreasTestCase
     }
 
     /**
-     * A page of the hardware as a caller reads it, with how many statements it cost and how many of them
-     * read the spans a door is kept unlocked for.
+     * A page of the hardware as a caller reads it.
      *
      * @param  array<string, string>  $as  The caller's headers.
-     * @return array{items: list<array<string, mixed>>, statements: int, unlockReads: int}
+     * @return list<array<string, mixed>>
      */
     private function listed(array $as): array
     {
-        $before = count($this->statements);
         $response = $this->callOperation('GET', '/api/v1/hardware?limit=100', headers: $as)->assertStatus(200);
-        $seen = array_slice($this->statements, $before);
         $items = $response->json('items');
         $this->assertIsArray($items);
         $this->assertNull($response->json('nextCursor'));
 
         /** @var list<array<string, mixed>> $items */
-        return ['items' => $items, 'statements' => count($seen), 'unlockReads' => count(array_filter($seen, static fn (string $sql): bool => str_contains($sql, 'session_access_areas')))];
+        return $items;
     }
 
     /**

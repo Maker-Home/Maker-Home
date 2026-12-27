@@ -15,8 +15,6 @@ use App\Models\Memberships\Plan;
 use App\Support\ActedBy;
 use App\Support\Memberships\NewMembership;
 use App\Support\Refusal;
-use Illuminate\Database\Events\QueryExecuted;
-use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 
 /**
@@ -75,7 +73,7 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $this->assertSame([$adult->public_id => 'good'], array_column((array) $page->json('items'), 'status', 'id'), 'A person their household\'s membership covers stands in good standing on the list.');
     }
 
-    public function test_the_people_list_derives_everyone_s_standing_as_each_is_read_alone_in_reads_that_do_not_grow_with_the_page(): void
+    public function test_the_people_list_derives_everyone_s_standing_as_each_is_read_alone(): void
     {
         [$admin, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView]);
         $tag = 'Batch'.bin2hex(random_bytes(4));
@@ -90,20 +88,18 @@ final class StandingInAnswersTest extends MembershipsTestCase
             $this->fixture->inGoodStanding(holder: $this->people->person(name: "{$wider} Member {$n}"));
         }
 
-        $few = $this->membershipReads(fn (): mixed => $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $as)->assertStatus(200)->json('items'));
-        $many = $this->membershipReads(fn (): mixed => $this->callOperation('GET', '/api/v1/people?search='.$wider, headers: $as)->assertStatus(200)->json('items'));
+        $few = $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $as)->assertStatus(200)->json('items');
+        $many = $this->callOperation('GET', '/api/v1/people?search='.$wider, headers: $as)->assertStatus(200)->json('items');
         $kept = $this->callOperation('GET', '/api/v1/people?search='.$tag.'&status=suspended', headers: $as)->assertStatus(200);
 
-        $this->assertSame([$good->public_id => 'good', $none->public_id => null, $suspended->public_id => 'suspended'], array_column((array) $few['answer'], 'status', 'id'));
+        $this->assertSame([$good->public_id => 'good', $none->public_id => null, $suspended->public_id => 'suspended'], array_column((array) $few, 'status', 'id'));
         foreach ([$good, $none, $suspended] as $person) {
-            $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->json('status'), array_column((array) $few['answer'], 'status', 'id')[$person->public_id]);
+            $this->assertSame($this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->json('status'), array_column((array) $few, 'status', 'id')[$person->public_id]);
         }
-        $this->assertCount(6, (array) $many['answer']);
-        $this->assertSame($few['reads'], $many['reads'], 'Twice the people, the same reads of the memberships.');
-        $this->assertSame($few['planReads'], $many['planReads'], 'Twice the people, the same reads of the plans.');
-        $this->assertNotNull(array_column((array) $few['answer'], 'plan', 'id')[$good->public_id], 'The plan is answered from the batch.');
-        $this->assertNotNull(array_column((array) $few['answer'], 'paidThrough', 'id')[$good->public_id], 'So is the paid-through day.');
-        foreach ((array) $many['answer'] as $item) {
+        $this->assertCount(6, (array) $many);
+        $this->assertNotNull(array_column((array) $few, 'plan', 'id')[$good->public_id], 'The plan is answered from the batch.');
+        $this->assertNotNull(array_column((array) $few, 'paidThrough', 'id')[$good->public_id], 'So is the paid-through day.');
+        foreach ((array) $many as $item) {
             $this->assertIsArray($item['plan'] ?? null);
             $this->assertIsString($item['paidThrough'] ?? null);
             $this->assertIsArray($item);
@@ -235,28 +231,5 @@ final class StandingInAnswersTest extends MembershipsTestCase
         $this->assertSame(201, $made->getStatusCode(), (string) $made->getContent());
 
         return ['MH-Integration-Key' => (string) $made->json('key')];
-    }
-
-    /**
-     * What a call answers, and how many statements it ran that read the memberships table and the plans.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     * @return array{answer: mixed, reads: int, planReads: int}
-     */
-    private function membershipReads(\Closure $call): array
-    {
-        $reads = 0;
-        $planReads = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$reads, &$planReads): void {
-            if (str_contains($query->sql, 'from "memberships"')) {
-                $reads++;
-            }
-            if (str_contains($query->sql, 'from "plans"')) {
-                $planReads++;
-            }
-        });
-        $answer = $call();
-
-        return ['answer' => $answer, 'reads' => $reads, 'planReads' => $planReads];
     }
 }

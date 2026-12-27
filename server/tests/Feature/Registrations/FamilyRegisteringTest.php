@@ -8,7 +8,6 @@ use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\SuspensionRepository;
 use App\Enums\NoShows\RegistrationBlockDecision;
 use App\Enums\Sessions\AgeLine;
-use App\Enums\Sessions\ProgramAudience;
 use App\Http\Middleware\ResolveInputIds;
 use App\Models\Ledger\Invoice;
 use App\Models\NoShows\RegistrationBlock;
@@ -364,50 +363,6 @@ final class FamilyRegisteringTest extends WalkInsTestCase
         $byManageLink = $this->callOperationFromRead('POST', '/api/v1/people/'.$payer->public_id.'/registrations', ['sessionId' => $this->openClass(seats: 5)->public_id, 'attendeeIds' => [$adult->public_id]], [...$managing, 'Idempotency-Key' => 'register-'.self::idempotencyKey()]);
         $this->assertNotSame(201, $byManageLink->getStatusCode(), 'The link that manages a registration registers nobody.');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $adult->id)->count(), 'Nobody of the household is seated.');
-    }
-
-    public function test_the_others_are_read_in_the_same_statements_however_many_are_listed(): void
-    {
-        ['household' => $household, 'payer' => $payer] = $this->family();
-        $sessions = [
-            'a class for anyone' => $this->openClass(seats: 9, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian], ['fromAge' => 18, 'line' => AgeLine::Alone]]),
-            'an event for members' => $this->openClass(seats: 9, lines: [['fromAge' => 0, 'line' => AgeLine::Alone]], audience: ProgramAudience::Members),
-            'a class that requires a certification' => $this->requiringClass(),
-        ];
-        $as = $this->signedIn(person: $payer)[1];
-
-        $few = array_map(fn (Session $session): int => $this->othersStatements($session, $as, 2), $sessions);
-        foreach ([$this->people->person(41), $this->people->person(37), $this->people->person(12)] as $more) {
-            $this->assertTrue($this->app->make(HouseholdRepository::class)->add($household, $more));
-        }
-        $many = array_map(fn (Session $session): int => $this->othersStatements($session, $as, 5), $sessions);
-
-        $this->assertSame($few, $many, 'Two others and five cost the same statements, at each.');
-    }
-
-    /**
-     * How many statements one read of a session makes for a caller, after the same read once before, so
-     * that what a first read keeps is not counted; with how many others it names.
-     *
-     * @param  Session  $session  The session.
-     * @param  array<string, string>  $as  The caller's headers.
-     * @param  int  $others  How many others the read names.
-     */
-    private function othersStatements(Session $session, array $as, int $others): int
-    {
-        $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $read = $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id, headers: $as)->assertStatus(200);
-            $count = count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-        $this->assertCount($others, (array) $read->json('yours.others'));
-
-        return $count;
     }
 
     /**

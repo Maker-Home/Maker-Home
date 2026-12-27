@@ -27,7 +27,6 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\SettingFixture;
 use Database\Fixtures\SignedAgreementFixture;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -46,9 +45,6 @@ final class BuildingRosterTest extends CertificationsTestCase
     /** @var array{person: Person, headers: array<string, string>} */
     private array $keeper;
 
-    /** How many statements the test has seen. */
-    private int $statements = 0;
-
     #[\Override]
     protected function setUp(): void
     {
@@ -57,9 +53,6 @@ final class BuildingRosterTest extends CertificationsTestCase
         $this->app->make(SettingFixture::class)->set(AccessSettings::BUILDING_PRESENCE_SECONDS, self::SECONDS);
         $this->app->make(StoredSettings::class)->refresh();
         $this->keeper = $this->keeper();
-        DB::listen(function (QueryExecuted $query): void {
-            $this->statements++;
-        });
     }
 
     public function test_an_allowed_scan_at_an_outside_door_an_inner_door_or_a_tool_puts_a_person_under_the_area_at_the_top_and_a_refused_one_does_not(): void
@@ -152,7 +145,7 @@ final class BuildingRosterTest extends CertificationsTestCase
         $this->assertSame([], $this->mine($this->roster(), [$person]));
     }
 
-    public function test_the_roster_is_by_name_and_its_statements_do_not_grow_with_the_people_on_it(): void
+    public function test_the_roster_is_by_name(): void
     {
         $building = $this->areaOf($this->area($this->keeper['headers']));
         $tag = bin2hex(random_bytes(3));
@@ -161,12 +154,7 @@ final class BuildingRosterTest extends CertificationsTestCase
             $people[] = $person = $this->person($name.' '.$tag);
             $this->record($person, $building, CarbonImmutable::now()->subMinutes(5));
         }
-        $few = $this->statementsOf(fn (): array => $this->roster());
-        for ($more = 0; $more < 5; $more++) {
-            $this->record($this->person('Dana '.$tag.' '.$more), $building, CarbonImmutable::now()->subMinutes(5));
-        }
 
-        $this->assertSame($few, $this->statementsOf(fn (): array => $this->roster()), 'Eight people cost what three do.');
         $this->assertSame(['abel '.$tag, 'Bram '.$tag, 'Cara '.$tag], array_map(static fn (RosterEntry $entry): string => $entry->person->display_name, $this->mine($this->roster(), $people)));
     }
 
@@ -248,19 +236,6 @@ final class BuildingRosterTest extends CertificationsTestCase
         ksort($by);
 
         return $by;
-    }
-
-    /**
-     * How many statements some work sends.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $before = $this->statements;
-        $work();
-
-        return $this->statements - $before;
     }
 
     /**

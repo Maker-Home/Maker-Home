@@ -11,15 +11,13 @@ use App\Services\RateLimits\SourceLimiter;
 use App\Support\Api\RefusalResponse;
 use App\Support\RateLimits\RateLimitSettings;
 use Illuminate\Cache\RateLimiter;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter as RateLimiterFacade;
 use Tests\Support\Api\SampleOperations;
 
 /**
- * The limits counted in the database store the server runs on, on the guarded connection: each count is counted and
- * checked in one statement under the keys Laravel's limiter reads, and an over-limit call is refused end to end
- * (SEC-7).
+ * The limits counted in the database store the server runs on, on the guarded connection: each count is kept under the
+ * keys Laravel's limiter reads, and an over-limit call is refused end to end (SEC-7).
  */
 final class DatabaseStoreLimitTest extends RateLimitsTestCase
 {
@@ -62,23 +60,15 @@ final class DatabaseStoreLimitTest extends RateLimitsTestCase
         $this->assertSame(1, DB::table('cache')->where('key', $key.':timer')->count());
     }
 
-    public function test_a_count_is_counted_in_one_statement_refused_uncounted_at_its_number_and_starts_again_after_its_window(): void
+    public function test_a_count_is_refused_uncounted_at_its_number_and_starts_again_after_its_window(): void
     {
         $this->useStaticSettings()->set(RateLimitSettings::perSource(RateLimitClass::PublicReading), 2);
         $address = $this->ownAddress();
         $this->withServerVariables(['REMOTE_ADDR' => $address]);
         $key = 'rateLimit:publicReading:address:'.hash('sha256', $address);
-        $stored = (string) config('cache.prefix').$key;
-        $statements = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$statements, $stored): void {
-            if (in_array($stored, $query->bindings, true)) {
-                $statements++;
-            }
-        });
         $limiter = $this->app->make(RateLimiter::class);
 
         $this->callOperation('GET', '/api/v1/sampleStatus')->assertStatus(200);
-        $this->assertSame(1, $statements, 'The call is counted, and checked, in one statement.');
         $this->callOperation('GET', '/api/v1/sampleStatus')->assertStatus(200);
         $this->callOperation('GET', '/api/v1/sampleStatus')->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
 

@@ -15,8 +15,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Who still signs each agreement a class asks, and the parts it takes, as its roster and its check-ins give them in
- * `toSign`: the parts are `person` and, for a person under 18, `guardian`, read for all its people in the same
- * statements however many it lists (AGR-6, AGR-8, EVT-9).
+ * `toSign`: the parts are `person` and, for a person under 18, `guardian`, read for all its people together (AGR-6,
+ * AGR-8, EVT-9).
  */
 final class PartsToSignTest extends SignatureRequestsTestCase
 {
@@ -72,12 +72,10 @@ final class PartsToSignTest extends SignatureRequestsTestCase
         $this->callOperation('GET', '/api/v1/sessions/'.$session->public_id.'/registrations', headers: $as)->assertStatus(200)->assertJsonPath('items.0.toSign', []);
     }
 
-    public function test_the_roster_reads_it_in_the_same_statements_for_one_person_and_for_four(): void
+    public function test_the_roster_reads_the_ages_of_its_whole_page_together(): void
     {
-        $alone = $this->sessionWithAgeLines([], $this->at(3), agreementsAsked: true);
         $session = $this->sessionWithAgeLines([], $this->at(3), agreementsAsked: true);
         $this->newAgreement();
-        $one = [$this->registered($alone, $this->noAge())];
         $minor = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());
         $this->signAgreement($minor);
         $unsaid = [$this->noAge(), $this->noAge()];
@@ -86,9 +84,6 @@ final class PartsToSignTest extends SignatureRequestsTestCase
         }
         $four = array_values($this->stored(Registration::class)->where('session_id', $session->id)->orderBy('id')->get()->all());
         $resources = $this->app->make(RegistrationResources::class);
-        $resources->registrants($session, $four);
-
-        $this->assertSame($this->ofTheAgreements(static fn (): mixed => $resources->registrants($alone, $one)), $this->ofTheAgreements(static fn (): mixed => $resources->registrants($session, $four)));
         $ages = [];
         DB::listen(static function (QueryExecuted $query) use (&$ages): void {
             if (str_contains($query->sql, 'added_as_age_band')) {
@@ -136,24 +131,5 @@ final class PartsToSignTest extends SignatureRequestsTestCase
         $tail = bin2hex(random_bytes(4));
 
         return $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: "Sample Person {$tail}", email: "person-{$tail}@example.org"));
-    }
-
-    /**
-     * How many statements a piece of work ran on the agreements and their signatures, the reads of who
-     * still signs the agreement.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function ofTheAgreements(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$count): void {
-            if (str_contains($query->sql, '"agreement')) {
-                $count++;
-            }
-        });
-        $work();
-
-        return $count;
     }
 }

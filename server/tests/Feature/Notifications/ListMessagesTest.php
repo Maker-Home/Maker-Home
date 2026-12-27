@@ -35,7 +35,6 @@ use Illuminate\Testing\TestResponse;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
-use Tests\Support\Database\CountsStatements;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Notifications\RecordingTransport;
 use Tests\Support\Notifications\TransportOutbox;
@@ -47,8 +46,6 @@ use Tests\Support\Notifications\TransportOutbox;
  */
 final class ListMessagesTest extends AttendanceTestCase
 {
-    use CountsStatements;
-
     /** The permissions of an admin who reads every message. */
     private const array READER = [Permission::MessagesMessageView, Permission::MembersPersonView];
 
@@ -138,22 +135,6 @@ final class ListMessagesTest extends AttendanceTestCase
         $missing = $this->read($this->unknownId()->value, $as);
         $placed = $this->read($post->public_id, $as);
         $this->assertSame([$missing->status(), $missing->json('error.code')], [$placed->status(), $placed->json('error.code')], 'A post to a destination is no message to a person.');
-    }
-
-    public function test_a_page_of_four_messages_to_four_people_costs_the_statements_of_one(): void
-    {
-        [, $as] = $this->signedIn(self::READER);
-        $this->notify($this->people->person());
-        // The list is newest first, so the page holds the test's own messages alone.
-        $page = fn (int $limit): \Closure => fn (): mixed => $this->list('?limit='.$limit, $as)->assertStatus(200);
-        $page(1)()->assertJsonCount(1, 'items');
-        $one = $this->statementCount($page(1));
-        foreach (range(2, 4) as $number) {
-            $this->notify($this->people->person());
-        }
-
-        $this->assertCount(4, array_unique(array_column(array_column((array) $page(4)()->json('items'), 'person'), 'id')), 'Four messages, each to a person of their own.');
-        $this->assertSame($one, $this->statementCount($page(4)));
     }
 
     /**

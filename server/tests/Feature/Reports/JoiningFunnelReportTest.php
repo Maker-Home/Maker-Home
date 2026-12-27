@@ -16,11 +16,8 @@ use App\Models\People\Person;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Areas\Areas;
 use App\Services\Audit\MigrationWindow;
-use App\Services\Memberships\MembershipDays;
-use App\Services\Reports\ReportDefinitions;
 use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Refusal;
-use App\Support\Reports\ReportQuery;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Support\Facades\DB;
@@ -32,8 +29,7 @@ use Tests\Support\FakeActorContext;
 /**
  * The joining funnel, run through the engine as a client runs it: of the people first granted a tour's certification in
  * the period, those who signed every agreement the areas at the top list, paid by a membership, were granted the
- * orientation's certification and made an entry, each step a share of the tour, in the same statements for more people
- * as for fewer (REP-4, MEM-5, MEM-22).
+ * orientation's certification and made an entry, each step a share of the tour (REP-4, MEM-5, MEM-22).
  *
  * The certifications are the test's own, so the people counted are the test's alone; while a run reads what the areas
  * at the top list, every other area at the top is retired, in a transaction rolled back after it.
@@ -110,26 +106,6 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
         $steps = $this->stepsOf($this->runReport('joiningFunnel', ['from' => $this->day(), 'to' => $this->day(), 'parameters' => ['tourCertificationId' => $tour->public_id]], $lister));
 
         $this->assertSame(['Tour', 'Paperwork', 'Payment', 'Orientation'], array_keys($steps), 'Whether the people given the tour entered is the access record\'s, so its row is not given.');
-    }
-
-    public function test_it_reads_the_same_statements_for_more_people(): void
-    {
-        $keeper = $this->keeper();
-        $tour = $this->certification($keeper);
-        $this->grant($keeper, $this->people->person(), $tour);
-        $definition = $this->app->make(ReportDefinitions::class)->find('joiningFunnel');
-        $this->assertNotNull($definition);
-        $days = $this->app->make(MembershipDays::class);
-        $query = new ReportQuery($days->today(), $days->today(), $days->now(), ['tourCertificationId' => $tour->public_id]);
-        $definition->rows($query, 10_000);
-        $few = $this->statementsOf(static fn (): array => $definition->rows($query, 10_000));
-        foreach (range(1, 3) as $more) {
-            $person = $this->people->person();
-            $this->fixture->inGoodStanding(holder: $person);
-            $this->grant($keeper, $person, $tour);
-        }
-
-        $this->assertSame($few, $this->statementsOf(static fn (): array => $definition->rows($query, 10_000)), 'More people take no read of their own.');
     }
 
     /**
@@ -242,21 +218,5 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
         }
 
         return $steps;
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

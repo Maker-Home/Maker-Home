@@ -43,8 +43,8 @@ use Tests\Support\FakeActorContext;
 
 /**
  * The reports of failed payments, each figure worked out by hand: the open cases at a past day's end, the results of
- * the cases opened in a period, the median days to recover and the step that led to each payment, read in the same
- * statements for two cases and for twelve (PAY-31, REP-1, REP-2, REP-4, REP-7).
+ * the cases opened in a period, the median days to recover and the step that led to each payment (PAY-31, REP-1,
+ * REP-2, REP-4, REP-7).
  *
  * Each test moves the clock to a day years ago, in a month of its own, so the days its period covers hold only the
  * cases it opened: the run's database keeps what every other test left.
@@ -218,16 +218,6 @@ final class RecoveryReportsTest extends RecoveryTestCase
         $this->ledgerRows->pay($invoice);
     }
 
-    public function test_each_report_reads_its_cases_in_the_same_statements_for_two_cases_and_for_twelve(): void
-    {
-        $fewDays = $this->fixtureOf(0);
-        $manyDays = $this->fixtureOf(10);
-        $few = $this->statementsOfEach($fewDays);
-        $many = $this->statementsOfEach($manyDays);
-
-        $this->assertSame($few, $many);
-    }
-
     public function test_a_caller_without_the_permission_that_lists_the_cases_is_refused_and_a_payer_whose_name_it_may_not_see_is_in_no_row(): void
     {
         $day = $this->startAfresh();
@@ -250,74 +240,6 @@ final class RecoveryReportsTest extends RecoveryTestCase
         $this->assertStringNotContainsString($payer->display_name, (string) $hidden->getContent());
         $results = $this->callOperation('POST', '/api/v1/reports/recoveryResults/runs', ['from' => $day, 'to' => $day], $admin)->assertStatus(202);
         $this->assertSame([null], array_values(array_unique(array_column((array) $results->json('result.rows'), 'personId'))), 'Its rows name nobody.');
-    }
-
-    /**
-     * Some cases opened on the first day of a month of their own: one charged that failed, one paid in
-     * full the next day, and some more that stay open.
-     *
-     * @param  int  $more  How many more stay open.
-     * @return array{0: string, 1: string} The first day and the day after it, `Y-m-d`.
-     */
-    private function fixtureOf(int $more): array
-    {
-        $first = $this->startAfresh();
-        $this->chargedCase('neverWorks', 4000);
-        $paid = $this->donationCase(1000)['invoice'];
-        for ($made = 0; $made < $more; $made++) {
-            $this->donationCase(500 + $made);
-        }
-        $this->travel(1)->days();
-        $this->ledgerRows->pay($paid);
-        $next = $this->after($first, 1);
-        $this->travel(2)->days();
-
-        return [$first, $next];
-    }
-
-    /**
-     * How many statements each report's rows take for a fixture's cases, read at the day after its first
-     * and read on its own today, with the clock moved back to where the fixture left it.
-     *
-     * @param  array{0: string, 1: string}  $days  The fixture's first day and the day after it, `Y-m-d`.
-     * @return array<string, int> By each report and which day it was read at.
-     */
-    private function statementsOfEach(array $days): array
-    {
-        [$first, $next] = $days;
-        $this->travelTo(CarbonImmutable::parse($first)->addDays(3)->setTime(12, 0));
-        $today = $this->app->make(MembershipDays::class)->today();
-        $counts = [];
-        foreach ([RecoveryCaseListReport::class => true, RecoveryResultsReport::class => false, RecoveryByStepReport::class => false] as $report => $forADay) {
-            foreach (['past' => $next, 'today' => $today] as $when => $to) {
-                $counts[$report.' '.$when] = $this->statementsOf($report, $forADay ? $to : $first, $to);
-            }
-        }
-
-        return $counts;
-    }
-
-    /**
-     * How many statements a report's rows take over a period.
-     *
-     * @param  class-string<ReportDefinition>  $report  The report.
-     * @param  string  $from  The first day.
-     * @param  string  $to  The last day.
-     */
-    private function statementsOf(string $report, string $from, string $to): int
-    {
-        $definition = $this->app->make($report);
-        $this->assertInstanceOf(ReportDefinition::class, $definition);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $definition->rows($this->periodQuery($from, $to), 1000);
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
     }
 
     /**

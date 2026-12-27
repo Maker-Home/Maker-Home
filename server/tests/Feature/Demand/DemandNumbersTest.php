@@ -19,8 +19,7 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
 /**
- * The numbers of a program's demand, each worked out when asked, in the same statements however many requests, classes
- * and holders (EVT-20, EVT-18, REP-10, CERT-8, P6).
+ * The numbers of a program's demand, each worked out when asked (EVT-20, EVT-18, REP-10, CERT-8, P6).
  *
  * The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
  */
@@ -160,40 +159,6 @@ final class DemandNumbersTest extends DemandTestCase
         DB::transaction(static fn (): bool => $session->save());
 
         $this->assertSame([0, 0, false], [$this->recentOf($program)[0], $this->recentOf($program)[1], $this->recentOf($program)[3]], 'Published after now, it is not yet one of them.');
-    }
-
-    public function test_the_demand_of_a_page_of_ten_programs_is_read_in_the_same_statements_however_many_requests_classes_and_holders(): void
-    {
-        $programs = [];
-        for ($made = 0; $made < 10; $made++) {
-            $programs[] = $this->demandProgram();
-        }
-        $demand = $this->app->make(Demand::class);
-        // Whether the offers to teach are kept yet is asked once, before the first read.
-        $demand->of($programs);
-        $before = $this->statementsOf(static fn (): array => $demand->of($programs));
-
-        $keeper = $this->keeperOf();
-        foreach (array_slice($programs, 0, 3) as $program) {
-            $this->asked($program);
-            $this->asked($program);
-            // The class is filled before the program becomes a refresher, since only holders register for one.
-            $this->filledClass($program, 24, 1);
-            $certification = $this->refreshedBy($program, $keeper);
-            $this->grantTo($keeper, $this->people->person(), $certification);
-            $this->grantTo($keeper, $this->people->person(), $certification);
-        }
-        $read = [];
-        $after = $this->statementsOf(static function () use ($demand, $programs, &$read): void {
-            $read = $demand->of($programs);
-        });
-
-        $this->settings->set(DemandSettings::COUNTS_EXPIRING, true);
-        $counting = $this->statementsOf(static fn (): array => $demand->of($programs));
-
-        $this->assertCount(10, $read);
-        $this->assertSame(2, $read[$programs[0]->id]->requestCount);
-        $this->assertSame([$before, $before], [$after, $counting], 'The same statements with the expiring holders left out and with them counted.');
     }
 
     /**

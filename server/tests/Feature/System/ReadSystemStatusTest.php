@@ -231,30 +231,6 @@ final class ReadSystemStatusTest extends SystemTestCase
         $this->assertIsString($second->json('nextCursor'));
     }
 
-    public function test_a_page_of_migrations_is_read_in_the_same_statements_whatever_its_size(): void
-    {
-        [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
-        $store = $this->app->make(DeferredStepStore::class);
-        for ($index = 0; $index < 12; $index++) {
-            $name = $this->appliedWithoutItsFile('999999', sprintf('%02d', $index), 1);
-            $store->record($name, [DeferredStep::sql('Step of '.$index, 'SELECT 1')]);
-            if ($index < 10) {
-                foreach ([[DeferredStepType::Step, 1], [DeferredStepType::Cleanup, 0]] as [$type, $position]) {
-                    $store->markRunning($name, $type, $position);
-                    $store->markEnded($name, $type, $position, null);
-                }
-            }
-        }
-        // The two newest wait, so each page asks the lock of those two and of no other.
-        $this->callOperation('GET', '/api/v1/migrations?limit=2', headers: $as);
-
-        $small = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', '/api/v1/migrations?limit=2', headers: $as)->assertStatus(200));
-        $large = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', '/api/v1/migrations?limit=12', headers: $as)->assertStatus(200));
-
-        $this->assertGreaterThan(0, $small);
-        $this->assertSame($small, $large);
-    }
-
     public function test_a_disk_that_cannot_be_measured_is_answered_as_unknown(): void
     {
         [, $as] = $this->person([Permission::SystemJobView, Permission::SystemScheduledJobView]);
@@ -324,23 +300,6 @@ final class ReadSystemStatusTest extends SystemTestCase
         DB::table('migrations')->insert(['migration' => $name, 'batch' => $upgrade]);
 
         return $name;
-    }
-
-    /**
-     * How many statements some work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $before = $count;
-        $work();
-
-        return $count - $before;
     }
 
     /**

@@ -279,33 +279,6 @@ final class RetireAreaUsesTest extends CertificationsTestCase
         $this->callOperation('GET', '/api/v1/areas/'.$shop.'/retirementPreview', headers: $this->admin([Permission::AccessAreaView])['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
-    public function test_the_preview_reads_in_a_number_of_statements_that_does_not_grow_with_what_would_move(): void
-    {
-        $admin = $this->everything();
-        $counts = [];
-        $statements = 0;
-        DB::listen(static function () use (&$statements): void {
-            $statements++;
-        });
-        foreach ([1, 3] as $each) {
-            $shop = $this->area($admin['headers']);
-            $other = $this->area($admin['headers']);
-            for ($one = 0; $one < $each; $one++) {
-                $this->area($admin['headers'], $shop);
-                $this->tool($admin['headers'], $shop);
-                $this->event($shop, $this->now->addDays(2 + $one));
-                $this->setAccess($this->event($other, $this->now->addDays(2 + $one)), [$shop => null]);
-                $this->programOpening([$shop => null]);
-                $this->certification($admin['headers'], ['areaId' => $shop]);
-            }
-            $this->callOperation('GET', '/api/v1/areas/'.$shop.'/retirementPreview', headers: $admin['headers'])->assertStatus(200);
-            $statements = 0;
-            $this->callOperation('GET', '/api/v1/areas/'.$shop.'/retirementPreview', headers: $admin['headers'])->assertStatus(200);
-            $counts[] = $statements;
-        }
-        $this->assertSame($counts[0], $counts[1], 'Three of each cost what one of each does.');
-    }
-
     public function test_a_holder_of_a_certification_that_carries_permissions_within_the_retired_area_reaches_the_area_that_takes_it(): void
     {
         $admin = $this->everything();

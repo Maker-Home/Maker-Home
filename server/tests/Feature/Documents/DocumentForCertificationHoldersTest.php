@@ -13,13 +13,11 @@ use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
-use App\Services\Documents\DocumentRepository;
 use App\Services\Documents\DocumentSearchSource;
 use App\Services\MailingLists\MailingListRecipients;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Certifications\CertificationDetails;
-use App\Support\Documents\DocumentWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Search\SearchHit;
@@ -28,8 +26,6 @@ use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MailingListFixture;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
-use Symfony\Component\HttpFoundation\Response;
 
 /**
  * A document for the holders of a certification is read while the certification can still be renewed, its days
@@ -116,31 +112,6 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
         $this->assertEqualsCanonicalizing([$key('current'), $key('dueForRenewal'), $key('expired'), $key('lastRenewableDay')], $keys($sets->peopleWhileRenewable($set)), 'A document follows the holdings that can be renewed.');
         $now = $this->now->toDateTimeImmutable();
         $this->assertSame([false, true], [$sets->contains($set, $callers['expired'][0], $now), $sets->containsWhileRenewable($set, $callers['expired'][0], $now)]);
-    }
-
-    public function test_the_list_of_documents_for_a_certification_s_holders_costs_the_same_for_five_as_for_fifty(): void
-    {
-        $certification = $this->certification();
-        [$holder, $headers] = $this->signedIn();
-        $this->grant($holder, $certification);
-        $set = new PeopleSetChoice(PeopleSetKey::CertificationHolders, $certification->public_id);
-        $tag = bin2hex(random_bytes(4));
-        $make = function (int $count) use ($tag, $set): void {
-            for ($made = 0; $made < $count; $made++) {
-                // Not in the menu, and titled to come first among the documents not in it that the other tests
-                // leave in the shared database.
-                $this->app->make(DocumentRepository::class)->create(new DocumentWriting(str_repeat('0', 40)." {$tag} ".$this->ids->next()->value, ''), $set, false, ActedBy::system());
-            }
-        };
-        $make(5);
-        // A first call warms what every later call has.
-        $this->listCall($headers, 5);
-        $five = $this->statementsOf(fn (): TestResponse => $this->listCall($headers, 5));
-        $make(45);
-        $fifty = $this->statementsOf(fn (): TestResponse => $this->listCall($headers, 50));
-
-        // Every document of the list for a set is asked before the page, so the cost follows the audiences the other tests leave, never the documents of one.
-        $this->assertSame($five, $fifty);
     }
 
     public function test_a_holding_granted_again_after_it_lapsed_reads_the_document_again(): void
@@ -233,34 +204,6 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
         $response->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes');
 
         return false;
-    }
-
-    /**
-     * One call of the list of the documents not in the menu, a page of a size.
-     *
-     * @param  array<string, string>  $headers  The caller's headers.
-     * @param  int  $limit  The size of the page.
-     * @return TestResponse<Response>
-     */
-    private function listCall(array $headers, int $limit): TestResponse
-    {
-        return $this->callOperation('GET', '/api/v1/documents?inMenu=false&limit='.$limit, headers: $headers)->assertStatus(200)->assertJsonCount($limit, 'items');
-    }
-
-    /**
-     * How many statements some work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

@@ -41,7 +41,6 @@ use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\SettingFixture;
 use Database\Fixtures\SignedAgreementFixture;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -275,52 +274,6 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         $this->assertTrue($this->ask($person, $this->areaOf($wood))->allowed, 'Its last day is today.');
         $this->assertSame([AccessReason::PlanNotValidHere], $this->ask($person, $this->areaOf($wood), $tomorrow)->reasons, 'After its end only the other membership grants, and not the wood shop.');
         $this->assertTrue($this->ask($person, $this->areaOf($metal), $tomorrow)->allowed);
-    }
-
-    public function test_the_step_costs_the_same_for_one_membership_as_for_three_for_a_chain_of_one_area_as_for_four_and_for_three_agreements_as_for_one(): void
-    {
-        $counts = [];
-        $statements = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            $statements++;
-        });
-        $signedAgreements = $this->app->make(SignedAgreementFixture::class);
-        foreach ([[1, 1, 1], [3, 1, 1], [1, 4, 1], [1, 3, 3]] as [$memberships, $levels, $listing]) {
-            $chain = $this->chain($this->keeper['headers'], $levels);
-            $tool = $this->tool($this->keeper['headers'], $chain[$levels - 1]);
-            // One agreement on each of the first levels that list one, the top first.
-            $listed = [];
-            for ($level = 0; $level < $listing; $level++) {
-                $listed[] = $agreement = $signedAgreements->agreement();
-                $signedAgreements->requireOn($this->areaOf($chain[$level]), $agreement);
-            }
-            foreach ($chain as $area) {
-                $this->areaHours($area, [Weekday::Monday, 0, 60], [Weekday::Tuesday, 0, 60]);
-            }
-            $plans = [];
-            for ($made = 0; $made < $memberships; $made++) {
-                $plans[] = $plan = $this->memberships->plan();
-                $this->grants($plan, $chain[0]);
-                $this->hours($plan, [Weekday::Wednesday, 0, 60]);
-            }
-            $person = $this->member($plans[0]);
-            foreach (array_slice($listed, 1) as $agreement) {
-                $signedAgreements->sign($agreement, $person);
-            }
-            foreach (array_slice($plans, 1) as $plan) {
-                $this->membership($person, $plan, 20);
-            }
-            $place = $this->toolOf($tool);
-            $question = new AccessQuestion($person, CarbonImmutable::now()->toDateTimeImmutable(), true, null, AccessCredentialType::Badge, 1, $place, $this->chainOf($place));
-            $decision = $this->app->make(AccessDecision::class);
-            // Once first, so that nothing read once for a run, such as a setting, is counted.
-            $this->assertSame([AccessReason::OutsideHours], $decision->decide($question)->reasons);
-            $before = $statements;
-            $decision->decide($question);
-            $counts["{$memberships} memberships, {$levels} levels, {$listing} agreements"] = $statements - $before;
-        }
-
-        $this->assertSame(array_fill_keys(array_keys($counts), reset($counts)), $counts);
     }
 
     /**

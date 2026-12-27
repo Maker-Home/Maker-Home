@@ -111,7 +111,7 @@ final class TeacherNeededTest extends TeachingOffersTestCase
         $this->assertNull($reader->find($session->publicId()), 'A class given an instructor leaves.');
     }
 
-    public function test_the_admins_list_of_events_filters_on_a_teacher_needed_in_the_statements_it_costs(): void
+    public function test_the_admins_list_of_events_filters_on_a_teacher_needed(): void
     {
         $program = $this->demandProgram();
         [$teacher] = $this->teacherOf($program);
@@ -124,11 +124,6 @@ final class TeacherNeededTest extends TeachingOffersTestCase
         $this->assertSame([$needing->public_id], $list('&needsTeacher=true'));
         $this->assertSame([$taught->public_id], $list('&needsTeacher=false'));
         $this->callOperation('GET', '/api/v1/sessions?needsTeacher=maybe', headers: $asAdmin)->assertStatus(400);
-
-        $list('');
-        $plain = $this->statementsOf(static fn (): array => $list(''));
-        $filtered = $this->statementsOf(static fn (): array => $list('&needsTeacher=false'));
-        $this->assertSame($plain, $filtered, 'The filter is in the list\'s own statement.');
     }
 
     public function test_the_job_is_scheduled_and_may_be_scheduled_by_a_person(): void

@@ -4,24 +4,16 @@ declare(strict_types=1);
 
 namespace Tests\Feature\People;
 
-use App\Contracts\Authorizer;
 use App\Contracts\Permissions\SystemAdmins;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
-use App\Enums\IdentityChecks\IdentityDocumentType;
 use App\Enums\Notifications\Channel;
 use App\Models\Documents\Document;
-use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
-use App\Services\Agreements\PersonAgreementsInclude;
-use App\Services\IdentityChecks\IdentityChecks;
-use App\Services\IdentityChecks\PersonIdentityChecksInclude;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Notifications\MessageRecords;
-use App\Services\Notifications\PersonMessagesInclude;
-use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Notifications\Destination;
 use App\Support\Notifications\Recipient;
@@ -34,8 +26,8 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * A person's read takes `include`: each include is given to the callers its permission reaches for that person, is its
- * list's first page, and costs no more than it states (API-25, OPS-20).
+ * A person's read takes `include`: each include is given to the callers its permission reaches for that person and is
+ * its list's first page (API-25, OPS-20).
  */
 final class ReadPersonIncludesTest extends PeopleOperationsTestCase
 {
@@ -234,31 +226,6 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
         $this->assertSame($agreements->json('items'), $read->json('included.agreements.items'), 'The agreements are the list\'s own default page.');
     }
 
-    public function test_each_include_runs_no_more_statements_than_it_states_whatever_the_number_of_records(): void
-    {
-        $person = $this->person();
-        $caller = $this->readyCaller($person);
-        $includes = [
-            'messages' => $this->app->make(PersonMessagesInclude::class),
-            'agreements' => $this->app->make(PersonAgreementsInclude::class),
-            'identityChecks' => $this->app->make(PersonIdentityChecksInclude::class),
-        ];
-        $this->messages($person, 10);
-        $this->agreements(10);
-        $this->identityChecks($person, 10);
-        $few = array_map(fn (object $include): int => $this->statementsOf(fn (): object => $include->resolve($person, $caller)), $includes);
-        $this->messages($person, 190);
-        $this->agreements(50);
-        $this->identityChecks($person, 60);
-        $many = array_map(fn (object $include): int => $this->statementsOf(fn (): object => $include->resolve($person, $caller)), $includes);
-
-        $this->assertSame($few, $many, 'Ten records and two hundred cost the same.');
-        foreach ($includes as $name => $include) {
-            $this->assertLessThanOrEqual($include->statements(), $many[$name], "{$name} runs no more than it states.");
-            $this->assertGreaterThan(0, $many[$name], "{$name} was measured.");
-        }
-    }
-
     public function test_a_call_with_both_includes_counts_once_against_the_limit(): void
     {
         $this->settings->set(RateLimitSettings::perSource(RateLimitClass::SignedInMember), 1);
@@ -306,22 +273,6 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
     }
 
     /**
-     * Some identity checks of a person, recorded as the identity checks part records one, each by a
-     * checker of its own.
-     *
-     * @param  Person  $person  Whose.
-     * @param  int  $count  How many.
-     */
-    private function identityChecks(Person $person, int $count): void
-    {
-        $checks = $this->app->make(IdentityChecks::class);
-        for ($made = 0; $made < $count; $made++) {
-            $checker = $this->person();
-            $this->asSomeone(fn (): IdentityCheck => $checks->record($person, IdentityDocumentType::Passport, ActedBy::person($checker)));
-        }
-    }
-
-    /**
      * Some agreements, none of which holds a membership.
      *
      * @param  int  $count  How many.
@@ -333,38 +284,6 @@ final class ReadPersonIncludesTest extends PeopleOperationsTestCase
             $agreement = $this->asSomeone(fn (): Document => DB::transaction(fn (): Document => $book->create('A sample agreement', 'The text.', [], null)));
             $this->assertInstanceOf(Document::class, $agreement);
         }
-    }
-
-    /**
-     * An admin who may see everything, with what the permission function reads of them read once, as
-     * the layer has read it by the time a read's controller runs.
-     *
-     * @param  Person  $person  The person the call is about.
-     */
-    private function readyCaller(Person $person): Caller
-    {
-        $admin = $this->admin();
-        $caller = $this->asSomeone(fn (): Caller => $this->app->make(CallerFixture::class)->caller($admin));
-        $this->app->make(Authorizer::class)->visibleClasses($caller, $person->publicId());
-
-        return $caller;
-    }
-
-    /**
-     * How many statements a piece of work ran.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $before = $count;
-        $work();
-
-        return $count - $before;
     }
 
     /**

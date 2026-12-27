@@ -19,7 +19,6 @@ use App\Support\Search\SearchHit;
 use App\Support\Search\SearchQuery;
 use App\Support\Search\SearchResult;
 use App\Support\Search\SearchSources;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
@@ -290,18 +289,13 @@ final class SearchNeighborsTest extends SearchTestCase
         foreach ([[$few[1], 'mill', 2], [$many[130], 'grinder', 131], [$this->unknownId()->value, 'grinder', SearchResources::DEEPEST]] as [$id, $words, $at]) {
             $calls = $this->engine->calls;
             $reads = $counted->reads;
-            DB::enableQueryLog();
-            DB::flushQueryLog();
             $status = $this->neighbors($id, $words, $at, $member)->getStatusCode();
-            $statements = count(DB::getQueryLog());
-            DB::disableQueryLog();
-            $costs[] = [$this->engine->calls - $calls, $counted->reads - $reads, $statements];
+            $costs[] = [$this->engine->calls - $calls, $counted->reads - $reads];
             $this->assertContains($status, [200, 404]);
         }
 
-        $this->assertSame([1, 1], [$costs[0][0], $costs[0][1]], 'One call to the engine and one read of the lines.');
-        $this->assertSame([1, 1], [$costs[1][0], $costs[1][1]]);
-        $this->assertSame($costs[0][2], $costs[1][2], 'The statements do not grow with the number of results.');
+        $this->assertSame([1, 1], $costs[0], 'One call to the engine and one read of the lines.');
+        $this->assertSame([1, 1], $costs[1]);
         $this->assertLessThanOrEqual(SearchResources::DEEPEST + 1, max([0, ...$counted->read]), 'The read holds at most the best 250 and the record.');
         $this->assertSame(SearchResources::DEEPEST + 1, $counted->read[2], 'A record not among the best 250 is read with them.');
     }

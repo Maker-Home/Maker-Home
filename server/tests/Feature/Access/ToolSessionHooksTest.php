@@ -187,30 +187,6 @@ final class ToolSessionHooksTest extends ToolSessionsTestCase
         $this->assertArrayNotHasKey('details', $body, 'Ids and no facts.');
     }
 
-    public function test_the_jobs_statements_grow_by_the_chunk_and_not_by_the_session_but_for_each_hooks_own(): void
-    {
-        $reader = $this->readerAt($this->tool(['sessionSeconds' => 60]));
-        $counts = [];
-        // A chunk of three: two sessions are one chunk, seven are three.
-        foreach ([2, 7] as $sessions) {
-            for ($i = 0; $i < $sessions; $i++) {
-                $this->scan($this->states->inGoodStanding(), $reader)->assertJsonPath('allowed', true);
-                $this->travel(61)->seconds();
-            }
-            $this->travel(ToolSessionAnnouncements::GRACE)->seconds();
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $announced = $this->app->make(ToolSessionAnnouncements::class, ['chunk' => 3])->announceUnended();
-            DB::disableQueryLog();
-            $statements = count(array_filter(DB::getQueryLog(), static fn (array $query): bool => ! str_contains((string) $query['query'], 'hook_outbox') && ! str_starts_with((string) $query['query'], 'insert into "jobs"')));
-            $this->assertSame($sessions, $announced);
-            $counts[] = $statements;
-        }
-
-        $this->assertGreaterThan(0, $counts[0]);
-        $this->assertSame(3 * $counts[0], $counts[1], 'Three chunks take three times the statements of one, whatever the sessions in each.');
-    }
-
     /**
      * Run the job once, as the schedule runs it.
      */

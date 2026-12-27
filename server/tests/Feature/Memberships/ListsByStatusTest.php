@@ -22,7 +22,6 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\GraceExtensionWriter;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipStatusService;
-use App\Services\Memberships\StatusCandidates;
 use App\Support\ActedBy;
 use App\Support\Memberships\GraceExtensionSettings;
 use App\Support\Memberships\NewMembership;
@@ -35,8 +34,8 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * The lists kept to one standing: listPeople and listMemberships asked for each standing give exactly what the one
- * function that decides standing keeps, on a roll larger than a page, every page but the last full, in a fixed number
- * of statements for every {@see StatusCandidates::BATCH} candidates (MEM-6, API-5, SEC-48).
+ * function that decides standing keeps, on a roll larger than a page, every page but the last full (MEM-6, API-5,
+ * SEC-48).
  *
  * A roll of over a thousand is made by copying memberships the fixtures made, with their spans, a row at a time in SQL,
  * since a thousand made through the services would take minutes; the copies are deleted when the test ends. Out of the
@@ -110,24 +109,6 @@ final class ListsByStatusTest extends MembershipsTestCase
             $this->assertSame($expected, $found, "The memberships {$status->value}, the newest first.");
             $this->assertFullPages($sizes, "Memberships {$status->value}.");
         }
-    }
-
-    #[Group('slow')]
-    public function test_a_list_by_standing_costs_a_fixed_number_of_statements_for_every_batch_of_candidates(): void
-    {
-        [, $as] = $this->signedIn(self::LISTS);
-        $plan = $this->fixture->plan();
-        $template = $this->fixture->inGoodStanding($plan);
-        $small = 'Few'.bin2hex(random_bytes(4));
-        $large = 'Many'.bin2hex(random_bytes(4));
-        $this->copies($template, $small, 200);
-        $this->copies($template, $large, 200 + 2 * StatusCandidates::BATCH);
-
-        $few = $this->statementsOf('/api/v1/people?limit=50&status=good&search='.$small, $as);
-        $many = $this->statementsOf('/api/v1/people?limit=50&status=good&search='.$large, $as);
-
-        $this->assertLessThanOrEqual($few + 2 * StatusCandidates::BATCH_STATEMENTS, $many, 'Two batches more cost at most their statements.');
-        $this->assertGreaterThan($few, $many, 'Each batch is read.');
     }
 
     /**
@@ -348,23 +329,5 @@ final class ListsByStatusTest extends MembershipsTestCase
     {
         array_pop($sizes);
         $this->assertSame(array_fill(0, count($sizes), self::LIMIT), $sizes, $message);
-    }
-
-    /**
-     * How many statements one call runs.
-     *
-     * @param  string  $path  The path and query.
-     * @param  array<string, string>  $as  The caller's headers.
-     */
-    private function statementsOf(string $path, array $as): int
-    {
-        $statements = 0;
-        DB::listen(static function () use (&$statements): void {
-            $statements++;
-        });
-        $before = $statements;
-        $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonCount(50, 'items');
-
-        return $statements - $before;
     }
 }

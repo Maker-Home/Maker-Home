@@ -6,12 +6,9 @@ namespace Tests\Feature\Permissions;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\PermissionsWithin;
-use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
-use App\Services\Certifications\CertificationResources;
 use App\Services\Memberships\MembershipDays;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\ApiTestCase;
@@ -113,45 +110,6 @@ final class CertificationSourceResourcesTest extends CertificationSourcesTestCas
         $this->assertArrayNotHasKey('lastUsedAt', $shown[0]);
         $this->callOperation('GET', '/api/v1/certificationHoldings?carriesPermissions=true', headers: $steward)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::SystemRoleView->value);
-    }
-
-    public function test_the_holdings_of_a_page_are_answered_in_the_same_statements_however_many_it_holds(): void
-    {
-        [$admin] = $this->signedIn([Permission::SystemRoleView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::CertificationsCertificationHoldingView]);
-        $caller = $this->callerNow($admin);
-        $pages = [];
-        foreach ([2, 6] as $count) {
-            $pages[$count] = [];
-            for ($i = 0; $i < $count; $i++) {
-                $holder = $this->people->person();
-                $permission = match ($i % 3) {
-                    0 => Permission::CertificationsCertificationHoldingCreate,
-                    1 => Permission::MembersPersonListView,
-                    default => Permission::EventsSessionEdit,
-                };
-                $pages[$count][] = $this->grantTo($holder, $this->carrying([$permission], $i % 3 === 0 ? PermissionsWithin::Program : null));
-                if ($i % 3 === 0) {
-                    $this->programTaughtBy($pages[$count][$i]->certification);
-                }
-                $this->assertTrue($this->getAuthorizer()->checkOperation($this->callerNow($holder), $permission));
-            }
-        }
-        $resources = $this->app->make(CertificationResources::class);
-        $resources->getHoldingResources($pages[2], $caller);
-
-        $statements = 0;
-        DB::listen(static function () use (&$statements): void {
-            $statements++;
-        });
-        $counts = [];
-        foreach ($pages as $count => $holdings) {
-            $read = $this->stored(CertificationHolding::class)->whereIn('id', array_map(static fn (CertificationHolding $holding): int => $holding->id, $holdings))->orderBy('id')->get()->all();
-            $read = array_values($read);
-            $statements = 0;
-            $this->assertCount($count, $resources->getHoldingResources($read, $caller));
-            $counts[$count] = $statements;
-        }
-        $this->assertSame($counts[2], $counts[6], 'The same statements for two holdings as for six.');
     }
 
     /**

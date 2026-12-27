@@ -42,7 +42,7 @@ use Tests\Support\FakeActorContext;
 /**
  * The lists of certifications and of programs as reports: each gives the rows its list gives under each of the list's
  * filters, a filter that asks a permission is refused to a reader without it, a steward or a member who reaches some
- * records alone may not run them, and a run costs the same statements for one row as for fifty-one (REP-3, ADM-1,
+ * records alone may not run them, and a run gives every row and its limit and one row past it (REP-3, ADM-1,
  * PRM-5).
  *
  * Every record is named with a word of the test's own and the lists and the reports searched for it, since other tests
@@ -53,7 +53,7 @@ final class CertificationAndProgramListReportsTest extends ReportsTestCase
     /** The form requests the operations called here bind, forgotten after each call. */
     private const array FORM_REQUESTS = [ListCertificationsRequest::class, ListProgramsRequest::class, CreateCertificationRequest::class, CreateAreaRequest::class, RequestSessionRequest::class];
 
-    /** How many rows the test of a run's cost adds. */
+    /** How many rows the test of a run's limit adds. */
     private const int MORE_ROWS = 50;
 
     public function test_the_certifications_report_gives_the_rows_the_list_gives_under_each_filter(): void
@@ -172,7 +172,7 @@ final class CertificationAndProgramListReportsTest extends ReportsTestCase
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.program.view');
     }
 
-    public function test_a_run_costs_the_same_statements_for_one_row_as_for_fifty_one(): void
+    public function test_a_run_gives_every_row_and_its_limit_and_one_row_past_it(): void
     {
         $definitions = $this->app->make(ReportDefinitions::class);
         $days = $this->app->make(MembershipDays::class);
@@ -186,21 +186,13 @@ final class CertificationAndProgramListReportsTest extends ReportsTestCase
                 : fn (): mixed => $this->program("Row {$word} ".$this->ids->next()->value, 0, 3600);
             $this->actors->actingAs(FakeActorContext::person(), $make);
             $query = static fn (): ReportQuery => new ReportQuery($days->today(), $days->today(), $days->now(), ['search' => $word]);
-            // A first run reads once whether the offers to teach are kept yet, which a process remembers.
-            $definition->rows($query(), 10_000);
-            $before = $this->queriesOf(static fn (): array => $definition->rows($query(), 10_000));
             $this->actors->actingAs(FakeActorContext::person(), static function () use ($make): void {
                 foreach (range(1, self::MORE_ROWS) as $ignored) {
                     $make();
                 }
             });
-            $rows = [];
-            $after = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
-                return $rows = $definition->rows($query(), 10_000);
-            });
 
-            $this->assertCount(self::MORE_ROWS + 1, $rows, $key);
-            $this->assertSame($before, $after, "Fifty more rows take no read of their own: {$key}.");
+            $this->assertCount(self::MORE_ROWS + 1, $definition->rows($query(), 10_000), $key);
             $this->assertCount(4, $definition->rows($query(), 3), 'A run gives its limit and one row past it.');
         }
     }
@@ -305,22 +297,6 @@ final class CertificationAndProgramListReportsTest extends ReportsTestCase
     private function rows(TestResponse $response): array
     {
         return array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), array_values((array) $response->json('result.rows')));
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function queriesOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

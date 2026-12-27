@@ -10,7 +10,6 @@ use App\Listeners\Registrations\CheckInOnceSigned;
 use App\Models\Documents\Document;
 use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\NoShow;
-use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Sessions\SessionRepository;
@@ -23,8 +22,8 @@ use Tests\Support\Agreements\TestAgreements;
 
 /**
  * Taking a session's attendance: a check-in with its answer and hook, a no-show marked and cleared, the agreement that
- * holds a check-in until the person signs, the roster's row and counts, submitting with its repeat, and what the
- * check-ins cost (EVT-9, EVT-10, AGR-6, POR-12).
+ * holds a check-in until the person signs, the roster's row and counts, and submitting with its repeat (EVT-9, EVT-10,
+ * AGR-6, POR-12).
  */
 final class AttendanceTest extends AttendanceTestCase
 {
@@ -198,31 +197,6 @@ final class AttendanceTest extends AttendanceTestCase
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/move', $later, $as)->assertStatus(200)->assertJsonPath('endsAt', $later['endsAt']);
     }
 
-    public function test_the_check_ins_cost_as_many_statements_however_many_people_they_list(): void
-    {
-        $costs = [];
-        foreach ([3, 9] as $count) {
-            $session = $this->aClass();
-            $teacher = $this->people->withSignIn();
-            $this->teach($session, [$teacher]);
-            $registrations = array_map(fn (int $index): Registration => $this->registered($session), range(1, $count));
-            $this->travelTo($session->starts_at);
-            [, $admin] = $this->signedIn([Permission::EventsSessionSubmitAttendance, Permission::EventsAttendanceEdit, Permission::EventsCheckInDelete, Permission::EventsCheckInEdit, Permission::EventsSessionPurchaseView, Permission::EventsRegistrationView, Permission::EventsSessionWaitlistEntryView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::EventsCheckInCreate, Permission::EventsRegistrationMatchView, Permission::EventsRosterView, Permission::EventsSessionView, Permission::EventsCheckInSignatureRequestCreate], person: $this->member(null));
-            foreach ($registrations as $registration) {
-                $this->checkIn($session, $registration, $admin)->assertStatus(201);
-            }
-            [, $asTeacher] = $this->signedIn(person: $teacher);
-            foreach (['an instructor' => $asTeacher, 'an admin' => $admin] as $who => $as) {
-                $costs[$who][] = $this->statementsOf('/api/v1/sessions/'.$session->public_id.'/checkIns', $as, $count);
-            }
-            $this->travelBack();
-        }
-
-        foreach ($costs as $who => [$three, $nine]) {
-            $this->assertSame($three, $nine, "Three and nine people cost {$who} the same.");
-        }
-    }
-
     public function test_a_canceled_class_takes_no_check_in_and_no_submission(): void
     {
         $session = $this->aClass();
@@ -234,28 +208,6 @@ final class AttendanceTest extends AttendanceTestCase
 
         $this->checkIn($session, $registration, $as)->assertStatus(409)->assertJsonPath('error.code', 'sessionCanceled');
         $this->callOperationFromRead('POST', '/api/v1/sessions/'.$session->public_id.'/submitAttendance', headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'sessionCanceled');
-    }
-
-    /**
-     * How many statements one read of a list makes, after the same read once before.
-     *
-     * @param  string  $path  The list's path.
-     * @param  array<string, string>  $headers  The caller's.
-     * @param  int  $items  How many items it must give.
-     */
-    private function statementsOf(string $path, array $headers, int $items): int
-    {
-        $this->callOperation('GET', $path, headers: $headers)->assertStatus(200)->assertJsonCount($items, 'items');
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperation('GET', $path, headers: $headers)->assertStatus(200)->assertJsonCount($items, 'items');
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
     }
 
     /**

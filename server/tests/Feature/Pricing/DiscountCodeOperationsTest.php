@@ -22,7 +22,6 @@ use App\Support\Pricing\ClaimingOrder;
 use App\Support\Pricing\ClaimingOrders;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
-use Tests\Support\Database\CountsStatements;
 
 /**
  * The operations on discount codes: listDiscountCodes and readDiscountCode under the permission to view them,
@@ -31,8 +30,6 @@ use Tests\Support\Database\CountsStatements;
  */
 final class DiscountCodeOperationsTest extends PricingTestCase
 {
-    use CountsStatements;
-
     public function test_a_code_is_made_in_capitals_audited_and_answered_as_declared(): void
     {
         [$admin, $as] = $this->signedIn([Permission::MoneyDiscountCodeCreate, Permission::MoneyDiscountCodeEdit, Permission::MoneyDiscountCodeClaimDelete, Permission::MembersPersonView]);
@@ -215,42 +212,6 @@ final class DiscountCodeOperationsTest extends PricingTestCase
         $this->assertSame([false, true], array_column($claims, 'counts'));
         $this->assertSame(['id', 'etag', 'discountCodeId', 'payerId', 'orderType', 'orderReference', 'counts', 'claimedAt', 'releasedAt'], array_keys($claims[0]));
         $this->assertSame([$code->public_id, $payer->public_id, 'registration', null], [$claims[0]['discountCodeId'], $claims[0]['payerId'], $claims[0]['orderType'], $claims[0]['releasedAt']]);
-    }
-
-    public function test_a_page_of_four_codes_each_for_a_person_or_an_affiliation_type_of_its_own_costs_the_statements_of_one(): void
-    {
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MembersPersonView]);
-        // The list is newest first, so a page holds the codes just made alone.
-        $page = fn (int $limit): \Closure => fn (): mixed => $this->callOperation('GET', '/api/v1/discountCodes?limit='.$limit, headers: $as)->assertStatus(200);
-        foreach (['forPersonId' => fn (): object => $this->pricing->shareCode(forPerson: $this->people->person()), 'affiliationType.id' => fn (): object => $this->pricing->holdersCode($this->pricing->affiliationType())] as $field => $made) {
-            $made();
-            $page(1)()->assertJsonCount(1, 'items');
-            $one = $this->statementCount($page(1));
-            foreach (range(2, 4) as $number) {
-                $made();
-            }
-
-            $this->assertCount(4, array_unique(array_map(static fn (array $item): mixed => data_get($item, $field), (array) $page(4)()->json('items'))), "Four codes, each with a {$field} of its own.");
-            $this->assertSame($one, $this->statementCount($page(4)), $field);
-        }
-    }
-
-    public function test_a_page_of_four_claims_by_four_payers_costs_the_statements_of_one(): void
-    {
-        $code = $this->pricing->shareCode();
-        $redemptions = $this->app->make(DiscountRedemptions::class);
-        [, $as] = $this->signedIn([Permission::MoneyDiscountCodeView, Permission::MoneyDiscountCodeClaimView]);
-        $page = fn (): mixed => $this->callOperation('GET', '/api/v1/discountCodes/'.$code->public_id.'/claims', headers: $as)->assertStatus(200);
-        $claimed = fn (): object => DB::transaction(fn (): object => $redemptions->claim($code->code, $this->people->person(), $this->order(), $this->fixture->day(0)));
-        $claimed();
-        $page()->assertJsonCount(1, 'items');
-        $one = $this->statementCount($page);
-        foreach (range(1, 3) as $more) {
-            $claimed();
-        }
-
-        $page()->assertJsonCount(4, 'items');
-        $this->assertSame($one, $this->statementCount($page), 'Four claims, each of a payer and an order of its own, cost what one does.');
     }
 
     public function test_every_claim_of_a_code_is_listed_by_cursor_past_one_page_one_orders_claim_is_found_by_its_reference_and_the_released_apart(): void

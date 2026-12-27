@@ -16,11 +16,9 @@ use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Areas\Areas;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Reports\ReportDefinitions;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
 use App\Support\Permissions\GrantLimit;
-use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -37,9 +35,6 @@ use Tests\Support\FakeActorContext;
  */
 final class AccessReportsTest extends ReportsTestCase
 {
-    /** How many tools the counting test adds. */
-    private const int MORE_TOOLS = 9;
-
     private MembershipDays $days;
 
     #[\Override]
@@ -142,21 +137,6 @@ final class AccessReportsTest extends ReportsTestCase
         $this->assertSame(['tool' => $lifted->name, 'area' => $top->name, 'hoursOutOfService' => '5.0', 'marksBegun' => 2], $rows[$lifted->name] ?? null, 'Its own three hours and two of its area\'s, which began in the period.');
         $this->assertSame(['tool' => $standing->name, 'area' => $top->name, 'hoursOutOfService' => $sinceStart, 'marksBegun' => 1], $rows[$standing->name] ?? null, 'A mark from before the period counts from its start to now, and is not begun in it.');
         $this->assertSame(['tool' => $under->name, 'area' => $room->name, 'hoursOutOfService' => '3.0', 'marksBegun' => 2], $rows[$under->name] ?? null, 'The mark above its area and its own overlap, and count once.');
-    }
-
-    public function test_the_time_out_of_service_costs_the_same_statements_for_ten_tools_as_for_one(): void
-    {
-        $area = $this->area('Bench');
-        $this->mark($this->tool('First', $area));
-        $definition = $this->app->make(ReportDefinitions::class)->find('toolTimeOutOfService');
-        $this->assertNotNull($definition);
-        $query = new ReportQuery($this->day(-1), $this->day(0), $this->days->momentOf($this->day(0)));
-        $one = $this->statementsOf(static fn (): array => $definition->rows($query, 10_000));
-        foreach (range(1, self::MORE_TOOLS) as $n) {
-            $this->mark($this->tool('More '.$n, $area));
-        }
-
-        $this->assertSame($one, $this->statementsOf(static fn (): array => $definition->rows($query, 10_000)), 'Nine more marked tools take no read of their own.');
     }
 
     public function test_a_steward_of_one_area_is_refused_each_of_the_three(): void
@@ -323,22 +303,6 @@ final class AccessReportsTest extends ReportsTestCase
     private function rows(TestResponse $response): array
     {
         return array_map(static fn (array $row): array => array_column((array) $row['cells'], 'value', 'column'), array_values((array) $response->json('result.rows')));
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

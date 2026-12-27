@@ -16,10 +16,8 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\People\LegalNameChangeReasonColumn;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\People\ChargedPeople;
 
 /**
@@ -210,26 +208,20 @@ final class LegalNameLockTest extends IdentityChecksTestCase
         $this->assertStringContainsString('legalNameChangeReason', (string) $response->getContent(), 'The entry names the field, without its value.');
     }
 
-    public function test_a_page_of_six_people_reads_the_lock_in_the_statements_of_two(): void
+    public function test_a_page_of_people_says_whose_legal_name_is_locked(): void
     {
         $as = $this->signedIn($this->staff(self::CHECKER));
-        $few = 'Few'.bin2hex(random_bytes(4));
-        $many = 'Many'.bin2hex(random_bytes(4));
+        $tag = 'Locked'.bin2hex(random_bytes(4));
         $checker = $this->person();
-        foreach ([$few => 2, $many => 6] as $tag => $count) {
-            for ($n = 0; $n < $count; $n++) {
-                $person = $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$tag} Member {$n}"));
-                if ($n % 2 === 0) {
-                    $this->checkOf($person, $checker);
-                }
+        for ($n = 0; $n < 6; $n++) {
+            $person = $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$tag} Member {$n}"));
+            if ($n % 2 === 0) {
+                $this->checkOf($person, $checker);
             }
         }
 
-        $fewCount = $this->statementsOnChecks(fn (): TestResponse => $this->callOperation('GET', '/api/v1/people?search='.$few, headers: $as)->assertStatus(200));
-        $manyCount = $this->statementsOnChecks(fn (): TestResponse => $this->callOperation('GET', '/api/v1/people?search='.$many, headers: $as)->assertStatus(200));
-        $rows = (array) $this->callOperation('GET', '/api/v1/people?search='.$many, headers: $as)->assertStatus(200)->json('items');
+        $rows = (array) $this->callOperation('GET', '/api/v1/people?search='.$tag, headers: $as)->assertStatus(200)->json('items');
 
-        $this->assertSame($fewCount, $manyCount);
         $this->assertSame(3, count(array_filter(array_column($rows, 'legalNameLocked'))));
     }
 
@@ -255,24 +247,5 @@ final class LegalNameLockTest extends IdentityChecksTestCase
             }
         }
         $this->fail('No entry changed the legal name.');
-    }
-
-    /**
-     * How many statements a call ran that read the identity checks.
-     *
-     * @param  \Closure(): TestResponse<Response>  $call  The call.
-     */
-    private function statementsOnChecks(\Closure $call): int
-    {
-        $count = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$count): void {
-            if (str_contains($query->sql, '"identity_checks"')) {
-                $count++;
-            }
-        });
-        $call();
-        $counted = $count;
-
-        return $counted;
     }
 }

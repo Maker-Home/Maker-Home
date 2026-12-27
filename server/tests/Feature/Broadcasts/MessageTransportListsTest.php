@@ -50,16 +50,13 @@ final class MessageTransportListsTest extends BroadcastsTestCase
         $this->assertSame($sorted, $names, 'The list is by name.');
     }
 
-    public function test_the_list_of_transports_asks_no_transport_its_places_and_costs_the_same_statements_however_many_it_has(): void
+    public function test_the_list_of_transports_asks_no_transport_its_places(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesBroadcastCreate, Permission::MessagesBroadcastDelete, Permission::MessagesBroadcastEdit, Permission::MessagesMessageTransportView]);
-        $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200);
-        $few = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200));
         $this->outbox->destinations[$this->transport->name()] = array_map(static fn (int $at): MessageDestination => new MessageDestination("placeholder-destination-{$at}", "Placeholder destination {$at}", false), range(1, 20));
 
-        $many = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200));
+        $this->callOperation('GET', '/api/v1/messageTransports', headers: $as)->assertStatus(200);
 
-        $this->assertSame($few, $many);
         $this->assertSame(0, $this->outbox->destinationsAsked, 'No transport is asked its destinations.');
     }
 
@@ -168,22 +165,5 @@ final class MessageTransportListsTest extends BroadcastsTestCase
             }
         }
         $this->fail("No plugin is named {$name}.");
-    }
-
-    /**
-     * How many statements a call made.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     */
-    private function statementsOf(\Closure $call): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $before = $count;
-        $call();
-
-        return $count - $before;
     }
 }

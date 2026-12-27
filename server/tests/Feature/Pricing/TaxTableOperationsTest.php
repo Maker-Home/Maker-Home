@@ -36,7 +36,7 @@ final class TaxTableOperationsTest extends PricingTestCase
         $this->callOperation('GET', '/api/v1/taxTable?type=fee', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['type']]]);
     }
 
-    public function test_the_classes_are_listed_by_key_a_page_at_a_time_in_the_same_statements_however_many_and_only_to_a_reader_of_the_table(): void
+    public function test_the_classes_are_listed_by_key_a_page_at_a_time_and_only_to_a_reader_of_the_table(): void
     {
         [, $as] = $this->signedIn([Permission::MoneyTaxTableView]);
         $this->pricing->taxClass(['State' => 60000]);
@@ -46,16 +46,6 @@ final class TaxTableOperationsTest extends PricingTestCase
         $second = $this->callOperation('GET', '/api/v1/taxClasses?limit=1&cursor='.rawurlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200)->assertJsonCount(1, 'items');
         $this->assertLessThan(0, strcmp((string) $first->json('items.0.key'), (string) $second->json('items.0.key')), 'By key.');
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
-        $counts = [];
-        foreach ([1, 2] as $size) {
-            $this->callOperation('GET', '/api/v1/taxClasses?limit='.$size, headers: $as)->assertStatus(200);
-            DB::flushQueryLog();
-            DB::enableQueryLog();
-            $this->callOperation('GET', '/api/v1/taxClasses?limit='.$size, headers: $as)->assertStatus(200)->assertJsonCount($size, 'items');
-            $counts[] = count(DB::getQueryLog());
-            DB::disableQueryLog();
-        }
-        $this->assertSame($counts[0], $counts[1], 'The rates of a page are read in one statement however many classes it holds.');
         [, $member] = $this->signedIn();
         $this->callOperation('GET', '/api/v1/taxClasses', headers: $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }

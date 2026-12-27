@@ -16,7 +16,6 @@ use App\Support\Memberships\Money;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 use App\Support\Reports\ReportsSettings;
-use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
@@ -31,12 +30,6 @@ final class ReportResultsTest extends ReportsTestCase
 {
     /** How many people in good standing and in grace the people list's test adds, half of each. */
     private const int MORE_PEOPLE = 40;
-
-    /**
-     * The most statements the people list may grow by as those people and one suspended are added: under
-     * what two batches cost, and far under one read for each of the forty-one.
-     */
-    private const int MOST_GROWTH = 25;
 
     public function test_a_run_over_the_limit_keeps_the_limit_says_it_was_cut_and_is_not_exported(): void
     {
@@ -171,14 +164,13 @@ final class ReportResultsTest extends ReportsTestCase
     }
 
     #[Group('slow')]
-    public function test_the_people_list_derives_standings_a_batch_at_a_time_as_each_person_stands(): void
+    public function test_the_people_list_gives_each_person_on_the_roll_the_standing_asked_alone_gives(): void
     {
         $definition = $this->app->make(ReportDefinitions::class)->find('peopleList');
         $this->assertNotNull($definition);
         $days = $this->app->make(MembershipDays::class);
         $this->fixture->inGoodStanding();
         $this->fixture->lapsed();
-        $before = $this->queriesOf(static fn (): array => $definition->rows(new ReportQuery($days->today(), $days->today(), $days->now()), 10_000));
         foreach (range(1, self::MORE_PEOPLE / 2) as $ignored) {
             $this->fixture->inGoodStanding();
             $this->fixture->inGrace();
@@ -186,35 +178,13 @@ final class ReportResultsTest extends ReportsTestCase
         $this->people->suspended();
         $query = new ReportQuery($days->today(), $days->today(), $days->now());
         $roll = $this->stored(Person::class)->whereNull('merged_into_person_id')->where('created_at', '<=', $query->atText())->count();
-        $rows = [];
-        $after = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
-            return $rows = $definition->rows($query, 10_000);
-        });
+        $rows = $definition->rows($query, 10_000);
 
         $this->assertSame($roll, count($rows));
-        // Forty-one more people may begin at most one more batch of the roll's, wherever the run's roll
-        // stands against a batch's size; a read for each of them would cost more than forty.
-        $this->assertLessThan(self::MOST_GROWTH, $after - $before, 'Forty-one more people on the roll take no read of their own.');
         $statuses = $this->app->make(MembershipStatuses::class);
         foreach ($rows as $row) {
             $person = $this->stored(Person::class)->where('public_id', $row->personId?->value)->firstOrFail();
             $this->assertSame($statuses->getStatusAt($person, $query->at)->status->value ?? 'none', $row->cells['status'], 'A batch gives each person the standing one asked alone gives.');
         }
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function queriesOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

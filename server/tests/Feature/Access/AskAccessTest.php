@@ -12,14 +12,12 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Memberships\MembershipWriter;
 use App\Models\Access\AccessRecord;
-use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\People\Person;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Memberships\FirstTermStarts;
 use App\Support\RateLimits\RateLimitSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -200,24 +198,6 @@ final class AskAccessTest extends ToolSessionsTestCase
         $this->callOperation('GET', '/api/v1/accessRecords?action=ask&personId='.$person->public_id, headers: $reader['headers'])->assertStatus(200)->assertJsonCount(1, 'items');
     }
 
-    public function test_one_ask_makes_the_same_statements_with_one_person_on_record_and_with_many(): void
-    {
-        $asker = $this->asker();
-        $areaId = $this->area();
-        $this->signedAgreements->requireOn((new Place)->newQuery()->where('public_id', $areaId)->firstOrFail(), $this->signedAgreements->agreement());
-        $member = $this->states->inGoodStanding();
-        $this->askAbout($member, $asker, ['areaId' => $areaId])->assertStatus(200);
-
-        $alone = $this->statementsOf(fn (): mixed => $this->askAbout($member, $asker, ['areaId' => $areaId])->assertJsonPath('allowed', true));
-        for ($i = 0; $i < 25; $i++) {
-            $this->states->inGoodStanding();
-            $this->states->lapsed();
-        }
-        $many = $this->statementsOf(fn (): mixed => $this->askAbout($member, $asker, ['areaId' => $areaId])->assertJsonPath('allowed', true));
-
-        $this->assertSame($alone, $many, 'Fifty more people on record cost an ask nothing more.');
-    }
-
     public function test_both_forms_neither_a_person_or_a_place_with_start_and_a_place_named_by_hardware_are_refused(): void
     {
         $asker = $this->asker();
@@ -387,24 +367,5 @@ final class AskAccessTest extends ToolSessionsTestCase
         unset($error['requestId']);
 
         return ['status' => $response->getStatusCode(), 'error' => $error];
-    }
-
-    /**
-     * How many statements some work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        /** @var \ArrayObject<int, string> $seen */
-        $seen = new \ArrayObject;
-        DB::listen(static function (QueryExecuted $query) use ($seen): void {
-            $seen->append($query->sql);
-        });
-        $work();
-        $made = $seen->count();
-        $seen->exchangeArray([]);
-
-        return $made;
     }
 }

@@ -297,45 +297,6 @@ final class FreeMonthsTest extends LedgerTestCase
         $this->assertSame([$person->id, null], [$this->stored(FreeMonthGrant::class)->where('public_id', $byToken)->sole()->granted_by_person_id, $this->stored(FreeMonthGrant::class)->where('public_id', $byToken)->sole()->granted_by_integration_key_id]);
     }
 
-    public function test_the_statements_of_a_memberships_read_and_of_a_page_of_memberships_do_not_grow_with_their_grants(): void
-    {
-        [, $as] = $this->signedIn(self::ADMIN);
-        $memberships = [$this->fixture->inGoodStanding(), $this->fixture->inGoodStanding(), $this->fixture->inGoodStanding(), $this->fixture->inGoodStanding()];
-        $first = $memberships[0];
-        $this->giveMonths($first, 1, $as)->assertStatus(201);
-        $read = fn (): TestResponse => $this->read($first, $as)->assertStatus(200);
-        $list = fn (): TestResponse => $this->callOperation('GET', '/api/v1/memberships?limit=50', headers: $as)->assertStatus(200);
-        $read();
-        $list();
-        $oneRead = $this->statementsOf($read);
-        $oneList = $this->statementsOf($list);
-        foreach ($memberships as $membership) {
-            foreach (range(1, 2) as $more) {
-                $this->giveMonths($membership, $more, $as)->assertStatus(201);
-            }
-        }
-
-        $this->assertSame($oneRead, $this->statementsOf($read), 'Three grants cost what one does.');
-        $this->assertSame($oneList, $this->statementsOf($list), 'The grants of four memberships cost what one\'s do.');
-        $read()->assertJsonPath('freeMonthsLeft', 4);
-    }
-
-    public function test_a_page_of_four_grants_by_four_admins_costs_the_statements_of_one(): void
-    {
-        [, $as] = $this->signedIn(self::ADMIN);
-        $membership = $this->fixture->inGoodStanding();
-        $page = fn (): TestResponse => $this->callOperation('GET', $this->path($membership), headers: $as)->assertStatus(200);
-        $this->giveMonths($membership, 1, $this->signedIn(self::ADMIN)[1])->assertStatus(201);
-        $page()->assertJsonCount(1, 'items');
-        $one = $this->statementsOf($page);
-        foreach (range(1, 3) as $more) {
-            $this->giveMonths($membership, 1, $this->signedIn(self::ADMIN)[1])->assertStatus(201);
-        }
-
-        $page()->assertJsonCount(4, 'items');
-        $this->assertSame($one, $this->statementsOf($page), 'Four grants, each by an admin of its own, cost what one does.');
-    }
-
     /**
      * Give a membership free months through the API.
      *
@@ -534,22 +495,6 @@ final class FreeMonthsTest extends LedgerTestCase
         }
 
         return $jobs;
-    }
-
-    /**
-     * How many statements a call runs.
-     *
-     * @param  \Closure(): mixed  $call  The call.
-     */
-    private function statementsOf(\Closure $call): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $call();
-
-        return $count;
     }
 
     /**

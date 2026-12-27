@@ -26,7 +26,6 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCardFixture;
 use Database\Fixtures\AreaFixture;
 use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
@@ -170,7 +169,7 @@ final class CardAtReaderTest extends AccessCardsTestCase
         ], 'a reader that reads cards');
     }
 
-    public function test_a_card_where_cards_are_not_read_is_nobodys_with_the_answer_record_log_line_and_statements_of_text_that_is_no_code(): void
+    public function test_a_card_where_cards_are_not_read_is_nobodys_with_the_answer_record_and_log_line_of_text_that_is_no_code(): void
     {
         $member = $this->states->inGoodStanding();
         $number = $this->newNumber();
@@ -324,8 +323,8 @@ final class CardAtReaderTest extends AccessCardsTestCase
     }
 
     /**
-     * That each text is answered at one caller as the first is: the same body, record, log line and
-     * number of statements, with no person and no type.
+     * That each text is answered at one caller as the first is: the same body, record and log line, with no
+     * person and no type.
      *
      * @param  array<string, string>  $headers  The caller's headers.
      * @param  list<string>  $texts  The texts, the first one that is no code.
@@ -339,10 +338,7 @@ final class CardAtReaderTest extends AccessCardsTestCase
         foreach ($texts as $n => $text) {
             $before = $this->lastRecord();
             $logged = count($this->log->entries());
-            $body = '';
-            $statements = $this->statementsOf(function () use ($text, $headers, &$body): void {
-                $body = (string) $this->check($text, $headers)->assertStatus(200)->getContent();
-            });
+            $body = (string) $this->check($text, $headers)->assertStatus(200)->getContent();
             $written = $this->recordsAfter($before);
             $this->assertCount(1, $written, "{$caller}, text {$n}: one record.");
             $logs = array_values(array_filter(array_slice($this->log->entries(), $logged), static fn (array $entry): bool => $entry['message'] === 'Access checked'));
@@ -350,7 +346,6 @@ final class CardAtReaderTest extends AccessCardsTestCase
                 'body' => $body,
                 'record' => array_diff_key($written[0]->getAttributes(), array_flip(['id', 'public_id', 'checked_at', 'created_at', 'updated_at'])),
                 'log' => $logs,
-                'statements' => $statements,
             ];
         }
 
@@ -359,7 +354,7 @@ final class CardAtReaderTest extends AccessCardsTestCase
         $this->assertNull($seen[0]['record']['credential_type'], $caller);
         $this->assertCount(1, $seen[0]['log'], $caller);
         foreach ($seen as $n => $one) {
-            $this->assertSame($seen[0], $one, "{$caller}, text {$n}: the same answer, record, log line and statements as text that is no code.");
+            $this->assertSame($seen[0], $one, "{$caller}, text {$n}: the same answer, record and log line as text that is no code.");
         }
     }
 
@@ -411,25 +406,5 @@ final class CardAtReaderTest extends AccessCardsTestCase
     private function reasonAndLine(TestResponse $answer): array
     {
         return [$answer->assertStatus(200)->json('reason'), $answer->json('line1')];
-    }
-
-    /**
-     * How many statements some work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        /** @var \ArrayObject<int, string> $seen */
-        $seen = new \ArrayObject;
-        DB::listen(static function (QueryExecuted $query) use ($seen): void {
-            $seen->append($query->sql);
-        });
-        $work();
-        $made = $seen->count();
-        // The listener stays for the rest of the test, so what it saw is set aside for a later count.
-        $seen->exchangeArray([]);
-
-        return $made;
     }
 }

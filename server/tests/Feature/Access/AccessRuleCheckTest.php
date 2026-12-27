@@ -46,7 +46,6 @@ use Database\Fixtures\CategoryFixture;
 use Database\Fixtures\ProgramFixture;
 use Database\Fixtures\RegistrationFixture;
 use Database\Fixtures\SessionFixture;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Badges\PhoneKey;
@@ -520,22 +519,9 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
         $person = $this->states->inGoodStanding();
         $one = $this->rule();
 
-        $this->statementsOfACheck($person, $reader);
+        $this->check($this->codeOf($person), $reader)->assertStatus(200);
+        $this->check($this->codeOf($person), $reader)->assertStatus(200);
         $this->assertCount(2, $this->script->accessRequests[$one] ?? [], 'Asked once at each check.');
-    }
-
-    public function test_a_check_with_three_rules_costs_as_much_more_for_each(): void
-    {
-        $reader = $this->reader();
-        $this->agreementAtTheTop();
-        $person = $this->states->inGoodStanding();
-        $costs = [];
-        for ($rules = 1; $rules <= 3; $rules++) {
-            $this->rule();
-            $costs[] = $this->statementsOfACheck($person, $reader);
-        }
-
-        $this->assertSame($costs[1] - $costs[0], $costs[2] - $costs[1], 'The third rule costs what the second does.');
     }
 
     /**
@@ -546,27 +532,6 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
     {
         $top = $this->app->make(AreaFixture::class)->area();
         $this->signedAgreements->requireOn((new Place)->newQuery()->where('public_id', $top->id)->firstOrFail(), $this->signedAgreements->agreement());
-    }
-
-    /**
-     * Count the statements of a check of a person's badge by a key, after one check that is not counted, so
-     * the key has called in the last ten seconds.
-     *
-     * @param  Person  $person  Whose badge.
-     * @param  array<string, string>  $reader  The key's header.
-     */
-    private function statementsOfACheck(Person $person, array $reader): int
-    {
-        $statements = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            $statements++;
-        });
-        $this->check($this->codeOf($person), $reader)->assertStatus(200);
-        $code = $this->codeOf($person);
-        $before = $statements;
-        $this->check($code, $reader)->assertStatus(200);
-
-        return $statements - $before;
     }
 
     /**

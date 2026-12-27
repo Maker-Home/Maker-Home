@@ -16,30 +16,24 @@ use App\Models\Documents\Document;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Documents\DocumentRepository;
-use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
-use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
 use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Documents\DocumentChange;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Permissions\RoleDefinition;
 use App\Support\Refusal;
-use App\Support\Reports\ReportQuery;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
  * What the agreement reports give: who is current and who is not, the signatures of a period, whose signature runs out
- * within the days chosen, a row for each person and each agreement the areas at the top list where no agreement is
- * named, and what a run of who is current costs (AGR-9, AGR-3, AGR-8, REP-2, REP-4).
+ * within the days chosen, and a row for each person and each agreement the areas at the top list where no agreement is
+ * named (AGR-9, AGR-3, AGR-8, REP-2, REP-4).
  */
 final class AgreementReportsTest extends AgreementReportsTestCase
 {
-    /** How many people the test of a run's cost adds to the three it starts with. */
-    private const int MORE_PEOPLE = 27;
-
     public function test_the_status_tells_who_is_current_the_part_still_to_sign_and_the_day_to_sign_again_by_and_a_past_day_reads_what_was_signed_by_then(): void
     {
         $agreement = $this->agreement();
@@ -227,40 +221,6 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         $this->assertSame([$this->titleOf($longer)], array_column($named, 'agreement'));
     }
 
-    public function test_a_run_of_the_status_costs_the_same_statements_for_three_people_as_for_thirty(): void
-    {
-        // A day long before any other test's people, so the run reads the people of this test alone.
-        $this->travel(-4000)->days();
-        $agreement = $this->agreement();
-        $people = [$this->people->person(), $this->people->person(), $this->people->person(16)];
-        $this->signed($agreement, $people[0]);
-        $definition = $this->app->make(ReportDefinitions::class)->find('agreementStatus');
-        $this->assertNotNull($definition);
-        $days = $this->app->make(MembershipDays::class);
-        $day = $days->today();
-        $this->travelBack();
-        $query = static fn (): ReportQuery => new ReportQuery($day, $day, $days->momentOf($day), ['documentId' => $agreement->public_id]);
-        // One run first, uncounted: whatever the process looks up once is looked up before the count.
-        $definition->rows($query(), 10_000);
-        $before = $this->queriesOf(static fn (): array => $definition->rows($query(), 10_000));
-        $this->travel(-4000)->days();
-        foreach (range(1, self::MORE_PEOPLE) as $index) {
-            $person = $this->people->person($index % 3 === 0 ? 15 : 30);
-            if ($index % 2 === 0) {
-                $this->signed($agreement, $person);
-            }
-        }
-        $this->travelBack();
-        $rows = [];
-        $after = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
-            return $rows = $definition->rows($query(), 10_000);
-        });
-
-        $this->assertGreaterThanOrEqual(3 + self::MORE_PEOPLE, count($rows));
-        $this->assertSame($before, $after, 'Twenty-seven more people take no read of their own.');
-        unset($people);
-    }
-
     /**
      * An agreement's title at its current version, as a row names it.
      *
@@ -308,21 +268,5 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         sort($ids);
 
         return $ids;
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function queriesOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

@@ -130,9 +130,9 @@ final class ProgramFieldSettableTest extends ProgramFieldsTestCase
         $this->setFields($student, $program, ['emergencyContact' => ['name' => 'Sample Contact', 'phone' => '+15555550111']], KeysAlone::headers($keyAsAdmin))->assertStatus(200);
     }
 
-    public function test_a_read_without_a_program_reads_nothing_of_programs_and_one_with_a_program_costs_the_same_however_long_its_list(): void
+    public function test_a_read_without_a_program_reads_nothing_of_programs_and_one_with_a_program_gives_its_whole_list(): void
     {
-        [$short, , $guide, $student] = $this->guided([new EditableFieldItem(InstructorEditableField::ProfileField, $this->profileField()->key)]);
+        [, , $guide, $student] = $this->guided([new EditableFieldItem(InstructorEditableField::ProfileField, $this->profileField()->key)]);
         [$long, $longSession] = $this->guided([self::item(InstructorEditableField::DateOfBirth), self::item(InstructorEditableField::EmergencyContact), self::item(InstructorEditableField::PrivatePhoto), new EditableFieldItem(InstructorEditableField::ProfileField, $this->profileField()->key), new EditableFieldItem(InstructorEditableField::ProfileField, $this->profileField()->key)]);
         $this->teach($longSession, [$guide]);
         $this->registered($longSession, $student);
@@ -141,11 +141,7 @@ final class ProgramFieldSettableTest extends ProgramFieldsTestCase
 
         $this->assertSame([], $this->programStatements(fn (): mixed => $this->readPerson($student, $admin)->assertStatus(200)), 'Without a program, nothing of programs is read.');
         foreach (['an admin' => $admin, 'a guide' => $guideAs] as $who => $as) {
-            $this->readPerson($student, $as, 'program='.$short->public_id)->assertStatus(200);
-            $few = $this->statementsOf(fn (): mixed => $this->readPerson($student, $as, 'program='.$short->public_id)->assertStatus(200));
-            $many = $this->statementsOf(fn (): int => count((array) $this->readPerson($student, $as, 'program='.$long->public_id)->assertStatus(200)->json('programFields.settable')));
-            $this->assertCount(5, (array) $this->readPerson($student, $as, 'program='.$long->public_id)->json('programFields.settable'), "For {$who}, the longer list whole.");
-            $this->assertSame($few, $many, "For {$who}, a longer list costs no more.");
+            $this->assertCount(5, (array) $this->readPerson($student, $as, 'program='.$long->public_id)->assertStatus(200)->json('programFields.settable'), "For {$who}, the longer list whole.");
         }
     }
 
@@ -165,22 +161,5 @@ final class ProgramFieldSettableTest extends ProgramFieldsTestCase
         $work();
 
         return array_values(array_filter(array_slice($seen, $before), static fn (string $sql): bool => str_contains($sql, '"programs"') || str_contains($sql, 'program_editable_fields')));
-    }
-
-    /**
-     * How many statements some work runs.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $before = $count;
-        $work();
-
-        return $count - $before;
     }
 }

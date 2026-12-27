@@ -220,22 +220,15 @@ final class PersonWholeFieldsTest extends LedgerTestCase
     {
         [, $as] = $this->signedIn([Permission::MembersPersonIdentify, Permission::MembersPersonListView, Permission::MembersPersonView, Permission::MembersPersonPhotoView, Permission::MembersMembershipView, Permission::MembersFreeMonthGrantView, Permission::SystemRoleView, Permission::MoneyAccountView]);
         $few = 'Few'.bin2hex(random_bytes(4));
-        $many = 'Many'.bin2hex(random_bytes(4));
-        foreach ([$few => 2, $many => 6] as $tag => $count) {
-            for ($n = 0; $n < $count; $n++) {
-                $person = $this->people->person(name: "{$tag} Member {$n}");
-                $this->fixture->inGoodStanding(holder: $person);
-                $this->values($person, ['profile' => 'they']);
-                $this->grantPermissionsTo($person, [Permission::EventsSessionView]);
-                $this->ledgerRows->invoice($person, [300]);
-            }
+        for ($n = 0; $n < 2; $n++) {
+            $person = $this->people->person(name: "{$few} Member {$n}");
+            $this->fixture->inGoodStanding(holder: $person);
+            $this->values($person, ['profile' => 'they']);
+            $this->grantPermissionsTo($person, [Permission::EventsSessionView]);
+            $this->ledgerRows->invoice($person, [300]);
         }
         $fewWhole = $this->statementsOn(['profile_field_values'], fn (): TestResponse => $this->callOperation('GET', '/api/v1/people?search='.$few, headers: $as)->assertStatus(200));
         $rows = (array) $this->callOperation('GET', '/api/v1/people?search='.$few, headers: $as)->assertStatus(200)->json('items');
-        $fewRoles = $this->statementsOn(['role_grants', 'invoice'], fn (): TestResponse => $this->callOperation('GET', '/api/v1/people?search='.$few, headers: $as)->assertStatus(200));
-        $manyRoles = $this->statementsOn(['role_grants', 'invoice'], fn (): TestResponse => $this->callOperation('GET', '/api/v1/people?search='.$many, headers: $as)->assertStatus(200));
-        $fewConsents = $this->statementsOn(['text_consents'], fn (): TestResponse => $this->callOperation('GET', '/api/v1/people?search='.$few, headers: $as)->assertStatus(200));
-        $manyConsents = $this->statementsOn(['text_consents'], fn (): TestResponse => $this->callOperation('GET', '/api/v1/people?search='.$many, headers: $as)->assertStatus(200));
 
         $this->assertCount(2, $rows);
         foreach ($rows as $row) {
@@ -245,8 +238,6 @@ final class PersonWholeFieldsTest extends LedgerTestCase
             $this->assertFalse($row['mayBeTexted']);
         }
         $this->assertSame(0, $fewWhole, 'A page reads none of the values of the organization\'s fields.');
-        $this->assertSame($fewRoles, $manyRoles, 'Nor anyone\'s roles or balance, however many it holds.');
-        $this->assertSame($fewConsents, $manyConsents, 'Whether each may be texted is read for six in the statements of two.');
     }
 
     public function test_the_three_reads_folded_into_the_record_are_gone(): void

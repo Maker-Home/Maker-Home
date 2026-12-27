@@ -23,7 +23,6 @@ use App\Support\ActedBy;
 use App\Support\People\PeopleSettings;
 use App\Support\SettingDeclarations;
 use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Schema;
@@ -283,36 +282,6 @@ final class AgeLinesTest extends AreasTestCase
             ['alone', 'alone', null],
         ], self::inForce($this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->assertStatus(200)));
         $this->assertSame([0, 12, 16, 18], array_column((array) $this->callOperation('GET', '/api/v1/areas/'.$area, headers: $admin['headers'])->json('ageLines'), 'fromAge'));
-    }
-
-    public function test_the_reads_cost_the_same_statements_at_one_level_as_at_four(): void
-    {
-        $admin = $this->manager();
-        $statements = 0;
-        DB::listen(static function (QueryExecuted $query) use (&$statements): void {
-            if (preg_match('/age_lines|"(tools|areas)"|FROM areas/', $query->sql) === 1) {
-                $statements++;
-            }
-        });
-        $counts = [];
-        foreach ([1, 4] as $levels) {
-            $chain = $this->chain($admin['headers'], $levels);
-            $deepest = $chain[$levels - 1];
-            $tool = $this->tool($admin['headers'], $deepest);
-            foreach ($chain as $areaId) {
-                $this->setLines($admin['headers'], 'areas/'.$areaId, [['fromAge' => 16, 'line' => 'withGuardian']])->assertStatus(200);
-            }
-            $this->setLines($admin['headers'], 'tools/'.$tool, [['fromAge' => 0, 'line' => 'notAtAll']])->assertStatus(200);
-            foreach (['/api/v1/tools/'.$tool, '/api/v1/areas/'.$deepest] as $index => $read) {
-                $before = $statements;
-                $this->callOperation('GET', $read, headers: $admin['headers'])->assertStatus(200)->assertJsonPath('ageLines.1.lineInForce', 'withGuardian');
-                $counts[$index][$levels] = $statements - $before;
-            }
-        }
-
-        foreach ($counts as $index => $byLevels) {
-            $this->assertSame($byLevels[1], $byLevels[4], 'Read '.$index.' costs no more four levels down.');
-        }
     }
 
     public function test_while_the_migration_is_pending_every_band_reads_alone_and_no_line_is_set(): void

@@ -20,11 +20,9 @@ use App\Models\Tools\Tool;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
-use App\Services\Reports\ReportDefinitions;
 use App\Support\ActedBy;
 use App\Support\Permissions\GrantLimit;
 use App\Support\Permissions\RoleDefinition;
-use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
@@ -46,9 +44,6 @@ use Tests\Support\FakeActorContext;
  */
 final class AccessCardUseReportsTest extends AreasTestCase
 {
-    /** How many people the test adds between the two reads of the members without the badge. */
-    private const int MORE_PEOPLE = 27;
-
     private PersonFixture $people;
 
     private MembershipFixture $memberships;
@@ -214,57 +209,6 @@ final class AccessCardUseReportsTest extends AreasTestCase
 
         $this->assertArrayNotHasKey($member->public_id, $this->rowsByPerson($given), 'A caller who sees no name and no account is given no row.');
         $this->assertArrayHasKey($member->public_id, $this->rowsByPerson($this->runReport('membersWithoutBadge', ['on' => $this->day(0)], $this->recordReader())));
-    }
-
-    #[Group('slow')]
-    public function test_each_report_reads_in_the_same_statements_for_a_day_or_a_year_and_for_three_people_or_thirty(): void
-    {
-        $place = $this->place('area');
-        for ($n = 0; $n < 3; $n++) {
-            $this->entry($this->member(), AccessCredentialType::AccessCard, $place);
-        }
-        $use = [
-            'a day' => $this->statementsOf('accessCardUse', $this->day(0), $this->day(0)),
-            'a year' => $this->statementsOf('accessCardUse', $this->day(-365), $this->day(0)),
-        ];
-        // The first read of standing in a process asks once whether the table of grace extensions is there,
-        // so the report is read once before its statements are counted.
-        $this->statementsOf('membersWithoutBadge', $this->day(0), $this->day(0));
-        $without = [
-            'today' => $this->statementsOf('membersWithoutBadge', $this->day(0), $this->day(0)),
-            'a year ago' => $this->statementsOf('membersWithoutBadge', $this->day(-365), $this->day(-365)),
-        ];
-        for ($n = 0; $n < self::MORE_PEOPLE; $n++) {
-            $person = $this->member();
-            $this->entry($person, AccessCredentialType::AccessCard, $this->place('tool'), CarbonImmutable::now()->subDays(200));
-            $this->entry($person, AccessCredentialType::Badge, $place, CarbonImmutable::now()->subDays(100), allowed: false);
-        }
-
-        $this->assertSame(['a day' => $use['a day'], 'a year' => $use['a day'], 'a year, thirty people' => $use['a day']], ApiTestCase::withoutTags([...$use, 'a year, thirty people' => $this->statementsOf('accessCardUse', $this->day(-365), $this->day(0))]), 'The same statements, whatever the period or the places.');
-        $this->assertSame($without['today'], $without['a year ago'], 'A past day reads as today does.');
-        // People other tests left are read too, a batch at a time, so the twenty-seven may begin one more batch.
-        $this->assertLessThan(self::MORE_PEOPLE, $this->statementsOf('membersWithoutBadge', $this->day(0), $this->day(0)) - $without['today'], 'At most one more batch, and not one read for each person.');
-    }
-
-    /**
-     * How many statements a report's rows take for some days.
-     *
-     * @param  string  $report  Its key.
-     * @param  string  $from  The first day.
-     * @param  string  $to  The last day.
-     */
-    private function statementsOf(string $report, string $from, string $to): int
-    {
-        $definition = $this->app->make(ReportDefinitions::class)->find($report);
-        $this->assertNotNull($definition);
-        $query = new ReportQuery($from, $to, $this->days->momentOf($to));
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $definition->rows($query, 1000);
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

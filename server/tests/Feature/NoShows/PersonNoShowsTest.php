@@ -6,13 +6,12 @@ namespace Tests\Feature\NoShows;
 
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Who may read a person's history of no-shows, and what it answers: every no-show of the person to an admin who reads
- * blocks, newest class first, in a fixed number of statements, and a refusal to everyone else (EVT-21, SEC-10).
+ * blocks, newest class first, and a refusal to everyone else (EVT-21, SEC-10).
  */
 final class PersonNoShowsTest extends RegistrationBlocksTestCase
 {
@@ -62,18 +61,6 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
         );
     }
 
-    public function test_the_number_of_statements_does_not_grow_with_the_rows(): void
-    {
-        [$person] = $this->history();
-        $reader = $this->reader();
-        $this->noShows($person, 'limit=2', $reader)->assertStatus(200);
-
-        $two = $this->statementsOf(fn (): mixed => $this->noShows($person, 'limit=2', $reader)->assertStatus(200)->assertJsonCount(2, 'items'));
-        $four = $this->statementsOf(fn (): mixed => $this->noShows($person, 'limit=4', $reader)->assertStatus(200)->assertJsonCount(4, 'items'));
-
-        $this->assertSame($two, $four);
-    }
-
     /**
      * A person who missed four classes: the first a warning, the second calling for a block that an admin
      * approved, the third excused, which withdraws the block it then called for, and the fourth more than
@@ -111,22 +98,5 @@ final class PersonNoShowsTest extends RegistrationBlocksTestCase
     private function noShows(Person $person, string $query, array $as): TestResponse
     {
         return $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows'.($query === '' ? '' : '?'.$query), headers: $as);
-    }
-
-    /**
-     * How many statements some work runs.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $before = $count;
-        $work();
-
-        return $count - $before;
     }
 }

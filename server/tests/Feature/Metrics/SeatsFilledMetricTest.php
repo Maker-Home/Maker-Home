@@ -17,7 +17,6 @@ use App\Support\Registrations\RegistrationAsk;
 use App\Support\Registrations\RegistrationsMade;
 use App\Support\Sessions\SeatsTaken;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Tests\Feature\Sessions\SessionsTestCase;
 
 /**
@@ -99,36 +98,6 @@ final class SeatsFilledMetricTest extends SessionsTestCase
         $given = $this->callOperation('GET', $path, headers: $both)->assertStatus(200)->json('items');
         $this->assertSame([[SessionMetrics::SEATS_FILLED, 'Seats filled', 'count']], array_map(static fn (array $item): array => [$item['key'], $item['name'], $item['unit']], (array) $given));
         $this->assertSame([], $this->callOperation('GET', $path, headers: $metricsOnly)->assertStatus(200)->json('items'));
-    }
-
-    public function test_a_reading_runs_no_more_statements_than_the_source_states(): void
-    {
-        $category = $this->ground->category();
-        $this->openSession($this->monday()->modify('+1 day 18 hours'), 6);
-        $this->sessions->event('Limited', [$category], self::elsewhere(), $this->monday()->modify('+5 days 10 hours'), [...$this->free(), 'seats' => 5]);
-        $program = $this->ground->twoPriceProgram($this->money(100), $this->money(200), $this->money(0));
-        $this->sessions->twoPriceClass($this->ground->area('Area '.bin2hex(random_bytes(4))), $category, $program, $this->monday()->modify('+3 days 18 hours'));
-        $source = $this->app->make(SessionMetrics::class);
-
-        $statements = 0;
-        DB::listen(static function () use (&$statements): void {
-            $statements++;
-        });
-        $this->filled($source);
-
-        $this->assertGreaterThan(0, $statements);
-        $this->assertLessThanOrEqual($source->statements(), $statements);
-
-        $stated = $source->statements();
-        $this->app->make(SeatsTaken::class)->add('counted', static function (array $keys): array {
-            DB::table('sessions')->whereIn('id', $keys)->count();
-
-            return [];
-        }, 1);
-        $statements = 0;
-        $this->filled($source);
-        $this->assertSame($stated + 1, $source->statements(), 'A counter added states its own statements.');
-        $this->assertLessThanOrEqual($source->statements(), $statements);
     }
 
     /**

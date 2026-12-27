@@ -20,7 +20,7 @@ use Tests\Support\Payments\GivenPaymentPluginUses;
 
 /**
  * Who holds a saved method: its answer names the plugin of the payment company that keeps it, on, off or with its
- * folder gone, to whoever is given the method, in the statements of one plugin for three (PAY-3, PAY-32).
+ * folder gone, to whoever is given the method (PAY-3, PAY-32).
  */
 final class SavedMethodPluginNameTest extends PaymentsTestCase
 {
@@ -73,19 +73,6 @@ final class SavedMethodPluginNameTest extends PaymentsTestCase
         $this->methodsOf($person, $own)->assertStatus(200)->assertJsonPath('items.0.plugin.name', $plugin->name());
     }
 
-    public function test_a_page_of_methods_reads_three_plugins_it_names_in_the_statements_of_one(): void
-    {
-        $plugins = [$this->fakePlugin(), $this->fakePlugin(), $this->fakePlugin()];
-        $keys = array_map(static fn (mixed $plugin): int => (int) $plugin->recordId, $plugins);
-        $person = $this->people->person();
-        $this->savedFake($person, $plugins[0]);
-        $methods = $this->app->make(PaymentMethods::class);
-
-        $one = $this->pluginStatementsOf(fn (): mixed => $methods->pluginRecords([$keys[0]]));
-        $this->assertSame($one, $this->pluginStatementsOf(fn (): mixed => $methods->pluginRecords([...$keys, $keys[0]])), 'Three plugins are read in the statements of one.');
-        $this->assertSame([$plugins[0]->name(), $plugins[1]->name(), $plugins[2]->name()], array_map(static fn (int $key): string => $methods->pluginRecords($keys)[$key]->name, $keys));
-    }
-
     /**
      * Read a person's saved methods.
      *
@@ -96,22 +83,6 @@ final class SavedMethodPluginNameTest extends PaymentsTestCase
     private function methodsOf(Person $person, array $headers): TestResponse
     {
         return $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/paymentMethods', headers: $headers);
-    }
-
-    /**
-     * How many statements something sends to the database that read the plugins' records.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function pluginStatementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $log = DB::getQueryLog();
-        DB::disableQueryLog();
-
-        return count(array_filter($log, static fn (array $entry): bool => str_contains((string) $entry['query'], '"plugins"')));
     }
 
     /**

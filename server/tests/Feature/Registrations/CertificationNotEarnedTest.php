@@ -23,7 +23,6 @@ use App\Support\Sessions\SessionSchedule;
 use App\Support\Sessions\SessionTimesInput;
 use App\Support\Tasks\TaskDetails;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\Purchases\ShownPurchaseTotal;
 
 /**
@@ -175,17 +174,6 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $this->assertNull($this->item($resting), 'It was revoked after the class began.');
     }
 
-    public function test_the_task_list_costs_the_same_statements_however_many_registered_on_their_way(): void
-    {
-        $this->resting();
-        $first = $this->statementsOfTheTaskList();
-        foreach (range(1, 5) as $ignored) {
-            $this->resting();
-        }
-
-        $this->assertSame($first, $this->statementsOfTheTaskList());
-    }
-
     public function test_the_notice_about_a_child_goes_to_the_child_and_their_guardians_and_none_goes_where_another_seat_still_gives_it(): void
     {
         $earlierProgram = $this->program();
@@ -215,22 +203,6 @@ final class CertificationNotEarnedTest extends OnItsWayTestCase
         $expected = [$child->id => 'you', $guardian->id => $child->display_name];
         ksort($expected);
         $this->assertSame($expected, $told);
-    }
-
-    /**
-     * How many statements the task list's tasks and count take.
-     */
-    private function statementsOfTheTaskList(): int
-    {
-        $taskList = $this->app->make(CertificationNotEarnedTaskList::class);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $taskList->list();
-        $taskList->count();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

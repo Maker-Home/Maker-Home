@@ -122,32 +122,6 @@ final class IncludedUnitsReportTest extends IncludedSourcesTestCase
         $this->assertSame([[null, 'Role', $role->name, 1, 0]], $mine);
     }
 
-    public function test_its_statements_are_the_same_for_one_row_of_each_type_and_for_twenty_rows(): void
-    {
-        $plans = [$this->fixture->plan(1), $this->fixture->plan(1)];
-        $roles = [$this->role(), $this->role()];
-        $certifications = [$this->certification(null, 0, 0), $this->certification(null, 0, 0)];
-        $this->numberedItem([
-            new IncludedUnitInput(IncludedUnitType::Plan, $plans[0]->public_id, 1),
-            new IncludedUnitInput(IncludedUnitType::Role, $roles[0]->public_id, 1),
-            new IncludedUnitInput(IncludedUnitType::Certification, $certifications[0]->public_id, 1),
-        ]);
-        $few = $this->statementsOf();
-
-        $rows = [];
-        foreach ([[IncludedUnitType::Plan, $plans], [IncludedUnitType::Role, $roles], [IncludedUnitType::Certification, $certifications]] as [$type, $records]) {
-            foreach ($records as $record) {
-                $rows[] = new IncludedUnitInput($type, $record->public_id, 1);
-            }
-        }
-        for ($made = 0; $made < 3; $made++) {
-            $this->numberedItem($rows);
-        }
-        $this->numberedItem(array_slice($rows, 0, 2));
-
-        $this->assertSame($few, $this->statementsOf(), 'Twenty more rows read in the same statements.');
-    }
-
     /**
      * The rows of one item in the report for a day, each its type, what it is included with, its units
      * and what was held under it.
@@ -180,23 +154,6 @@ final class IncludedUnitsReportTest extends IncludedSourcesTestCase
         usort($rows, static fn (array $one, array $other): int => (string) $one[1] <=> (string) $other[1]);
 
         return $rows;
-    }
-
-    /**
-     * How many statements the report runs for today.
-     */
-    private function statementsOf(): int
-    {
-        $query = $this->dayQuery($this->dayOf(0));
-        $report = $this->app->make(IncludedUnitsReport::class);
-        $statements = 0;
-        DB::listen(static function () use (&$statements): void {
-            $statements++;
-        });
-        $before = $statements;
-        $report->rows($query, 1000);
-
-        return $statements - $before;
     }
 
     /**

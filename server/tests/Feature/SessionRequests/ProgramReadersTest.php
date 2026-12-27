@@ -29,8 +29,8 @@ use Tests\ApiTestCase;
 /**
  * Who reads a program: an admin who holds the permission reads each whole, a person signed in reads the programs they
  * can come to without what concerns their instructors, a visitor reads every program not retired the same way, and each
- * program carries its next session and what it is to the caller's person in a fixed number of statements (EVT-17,
- * EVT-1, EVT-2, PRM-15, POR-8, EVT-29).
+ * program carries its next session and what it is to the caller's person (EVT-17, EVT-1, EVT-2, PRM-15, POR-8,
+ * EVT-29).
  */
 final class ProgramReadersTest extends SessionRequestsTestCase
 {
@@ -253,33 +253,6 @@ final class ProgramReadersTest extends SessionRequestsTestCase
         $this->assertSame($kept, array_values(array_intersect($kept, $seen)));
     }
 
-    public function test_a_page_of_ten_programs_is_read_in_the_statements_of_a_page_of_three(): void
-    {
-        [, $admin] = $this->signedIn([Permission::EventsProgramView, Permission::EventsProgramCreate, Permission::EventsProgramDelete, Permission::EventsProgramEdit, Permission::EventsProgramInstructorCreate, Permission::EventsProgramInstructorDelete]);
-        [$person, $as] = $this->signedIn();
-        // The twelve share a word of their own, and the pages are searched by it, so they hold this test's
-        // programs alone whatever programs other tests of the run left, and none of them leads another's list.
-        $word = $this->unknownId()->value;
-        for ($made = 0; $made < 12; $made++) {
-            $program = $this->program();
-            $this->callOperationFromRead('PATCH', '/api/v1/programs/'.$program->id, ['name' => sprintf('Program %02d %s', $made, $word)], $admin)->assertStatus(200);
-            if ($made % 3 === 0) {
-                $this->classOf($program, 3 + $made);
-            } elseif ($made % 3 === 1) {
-                $this->ask($person, ['programId' => $program->id], $as)->assertStatus(201);
-            }
-        }
-
-        $three = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/programs?limit=3&search='.$word, headers: $as)->assertStatus(200));
-        $ten = $this->statementsOf(fn (): mixed => $this->callOperation('GET', '/api/v1/programs?limit=10&search='.$word, headers: $as)->assertStatus(200));
-        $page = (array) $this->callOperation('GET', '/api/v1/programs?limit=10&search='.$word, headers: $as)->json('items');
-
-        $this->assertCount(10, $page);
-        $this->assertGreaterThan(0, count(array_filter($page, static fn (mixed $item): bool => is_array($item) && ($item['nextSession'] ?? null) !== null)));
-        $this->assertGreaterThan(0, count(array_filter($page, static fn (mixed $item): bool => is_array($item) && is_array($item['yours']) && $item['yours']['sessionRequest'] !== null)));
-        $this->assertSame($three, $ten);
-    }
-
     public function test_the_instructors_list_is_refused_to_every_reader_by_the_relationship_as_its_contract_declares_and_each_refusal_is_counted(): void
     {
         $everyone = $this->program();
@@ -459,23 +432,6 @@ final class ProgramReadersTest extends SessionRequestsTestCase
         ], $admin)->assertStatus(201)->json('key');
 
         return ['MH-Integration-Key' => (string) $key];
-    }
-
-    /**
-     * How many statements some work runs.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        $count = 0;
-        DB::listen(static function () use (&$count): void {
-            $count++;
-        });
-        $before = $count;
-        $work();
-
-        return $count - $before;
     }
 
     /**

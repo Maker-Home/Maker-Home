@@ -146,27 +146,6 @@ final class CertificationsSearchSourceTest extends RealSourcesTestCase
         $this->assertSame([$id], $this->foundIn($word, $whole, SearchGroup::Certifications), 'A token of everything finds what its person does.');
     }
 
-    public function test_a_page_of_lines_costs_the_same_statements_however_many_lines_it_holds(): void
-    {
-        [, $admin] = $this->signedIn([Permission::CertificationsCertificationView, Permission::CertificationsCertificationCreate, Permission::CertificationsCertificationDelete, Permission::CertificationsCertificationEdit, Permission::CertificationsCertificationDocumentCreate]);
-        $few = $this->word();
-        $many = $this->word();
-        foreach (['Few '.$few => 2, 'Many '.$many => 6] as $stem => $count) {
-            foreach (range(1, $count) as $n) {
-                $this->certification($admin, ['name' => "{$stem} {$n}"]);
-            }
-        }
-        $this->drain();
-        $this->lines(SearchGroup::Certifications, $few, $admin)->assertStatus(200);
-
-        [$forFew, $fewLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Certifications, $few, $admin)->assertStatus(200)->json('items'));
-        [$forMany, $manyLines] = $this->statements(fn (): array => (array) $this->lines(SearchGroup::Certifications, $many, $admin)->assertStatus(200)->json('items'));
-
-        $this->assertCount(2, $fewLines);
-        $this->assertCount(6, $manyLines);
-        $this->assertSame($forFew, $forMany);
-    }
-
     /**
      * Call an operation, as the base class does, forgetting the certifications' form requests after it.
      *

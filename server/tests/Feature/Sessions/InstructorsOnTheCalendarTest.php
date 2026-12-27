@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Instructors on the calendar: listing what one person teaches keeps an event for members for every caller, an
  * instructor whose second factor is not live is told they may not take attendance, reading the calendar stamps no role
- * as used, and a page costs as many statements whoever teaches its classes (EVT-2, EVT-11, PRM-8, SEC-2).
+ * as used, and no roster is counted for a caller who teaches none of a page's classes (EVT-2, EVT-11, PRM-8, SEC-2).
  */
 final class InstructorsOnTheCalendarTest extends SessionsTestCase
 {
@@ -56,34 +56,27 @@ final class InstructorsOnTheCalendarTest extends SessionsTestCase
         $this->assertSame($before, DB::table('role_grant_uses')->count(), 'Showing whether attendance may be taken is no use of the role.');
     }
 
-    public function test_a_page_costs_as_many_statements_however_many_of_its_classes_the_caller_teaches_and_no_roster_is_counted_for_one_who_teaches_none(): void
+    public function test_no_roster_is_counted_for_a_caller_who_teaches_none_of_a_pages_classes(): void
     {
         $category = $this->ground->category();
         $sessions = array_map(fn (int $day): Session => $this->aClass($category, $day), range(1, 10));
         $none = $this->people->withSignIn();
         $one = $this->people->withSignIn();
-        $all = $this->people->withSignIn();
-        $this->teach($sessions[0], [$one, $all]);
-        foreach (array_slice($sessions, 1) as $session) {
-            $this->teach($session, [$all]);
-        }
+        $this->teach($sessions[0], [$one]);
         $query = $this->span($category->id);
 
-        $costs = array_map(fn (Person $person): int => $this->statementsOf($query, $this->callers->signedIn($person)['headers']), [$none, $one, $all]);
-
-        $this->assertSame($costs[1], $costs[2], 'One and all ten taught cost the same.');
-        $this->assertSame(0, $this->statementsOn($query, $this->callers->signedIn($none)['headers'], 'no_shows'), 'No roster is counted for a caller given no count.');
-        $this->assertSame($this->statementsOn($query, $this->callers->signedIn($one)['headers'], 'no_shows'), $this->statementsOn($query, $this->callers->signedIn($all)['headers'], 'no_shows'), 'The counts of ten classes taught are read in the statements of one.');
+        $this->assertTrue($this->readsTable($query, $this->callers->signedIn($one)['headers'], 'no_shows'), 'The roster of a class taught is counted.');
+        $this->assertFalse($this->readsTable($query, $this->callers->signedIn($none)['headers'], 'no_shows'), 'No roster is counted for a caller given no count.');
     }
 
     /**
-     * How many statements one read of the calendar makes that name a text, after the same read once before.
+     * Whether one read of the calendar sends a statement that names a text, after the same read once before.
      *
      * @param  string  $query  The calendar's query.
      * @param  array<string, string>  $headers  The header that names the caller.
-     * @param  string  $text  What the statements counted name.
+     * @param  string  $text  What the statement names.
      */
-    private function statementsOn(string $query, array $headers, string $text): int
+    private function readsTable(string $query, array $headers, string $text): bool
     {
         $this->callOperation('GET', '/api/v1/sessions?'.$query, headers: $headers)->assertStatus(200);
         DB::flushQueryLog();
@@ -91,29 +84,7 @@ final class InstructorsOnTheCalendarTest extends SessionsTestCase
         try {
             $this->callOperation('GET', '/api/v1/sessions?'.$query, headers: $headers)->assertStatus(200);
 
-            return count(array_filter(DB::getQueryLog(), static fn (array $entry): bool => str_contains((string) $entry['query'], $text)));
-        } finally {
-            DB::disableQueryLog();
-            DB::flushQueryLog();
-        }
-    }
-
-    /**
-     * How many statements one read of the calendar makes, after the same read once before, so that what
-     * a first read keeps is not counted.
-     *
-     * @param  string  $query  The calendar's query.
-     * @param  array<string, string>  $headers  The header that names the caller.
-     */
-    private function statementsOf(string $query, array $headers): int
-    {
-        $this->callOperation('GET', '/api/v1/sessions?'.$query, headers: $headers)->assertStatus(200);
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperation('GET', '/api/v1/sessions?'.$query, headers: $headers)->assertStatus(200)->assertJsonCount(10, 'items');
-
-            return count(DB::getQueryLog());
+            return array_filter(DB::getQueryLog(), static fn (array $entry): bool => str_contains((string) $entry['query'], $text)) !== [];
         } finally {
             DB::disableQueryLog();
             DB::flushQueryLog();

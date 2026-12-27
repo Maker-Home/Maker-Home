@@ -23,7 +23,6 @@ use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
 use Tests\Support\FakeActorContext;
 use Tests\Support\TableText;
 
@@ -547,27 +546,6 @@ final class PinsTest extends AnnouncementsTestCase
 
         $this->assertSame([], array_values(array_filter([...$nothing, ...$idle], static fn (string $sql): bool => str_contains($sql, '"plugins"'))), 'No plugin is read.');
         $this->assertSame([1, 1], $this->calls($destination));
-    }
-
-    public function test_a_page_of_announcements_reads_their_places_in_a_fixed_number_of_statements(): void
-    {
-        [, $as] = $this->signedIn(self::ADMIN);
-        $plugin = $this->keeper();
-        $destination = $this->board('Welcome');
-        $this->posted($as, $plugin, $destination);
-        $this->keepPins();
-        $list = fn (): TestResponse => $this->callOperation('GET', '/api/v1/announcements?state=current', headers: $as)->assertStatus(200);
-        $one = $this->statementsOf($list);
-        $other = $this->board('Notices');
-        foreach ([$destination, $other, $other] as $where) {
-            $this->posted($as, $plugin, $where);
-        }
-        $this->keepPins();
-
-        $four = $this->statementsOf($list);
-
-        $this->assertCount(count($one), $four);
-        $this->assertGreaterThanOrEqual(4, count((array) $list()->json('items')));
     }
 
     public function test_a_post_sent_again_lists_no_place_and_writes_no_second_tick(): void

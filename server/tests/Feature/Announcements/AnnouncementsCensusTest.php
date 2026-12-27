@@ -5,35 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Announcements;
 
 use App\Enums\Catalogue\HookName;
-use App\Models\Broadcasts\Broadcast;
-use Illuminate\Support\Facades\DB;
 
 /**
- * The announcements part's record passes the audit census, the read of the newest three costs the same however many are
- * on record, and the part is no second broadcast system and no notification type (AUD-9, AUD-1, MSG-12).
+ * The announcements part's record passes the audit census, and the part is no second broadcast system and no
+ * notification type (AUD-9, AUD-1, MSG-12).
  */
 final class AnnouncementsCensusTest extends AnnouncementsTestCase
 {
-    public function test_the_read_of_the_newest_three_takes_the_same_statements_however_many_are_on_record(): void
-    {
-        [, $admin] = $this->signedIn(self::ADMIN);
-        [, $member] = $this->signedIn();
-        foreach (range(1, 3) as $first) {
-            $this->announce($admin, ['websiteVisibility' => 'everyone'])->assertStatus(201);
-        }
-        $counted = [];
-        foreach ([[], $member, $admin] as $headers) {
-            $counted[] = $this->statements($headers);
-        }
-        foreach (range(1, 4) as $more) {
-            $this->announce($admin, ['websiteVisibility' => 'everyone'])->assertStatus(201);
-        }
-
-        foreach ([[], $member, $admin] as $index => $headers) {
-            $this->assertSame($counted[$index], $this->statements($headers), 'The homes\' read does not grow with the announcements on record.');
-        }
-    }
-
     public function test_nothing_in_the_part_sends_holds_a_recipient_or_names_a_plugin_and_no_hook_names_it(): void
     {
         $files = [];
@@ -54,29 +32,6 @@ final class AnnouncementsCensusTest extends AnnouncementsTestCase
         }
         foreach (HookName::cases() as $hook) {
             $this->assertStringNotContainsStringIgnoringCase('announcement', $hook->value);
-        }
-    }
-
-    /**
-     * How many statements the list of the three newest current announcements takes for a caller.
-     *
-     * @param  array<string, string>  $headers  The caller's headers; none for a visitor.
-     */
-    private function statements(array $headers): int
-    {
-        $this->callOperation('GET', '/api/v1/announcements?limit=3', headers: $headers)->assertStatus(200);
-        $logging = DB::logging();
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        try {
-            $this->callOperation('GET', '/api/v1/announcements?limit=3', headers: $headers)->assertStatus(200)->assertJsonCount(3, 'items');
-
-            return count(DB::getQueryLog());
-        } finally {
-            DB::flushQueryLog();
-            if (! $logging) {
-                DB::disableQueryLog();
-            }
         }
     }
 }

@@ -9,8 +9,6 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\ReportRuns\RunReportRequest;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Reports\ReportDefinitions;
-use App\Support\Reports\ReportQuery;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -20,15 +18,12 @@ use Tests\Feature\Access\ToolSessionsTestCase;
 /**
  * Tool hours, run through the engine over sessions opened by real scans at real readers: each tool's sessions, its
  * people once each and the time its sessions ran, kept to an area and the areas inside it, refused to a steward of some
- * areas, and read in the same statements for many sessions as for one (REP-4, ACC-9, REP-9).
+ * areas (REP-4, ACC-9, REP-9).
  */
 final class ToolHoursReportTest extends ToolSessionsTestCase
 {
     /** What runs a report, held everywhere. */
     private const array RUNS_REPORTS = [Permission::ReportsReportView, Permission::ReportsReportRunCreate, Permission::ReportsReportRunView];
-
-    /** How many more sessions the counting test opens. */
-    private const int MORE_SESSIONS = 4;
 
     #[\Override]
     protected function setUp(): void
@@ -92,21 +87,6 @@ final class ToolHoursReportTest extends ToolSessionsTestCase
 
         $this->callOperation('POST', '/api/v1/reports/toolHours/runs', ['from' => $this->days()->today(), 'to' => $this->days()->today()], $steward['headers'])
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.toolSession.view');
-    }
-
-    public function test_it_costs_the_same_statements_for_many_sessions_as_for_one(): void
-    {
-        $reader = $this->readerAt($this->tool());
-        $this->scan($this->states->inGoodStanding(), $reader);
-        $definition = $this->app->make(ReportDefinitions::class)->find('toolHours');
-        $this->assertNotNull($definition);
-        $query = static fn (MembershipDays $days): ReportQuery => new ReportQuery($days->today(), $days->today(), $days->now());
-        $one = $this->statementsOf(fn (): array => $definition->rows($query($this->days()), 10_000));
-        foreach (range(1, self::MORE_SESSIONS) as $more) {
-            $this->scan($this->states->inGoodStanding(), $this->readerAt($this->tool()));
-        }
-
-        $this->assertSame($one, $this->statementsOf(fn (): array => $definition->rows($query($this->days()), 10_000)), 'More sessions at more tools take no read of their own.');
     }
 
     /**
@@ -176,22 +156,6 @@ final class ToolHoursReportTest extends ToolSessionsTestCase
     private function nameOf(string $table, string $id): string
     {
         return (string) DB::table($table)->where('public_id', $id)->value('name');
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 
     /**

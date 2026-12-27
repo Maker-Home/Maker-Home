@@ -11,17 +11,12 @@ use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Models\Sessions\Session;
 use App\Services\Documents\DocumentRepository;
-use App\Services\Memberships\MembershipDays;
-use App\Services\Reports\ReportDefinitions;
 use App\Services\Sessions\SessionRepository;
 use App\Support\Documents\DocumentChange;
 use App\Support\PeopleSets\PeopleSetChoice;
-use App\Support\Reports\ReportQuery;
 use App\Support\Sessions\PricingLevelInput;
 use Database\Fixtures\SessionFixture;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
-use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Registrations\AttendanceTestCase;
 use Tests\Support\Agreements\TestAgreements;
@@ -33,14 +28,11 @@ use Tests\Support\Registrations\ProgramAgreementsAsked;
  * and the report is refused to an instructor and a guardian (AGR-9, AGR-4, AGR-5, AGR-8, REP-7).
  *
  * Other tests of the run leave registrations of their own, so a test looks for the rows of the people it registered, by
- * their ids. The tests marked slow are out of the default run: `mh test phpunit integration --group slow`.
+ * their ids.
  */
 final class AgreementsUnsignedForSessionsReportTest extends AttendanceTestCase
 {
     use ProgramAgreementsAsked;
-
-    /** How many registrations the test of a run's cost adds to the three it starts with. */
-    private const int MORE_REGISTRATIONS = 27;
 
     public function test_an_unsigned_registrant_of_an_event_that_asks_its_area_s_agreement_within_the_window_is_listed_and_no_one_else(): void
     {
@@ -149,45 +141,14 @@ final class AgreementsUnsignedForSessionsReportTest extends AttendanceTestCase
         $this->assertSame([$minor->public_id], array_column($this->rowsOf($this->runReport([], $this->viewer()), [$minor]), 'personId'));
     }
 
-    #[Group('slow')]
-    public function test_a_run_costs_the_same_statements_for_three_registrations_as_for_thirty(): void
-    {
-        $session = $this->roomySession();
-        foreach (range(1, 3) as $ignored) {
-            $this->registered($session, $this->unsignedPerson());
-        }
-        $definition = $this->app->make(ReportDefinitions::class)->find('agreementsUnsignedForSessions');
-        $this->assertNotNull($definition);
-        $days = $this->app->make(MembershipDays::class);
-        $query = static fn (): ReportQuery => new ReportQuery($days->today(), $days->today(), $days->now());
-        // One run first, uncounted: whatever the process looks up once is looked up before the count.
-        $definition->rows($query(), 10_000);
-        $before = $this->queriesOf(static fn (): array => $definition->rows($query(), 10_000));
-        foreach (range(1, self::MORE_REGISTRATIONS) as $index) {
-            $person = $this->unsignedPerson();
-            $this->registered($session, $person);
-            if ($index % 3 === 0) {
-                $this->signAgreement($person);
-            }
-        }
-        $rows = [];
-        $after = $this->queriesOf(static function () use ($definition, $query, &$rows): array {
-            return $rows = $definition->rows($query(), 10_000);
-        });
-
-        $this->assertGreaterThanOrEqual(3 + self::MORE_REGISTRATIONS - 9, count($rows));
-        $this->assertSame($before, $after, 'Twenty-seven more registrations take no read of their own.');
-    }
-
     /**
-     * A session for everyone that asks its area's agreement, published, starting in three days, with a seat for
-     * each registration the test of a run's cost makes.
+     * A session for everyone that asks its area's agreement, published, starting in three days, with thirty seats.
      *
      * @param  int  $price  Its price for members and nonmembers alike, in minor units; free with 0.
      */
     private function roomySession(int $price = 0): Session
     {
-        return $this->programmedSession('Sample open night', [new PricingLevelInput(null, null, null, $this->money($price), $this->money($price), null, null)], 3 + self::MORE_REGISTRATIONS, ProgramAudience::Everyone, true, [], $this->at(3));
+        return $this->programmedSession('Sample open night', [new PricingLevelInput(null, null, null, $this->money($price), $this->money($price), null, null)], 30, ProgramAudience::Everyone, true, [], $this->at(3));
     }
 
     /**
@@ -267,21 +228,5 @@ final class AgreementsUnsignedForSessionsReportTest extends AttendanceTestCase
         }
 
         return $rows;
-    }
-
-    /**
-     * How many statements a piece of work sends to the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function queriesOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }

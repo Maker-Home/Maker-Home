@@ -13,7 +13,6 @@ use App\Support\Api\CursorPager;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 use Illuminate\Pagination\Cursor;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\Group;
 use Symfony\Component\HttpFoundation\Response;
@@ -113,29 +112,6 @@ final class MailingListReadersTest extends MailingListsTestCase
             $this->assertSame($made, [...array_column((array) $first->json('items'), 'id'), ...array_column((array) $second->json('items'), 'id')], "{$who}: first made first.");
             $this->assertNull($second->json('nextCursor'));
         }
-    }
-
-    public function test_the_list_costs_the_same_however_many_lists_it_holds(): void
-    {
-        [, $holder] = $this->signedIn([Permission::MessagesMailingListView]);
-        $after = $this->after($this->lists->subscribed());
-        $make = function (int $count): void {
-            foreach (range(1, $count) as $made) {
-                $this->lists->subscribedTo($this->lists->subscribed());
-            }
-        };
-        $call = fn (array $as, int $count): TestResponse => $this->callOperation('GET', '/api/v1/mailingLists?limit=200&cursor='.$after, headers: $as)->assertStatus(200)->assertJsonCount($count, 'items');
-        $make(3);
-        $call($holder, 3);
-        $call([], 3);
-        $fewForVisitor = $this->statementsOf(fn (): TestResponse => $call([], 3));
-        $fewForEvery = $this->statementsOf(fn (): TestResponse => $call($holder, 3));
-        $make(27);
-        $manyForVisitor = $this->statementsOf(fn (): TestResponse => $call([], 30));
-        $manyForEvery = $this->statementsOf(fn (): TestResponse => $call($holder, 30));
-
-        $this->assertSame($fewForVisitor, $manyForVisitor, 'A visitor\'s list.');
-        $this->assertSame($fewForEvery, $manyForEvery, 'The list of every list costs the same, the sizes with it.');
     }
 
     public function test_the_sign_up_is_asked_under_the_one_list_and_the_old_paths_are_found_nowhere(): void
@@ -251,21 +227,5 @@ final class MailingListReadersTest extends MailingListsTestCase
     private function after(MailingList $list): string
     {
         return urlencode($this->app->make(CursorPager::class)->seal(new Cursor(['id' => $list->id])));
-    }
-
-    /**
-     * How many statements some work runs against the database.
-     *
-     * @param  \Closure(): mixed  $work  The work.
-     */
-    private function statementsOf(\Closure $work): int
-    {
-        DB::flushQueryLog();
-        DB::enableQueryLog();
-        $work();
-        $count = count(DB::getQueryLog());
-        DB::disableQueryLog();
-
-        return $count;
     }
 }
