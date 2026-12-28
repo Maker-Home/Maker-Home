@@ -200,7 +200,10 @@ final class AccessRulePluginTest extends IntegrationsTestCase
 
         $this->assertFailed($plugin, $verdict, 'threw', 'RuntimeException');
         $this->assertSame(['It threw RuntimeException.'], DB::table('plugin_faults')->where('plugin_id', $plugin->recordId)->pluck('summary')->all());
-        $this->assertStringNotContainsString('must not reach the record', (string) json_encode($this->log->entries()), 'What it threw is never written.');
+        $faultLines = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'Plugin fault'));
+        $otherLines = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] !== 'Plugin fault'));
+        $this->assertStringContainsString('RuntimeException: The scripted plugin was told to throw.', (string) json_encode(array_column(array_column($faultLines, 'context'), 'detail')), 'What it threw is the detail of its fault\'s line.');
+        $this->assertStringNotContainsString('told to throw', (string) json_encode($otherLines), 'What it threw is written in no other line.');
     }
 
     public function test_a_rule_that_takes_longer_than_a_call_may_has_failed(): void

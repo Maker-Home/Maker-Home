@@ -207,7 +207,7 @@ final class SessionListingRunTest extends SessionListingsTestCase
         $failed = $this->viewAt($session, $publisher);
         $this->assertSame([SessionListingState::Failed, SessionListingDue::Post], [$failed->status, $failed->due]);
         $this->assertStringContainsString('could not do that just now', (string) $failed->listing->failure);
-        $this->assertStringNotContainsString('must not reach the record', (string) $failed->listing->failure);
+        $this->assertStringNotContainsString('told to throw', (string) $failed->listing->failure, 'What the plugin threw is its fault\'s detail, never the listing\'s failure.');
         $this->script->misbehave($publisher->name(), 'post', 'none');
         $this->runJob($listing);
 

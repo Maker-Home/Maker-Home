@@ -213,7 +213,10 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
             $this->assertTrue($this->failureLogged($plugin), "The failure of {$plugin} is logged by its name.");
         }
         $this->assertSame(0, DB::table('plugin_store_entries')->where('plugin_id', $this->plugin($leavesOpen)->recordId)->count(), 'Nothing it wrote is kept.');
-        $this->assertStringNotContainsString('must not reach the record', (string) json_encode($this->log->entries()), 'What a rule threw is never written.');
+        $faultLines = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === 'Plugin fault'));
+        $otherLines = array_values(array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] !== 'Plugin fault'));
+        $this->assertStringContainsString('RuntimeException: The scripted plugin was told to throw.', (string) json_encode(array_column(array_column($faultLines, 'context'), 'detail')), 'What it threw is the detail of its fault\'s line.');
+        $this->assertStringNotContainsString('told to throw', (string) json_encode($otherLines), 'What it threw is written in no other line.');
     }
 
     public function test_a_rule_that_takes_longer_than_a_call_may_has_failed_its_fault_kept(): void

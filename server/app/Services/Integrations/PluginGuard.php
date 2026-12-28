@@ -14,6 +14,7 @@ use App\Enums\Integrations\PluginFaultType;
 use App\Support\Database\TransactionTry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
+use App\Support\Integrations\PluginFaultDetail;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Http\Client\ConnectionException;
@@ -28,10 +29,11 @@ use Psr\Log\LoggerInterface;
  * nonsense. A call past its limit is a fault of the type `timedOut` even when it then answered, and its
  * answer is not used, unless the caller says the answer tells of something the outside system did that
  * asking again would repeat, such as a message a transport took (MSG-8), in which case the late answer is
- * recorded as a fault and passed on. A throw is recorded by its class, and by its message only when it is
- * one of the contracts' own exceptions, written to be safe to keep (LOG-3). The limit is the setting
- * `pluginCallSeconds` unless the call names a setting of its own (OPS-34). A call that answers is one
- * log line at info (LOG-1), and making a plugin is not a call out, logged only when it faults. Inside a
+ * recorded as a fault and passed on. A throw is recorded by its class and by its summary, which is its
+ * message only when it is one of the contracts' own exceptions, written for an admin; its class, message
+ * and causes are kept as its detail, with addresses stripped and secrets masked (LOG-3). The limit is the
+ * setting `pluginCallSeconds` unless the call names a setting of its own (OPS-34). A call that answers is
+ * one log line at info (LOG-1), and making a plugin is not a call out, logged only when it faults. Inside a
  * transaction each call runs under a savepoint of its own, rolled back before a fault is recorded, so
  * nothing a faulting plugin wrote is kept and the caller's transaction stays usable; such a call, making
  * a plugin aside, marks the try of the API write it is made in as never run again, since the outside
@@ -96,20 +98,20 @@ final readonly class PluginGuard
         try {
             $result = $call();
         } catch (\Throwable $thrown) {
-            [$type, $summary] = self::faultOf($thrown);
+            [$type, $summary, $detail] = self::faultOf($thrown, $limit);
 
-            return $this->fault($plugin, $action, $type, $summary, $savepoint ? $level : null, $faulted);
+            return $this->fault($plugin, $action, $type, $summary, $detail, $savepoint ? $level : null, $faulted);
         }
         $seconds = (float) $this->clock->now()->format('U.u') - (float) $started->format('U.u');
         if ($seconds > $limit) {
             $late = sprintf('It took %.1f seconds, past the limit of %d.', $seconds, $limit);
             if (! $keepLateAnswer || $result instanceof Refusal || ! $allowed($result)) {
-                return $this->fault($plugin, $action, PluginFaultType::TimedOut, $late, $savepoint ? $level : null, $faulted);
+                return $this->fault($plugin, $action, PluginFaultType::TimedOut, $late, null, $savepoint ? $level : null, $faulted);
             }
             $this->faults->record($plugin, $action, PluginFaultType::TimedOut, $late.' Its answer is kept, since the outside system acted.');
         }
         if (! $result instanceof Refusal && ! $allowed($result)) {
-            return $this->fault($plugin, $action, PluginFaultType::Nonsense, 'It answered with '.get_debug_type($result).', which its contract does not allow.', $savepoint ? $level : null, $faulted);
+            return $this->fault($plugin, $action, PluginFaultType::Nonsense, 'It answered with '.get_debug_type($result).', which its contract does not allow.', null, $savepoint ? $level : null, $faulted);
         }
         if ($savepoint && $this->connections->connection()->transactionLevel() === $level) {
             $this->connections->connection()->commit();
@@ -128,13 +130,14 @@ final readonly class PluginGuard
     }
 
     /**
-     * The type of fault a throw is, and its summary.
+     * The type of fault a throw is, its summary and its detail.
      *
-     * @return array{0: PluginFaultType, 1: string}
+     * @param  int  $limit  The time limit the call had, in seconds.
+     * @return array{0: PluginFaultType, 1: string, 2: string}
      */
-    private static function faultOf(\Throwable $thrown): array
+    private static function faultOf(\Throwable $thrown, int $limit): array
     {
-        return match (true) {
+        [$type, $summary] = match (true) {
             $thrown instanceof PluginTimedOut => [PluginFaultType::TimedOut, $thrown->getMessage()],
             $thrown instanceof ConnectionException => [PluginFaultType::TimedOut, 'Its call out could not connect or timed out.'],
             $thrown instanceof PluginNonsense => [PluginFaultType::Nonsense, $thrown->getMessage()],
@@ -142,20 +145,23 @@ final readonly class PluginGuard
             $thrown instanceof PluginFailure => [PluginFaultType::Threw, $thrown->getMessage()],
             default => [PluginFaultType::Threw, 'It threw '.$thrown::class.'.'],
         };
+
+        return [$type, $summary, PluginFaultDetail::of($thrown, $limit)];
     }
 
     /**
      * Record a fault and answer the core's refusal.
      *
+     * @param  ?string  $detail  The throw behind it; null for a fault with no throw.
      * @param  ?int  $savepointLevel  The level of the call's savepoint, rolled back first; null for none.
      * @param  ?\Closure(string): void  $faulted  Told the fault's id, where it is kept.
      */
-    private function fault(InstalledPlugin $plugin, string $action, PluginFaultType $type, string $summary, ?int $savepointLevel, ?\Closure $faulted): Refusal
+    private function fault(InstalledPlugin $plugin, string $action, PluginFaultType $type, string $summary, ?string $detail, ?int $savepointLevel, ?\Closure $faulted): Refusal
     {
         while ($savepointLevel !== null && $this->connections->connection()->transactionLevel() >= $savepointLevel) {
             $this->connections->connection()->rollBack();
         }
-        $faultId = $this->faults->record($plugin, $action, $type, $summary);
+        $faultId = $this->faults->record($plugin, $action, $type, $summary, $detail);
         if ($faultId !== null && $faulted !== null) {
             $faulted($faultId);
         }

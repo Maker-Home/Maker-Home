@@ -138,11 +138,11 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_one_plugin_shows_its_manifest_its_settings_without_a_secret_and_its_faults(): void
     {
-        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginEnable);
+        $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView, PermissionKey::SystemPluginSettingEdit, PermissionKey::SystemPluginDisable, PermissionKey::SystemPluginEnable, PermissionKey::SystemPluginEnable, PermissionKey::SystemLogEntryView);
         $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin());
         $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
             'id' => 'FaultId0',
-            'etag' => '"r2761e0f5f9f6a3f8fc32d8e5f0e66a6b"', 'at' => self::at('-1 day'), 'type' => 'timedOut', 'action' => 'messageTransportInterface.selfTest', 'summary' => 'The outside system did not answer in time.', 'requestId' => 'request-1',
+            'etag' => '"r2761e0f5f9f6a3f8fc32d8e5f0e66a6b"', 'at' => self::at('-1 day'), 'type' => 'timedOut', 'action' => 'messageTransportInterface.selfTest', 'summary' => 'The outside system did not answer in time.', 'detail' => "App\\Contracts\\Capabilities\\PluginTimedOut: The outside system did not answer in time.\nLimit: 30 seconds", 'requestId' => 'request-1',
         ]], 'previousCursor' => null, 'nextCursor' => 'faultsCursor']);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
@@ -156,7 +156,8 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('name="settings[apiKey]" value=""', false)->assertDontSee('data-mh-modal-body', false);
         $response->assertSee('Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.');
         $response->assertSee('<label class="form-label" for="setting0">Sender address</label>', false);
-        $response->assertSeeInOrder([self::shown('-1 day'), 'Timed out', 'Messages, self test', 'The outside system did not answer in time.', 'request-1']);
+        $response->assertSeeInOrder([self::shown('-1 day'), 'Timed out', 'The outside system did not answer in time.', 'Messages, self test', '<summary>Show</summary>', 'App\Contracts\Capabilities\PluginTimedOut: The outside system did not answer in time.', 'request-1'], false);
+        $response->assertSee('href="http://localhost/admin/log?requestId=request-1"', false);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::PLUGIN_ID.'?cursor=faultsCursor"', false);
         $response->assertSee('data-testid="switchOffForm"', false)->assertSee('data-testid="testForm"', false);
     }
@@ -166,14 +167,20 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView);
         $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['abilities' => ['carriesChat', 'postsToDestinations']]));
         $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [
-            ['id' => 'Faul0002', 'etag' => '"r9d216a47ee7434b1242aacd013c1ac7f"', 'at' => self::at('-2 hours'), 'type' => 'threw', 'action' => 'messageTransportInterface.send', 'summary' => 'It threw RuntimeException.', 'requestId' => 'request-2'],
-            ['id' => 'Faul0003', 'etag' => '"r0314293694ec19d415136f48bf9180c1"', 'at' => self::at('-3 hours'), 'type' => 'nonsense', 'action' => 'calendarInterface.publishListing', 'summary' => 'A value it answered breaks its contract.', 'requestId' => null],
+            ['id' => 'Faul0002', 'etag' => '"r9d216a47ee7434b1242aacd013c1ac7f"', 'at' => self::at('-2 hours'), 'type' => 'threw', 'action' => 'messageTransportInterface.send', 'summary' => 'It threw RuntimeException.', 'detail' => 'RuntimeException: The scripted plugin was told to throw.', 'requestId' => 'request-2'],
+            ['id' => 'Faul0003', 'etag' => '"r0314293694ec19d415136f48bf9180c1"', 'at' => self::at('-3 hours'), 'type' => 'nonsense', 'action' => 'calendarInterface.publishListing', 'summary' => 'A value it answered breaks its contract.', 'detail' => null, 'requestId' => null],
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID);
 
         $response->assertOk()->assertSeeInOrder(['Sends chat messages', 'Posts to a shared channel or a mailing list']);
-        $response->assertSeeInOrder(['Messages, send', 'It threw RuntimeException.', 'Calendar, publish listing', 'A value it answered breaks its contract.']);
+        $response->assertSeeInOrder(['It threw RuntimeException.', 'Messages, send', '<summary>Show</summary>', 'RuntimeException: The scripted plugin was told to throw.', 'request-2'], false);
+        $rows = explode('<tr', (string) $response->getContent());
+        $second = (string) array_values(array_filter($rows, static fn (string $row): bool => str_contains($row, 'A value it answered breaks its contract.')))[0];
+        $first = (string) array_values(array_filter($rows, static fn (string $row): bool => str_contains($row, 'It threw RuntimeException.')))[0];
+        $this->assertStringContainsString('<summary>Show</summary>', $first);
+        $this->assertStringNotContainsString('<summary>Show</summary>', $second, 'A problem with no detail has nothing behind Show.');
+        $this->assertMatchesRegularExpression('#Invalid response<div class="small text-secondary text-break">A value it answered breaks its contract.</div></td>\s*<td[^>]*>Calendar, publish listing</td>\s*<td[^>]*>\s*<span class="text-secondary">None</span>\s*</td>\s*<td[^>]*>\s*<span class="text-secondary">None</span>#', $second);
         $this->assertStringNotContainsString('Interface', str_replace(route('admin.pluginInterfaces'), '', (string) $response->getContent()), 'No screen shows the word interface (D204), but the menu\'s way to the Plugin interfaces page (`docs/reference/pluginsAndHooks.md`).');
     }
 
@@ -316,10 +323,18 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_pages_of_the_plugins_drawn_with_the_view_permission_alone_leave_out_no_control(): void
     {
-        $this->assertControlsDisabledNotLeftOut('/admin/plugins/'.self::PLUGIN_ID, [PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView], function (): void {
+        $script = function (): void {
             $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin());
-            $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
-        }, ['discard', 'discardItem']);
+            $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
+                'id' => 'FaultId0',
+                'etag' => '"r2761e0f5f9f6a3f8fc32d8e5f0e66a6b"', 'at' => self::at('-1 day'), 'type' => 'timedOut', 'action' => 'messageTransportInterface.selfTest', 'summary' => 'The outside system did not answer in time.', 'detail' => null, 'requestId' => 'request-1',
+            ]], 'previousCursor' => null, 'nextCursor' => null]);
+        };
+
+        $this->assertControlsDisabledNotLeftOut('/admin/plugins/'.self::PLUGIN_ID, [PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView], $script, ['discard', 'discardItem']);
+
+        $script();
+        $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="'.preg_quote(NoPermission::WORDS, '/').'" data-testid="faultRequest">request-1/', (string) $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk()->getContent(), 'Without the permission to read the log, the request is drawn disabled with the kit\'s sentence.');
     }
 
     public function test_a_plugin_the_api_does_not_find_is_its_refusal(): void
@@ -650,14 +665,14 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->api->respond('GET', self::PLUGIN_PATH, 200, self::plugin(['capability' => 'paymentInterface', 'abilities' => ['chargesPaymentMethods', 'refundsInPart', 'verifiesWithSender']]));
         $this->api->respond('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [[
             'id' => 'FaultId0',
-            'etag' => '"r2761e0f5f9f6a3f8fc32d8e5f0e66a6b"', 'at' => self::at('-1 hour'), 'type' => 'threw', 'action' => 'paymentInterface.chargePaymentMethod', 'summary' => 'It stopped with an error.', 'requestId' => null,
+            'etag' => '"r2761e0f5f9f6a3f8fc32d8e5f0e66a6b"', 'at' => self::at('-1 hour'), 'type' => 'threw', 'action' => 'paymentInterface.chargePaymentMethod', 'summary' => 'It stopped with an error.', 'detail' => null, 'requestId' => null,
         ]], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::PLUGIN_ID)->assertOk();
 
         $response->assertSeeInOrder(['What it can do', 'Charges a saved payment method while the payer is away, as for a renewal', 'Refunds part of a payment']);
         $response->assertDontSee('verifiesWithSender')->assertDontSee('chargesPaymentMethods');
-        $response->assertSeeInOrder(['Error', 'Payments, charge payment method', '<summary>Show</summary>', 'It stopped with an error.'], false);
+        $response->assertSeeInOrder(['Error', 'It stopped with an error.', 'Payments, charge payment method'], false);
         $response->assertDontSee('paymentInterface.chargePaymentMethod');
         $response->assertSee('data-label="What it was doing"', false);
     }

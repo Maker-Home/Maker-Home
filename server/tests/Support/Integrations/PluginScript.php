@@ -9,7 +9,11 @@ use App\Contracts\Capabilities\AccessRuleVerdict;
 use App\Contracts\Capabilities\PluginActionCall;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginStore;
+use App\Contracts\Capabilities\PluginTimedOut;
 use App\Contracts\Capabilities\SessionListingRequest;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -61,7 +65,9 @@ final class PluginScript
      *
      * @param  string  $plugin  The plugin's name.
      * @param  string  $action  The method.
-     * @param  string  $how  `throw`, `nonsense`, `nonsenseValue`, `slow`, `databaseError` (a statement the
+     * @param  string  $how  `throw`, `nonsense`, `nonsenseValue`, `slow`, `timedOut` (the plugin's own time
+     *                       out), `connectionLost` (a call out whose connection was reset, as the HTTP client
+     *                       throws it, its address with a query string and a token), `databaseError` (a statement the
      *                       database refuses, which aborts a transaction around it), `writeThenThrow`, or `refuse`
      *                       (answer a refusal of its own).
      */
@@ -157,13 +163,22 @@ final class PluginScript
      * @param  string  $action  The method.
      * @return bool Whether the call is to answer nonsense.
      *
-     * @throws \RuntimeException When the call is to throw.
+     * @throws \RuntimeException When the call is to throw, time out or lose its connection.
      */
     public function before(string $plugin, string $action): bool
     {
         $how = $this->misbehaviours[$plugin][$action] ?? null;
         if ($how === 'throw') {
-            throw new \RuntimeException('The scripted plugin was told to throw, with words that must not reach the record.');
+            throw new \RuntimeException('The scripted plugin was told to throw.');
+        }
+        if ($how === 'timedOut') {
+            throw new PluginTimedOut('The outside system did not answer the list within 27.0 seconds.');
+        }
+        if ($how === 'connectionLost') {
+            $address = 'https://api.example.com/v1/contacts?%24filter=Email%20eq%20%27person%40example.org%27&token=tok_secret_value';
+            $message = 'cURL error 56: Connection reset by peer (see https://curl.se/libcurl/c/libcurl-errors.html) for '.$address;
+
+            throw new ConnectionException($message, 0, new ConnectException($message, new Request('GET', $address)));
         }
         if ($how === 'slow') {
             Carbon::setTestNow(Carbon::now()->addSeconds(self::SLOW_SECONDS));

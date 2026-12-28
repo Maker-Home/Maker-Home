@@ -1,8 +1,9 @@
 {{--
     The recent problems of a plugin, a section of its page after the form, drawn where the API answers its
-    settings, a part of the page (#faultsList) that a test redraws: each problem with when, its type and what it
-    was doing in words, its technical detail behind Show and its request id, a page at a time; its refusal where
-    the list cannot be read.
+    settings, a part of the page (#faultsList) that a test redraws: each problem with when, the Error cell with
+    its type and its summary under it, what it was doing in words, Technical detail with the throw behind it
+    behind Show, and its request id as a link to the System log for that request, a page at a time; its refusal
+    where the list cannot be read.
 --}}
 @php
     use App\Support\Admin\IntegrationWords;
@@ -17,10 +18,22 @@
             @foreach ($faults as $fault)
                 <tr>
                     <td><x-moment :at="$fault->at" /></td>
-                    <td>{{ IntegrationWords::faultType($fault->type) }}</td>
+                    <td>{{ IntegrationWords::faultType($fault->type) }}<div class="small text-secondary text-break">{{ $fault->summary }}</div></td>
                     <td>{{ IntegrationWords::action($fault->action) }}</td>
-                    <td><details><summary>Show</summary><span class="text-break">{{ $fault->summary }}</span></details></td>
-                    <td data-minor><code>{{ $fault->requestId ?? 'None' }}</code></td>
+                    <td>
+                        @if ($fault->detail !== null)
+                            <details><summary>Show</summary><pre class="mb-0 mt-1 small">{{ $fault->detail }}</pre></details>
+                        @else
+                            <span class="text-secondary">None</span>
+                        @endif
+                    </td>
+                    <td data-minor>
+                        @if ($fault->requestId !== null)
+                            <x-button variant="link" small :href="route('admin.log', ['requestId' => $fault->requestId])" operation="listLogEntries" testid="faultRequest"><code>{{ $fault->requestId }}</code></x-button>
+                        @else
+                            <span class="text-secondary">None</span>
+                        @endif
+                    </td>
                 </tr>
             @endforeach
         </x-table>

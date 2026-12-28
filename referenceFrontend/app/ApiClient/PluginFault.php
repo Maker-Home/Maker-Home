@@ -20,6 +20,7 @@ final readonly class PluginFault
      * @param  PluginFaultType|string  $type  How the plugin failed.
      * @param  string  $action  What the plugin was asked to do, as `<capability>.<call>`: a name of code, as the plugin's capability is, for a client to put in words of its own. Empty where none was recorded.
      * @param  string  $summary  What happened, as the guard recorded it, in words alone.
+     * @param  string|null  $detail  The throw behind the fault, for a developer: its class and message, the causes under it, the call out it names as a method and an address, and the time limit the call had, one on each line. Every address is stripped of its query string and every secret masked. Null where nothing more than the summary is known.
      * @param  string|null  $requestId  The request it happened in; null in work no request led to.
      */
     public function __construct(
@@ -29,6 +30,7 @@ final readonly class PluginFault
         public PluginFaultType|string $type,
         public string $action,
         public string $summary,
+        public ?string $detail,
         public ?string $requestId,
     ) {}
 
@@ -48,6 +50,7 @@ final readonly class PluginFault
             type: Decode::caseOrValue(PluginFaultType::class, Decode::asString(Decode::field($data, 'type'))),
             action: Decode::asString(Decode::field($data, 'action')),
             summary: Decode::asString(Decode::field($data, 'summary')),
+            detail: (Decode::field($data, 'detail')) === null ? null : Decode::asString(Decode::field($data, 'detail')),
             requestId: (Decode::field($data, 'requestId')) === null ? null : Decode::asString(Decode::field($data, 'requestId')),
         );
     }
@@ -66,6 +69,7 @@ final readonly class PluginFault
         $fields['type'] = ($this->type instanceof PluginFaultType ? $this->type->value : $this->type);
         $fields['action'] = $this->action;
         $fields['summary'] = $this->summary;
+        $fields['detail'] = $this->detail;
         $fields['requestId'] = $this->requestId;
 
         return $fields;

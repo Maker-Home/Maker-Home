@@ -184337,6 +184337,7 @@
                     "type",
                     "action",
                     "summary",
+                    "detail",
                     "requestId"
                 ],
                 "description": "One time a plugin threw, timed out or answered nonsense, caught at the boundary of its contract, as the API gives it.",
@@ -184348,6 +184349,7 @@
                         "type": "timedOut",
                         "action": "paymentInterface.charge",
                         "summary": "It did not answer within 10 seconds.",
+                        "detail": "App\\Contracts\\Capabilities\\PluginTimedOut: It did not answer within 10 seconds.\nLimit: 10 seconds",
                         "requestId": "Pm3xR7cV"
                     }
                 ],
@@ -184376,6 +184378,13 @@
                     "summary": {
                         "type": "string",
                         "description": "What happened, as the guard recorded it, in words alone."
+                    },
+                    "detail": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The throw behind the fault, for a developer: its class and message, the causes under it, the call out it names as a method and an address, and the time limit the call had, one on each line. Every address is stripped of its query string and every secret masked. Null where nothing more than the summary is known."
                     },
                     "requestId": {
                         "oneOf": [
@@ -184440,6 +184449,7 @@
                                 "type": "timedOut",
                                 "action": "paymentInterface.charge",
                                 "summary": "It did not answer within 10 seconds.",
+                                "detail": "App\\Contracts\\Capabilities\\PluginTimedOut: It did not answer within 10 seconds.\nLimit: 10 seconds",
                                 "requestId": "Pm3xR7cV"
                             }
                         ],
