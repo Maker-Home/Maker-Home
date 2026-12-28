@@ -6,6 +6,7 @@ namespace Plugins\FolderBackup;
 
 use App\Contracts\Capabilities\BackupDestinationInterface;
 use App\Contracts\Capabilities\BackupObject;
+use App\Contracts\Capabilities\BackupRetention;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestResult;
 use App\Contracts\Capabilities\StoredBackup;
@@ -27,19 +28,39 @@ use Psr\Clock\ClockInterface;
  * server's own disk, and without the marker that folder is refused, so no backup is written to the disk it
  * is meant to outlive; a folder that is not an absolute path to a folder that exists, or that is inside the
  * application's own folders, is refused too. Each backup is two files in the folder, the backup under its
- * own name and `<name>.meta.json` beside it, which says what it holds, its size, its SHA-256 and when it
- * was stored, so the folder is listed without reading every backup through. A backup is copied in under a
+ * own name and `<name>.meta.json` beside it, which says what it holds, its size, its SHA-256, when it
+ * was stored and whether it is whole (a description without that is read as whole), so the folder is listed without reading every backup through. A backup is copied in under a
  * hidden name, forced to the disk, checked against its SHA-256 and only then given its own name, so a copy
  * cut short never stands as a backup; its description is written the same way, a backup whose description
  * cannot be written is removed again rather than left unlisted, and the folder itself is then forced to the
  * disk, so both names stand after a power cut once the store has answered. The hidden copies a killed store
- * left behind are removed by the next store. It holds no schedule and keeps what it is given until the
- * core removes it.
+ * left behind are removed by the next store. It holds no schedule. It keeps what it holds by its three
+ * settings, the last backup of each day, week and month for so many of each ({@see BackupRetention}, in
+ * the organization's time zone), and removes the rest after each backup it stores; a removal that fails is
+ * left for the next.
  */
 final readonly class FolderBackupDestination implements BackupDestinationInterface
 {
     /** The setting that names the folder. */
     public const string FOLDER_SETTING = 'folder';
+
+    /** The setting of how many days the last backup of each is kept. */
+    public const string KEEP_DAILY_SETTING = 'keepDaily';
+
+    /** The setting of how many weeks the last backup of each is kept. */
+    public const string KEEP_WEEKLY_SETTING = 'keepWeekly';
+
+    /** The setting of how many months the last backup of each is kept. */
+    public const string KEEP_MONTHLY_SETTING = 'keepMonthly';
+
+    /** The days kept where the setting is empty. */
+    public const int DEFAULT_KEEP_DAILY = 7;
+
+    /** The weeks kept where the setting is empty. */
+    public const int DEFAULT_KEEP_WEEKLY = 12;
+
+    /** The months kept where the setting is empty. */
+    public const int DEFAULT_KEEP_MONTHLY = 6;
 
     /** The file the operator places in the folder, on the drive itself, once. */
     public const string MARKER = '.mh-backup-folder';
@@ -119,6 +140,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
             $backup->sha256,
             CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable(),
             $target,
+            $backup->whole,
         );
         if (! @rename($partial, $target)) {
             @unlink($partial);
@@ -137,6 +159,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
 
             return $this->unavailable("The folder {$folder} could not be forced to the disk, so the backup was removed again.");
         }
+        $this->prune();
 
         return $stored;
     }
@@ -213,6 +236,40 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
     }
 
     /**
+     * Remove what the retention policy its settings set does not keep. A removal that fails is left for the
+     * next backup stored.
+     */
+    private function prune(): void
+    {
+        $held = $this->list();
+        if ($held instanceof Refusal) {
+            return;
+        }
+        $policy = new BackupRetention(
+            $this->keep(self::KEEP_DAILY_SETTING, self::DEFAULT_KEEP_DAILY),
+            $this->keep(self::KEEP_WEEKLY_SETTING, self::DEFAULT_KEEP_WEEKLY),
+            $this->keep(self::KEEP_MONTHLY_SETTING, self::DEFAULT_KEEP_MONTHLY),
+            $this->context->timeZone,
+        );
+        foreach ($policy->toRemove($held) as $backup) {
+            $this->delete($backup);
+        }
+    }
+
+    /**
+     * One of the three numbers of the retention policy, its default where the setting is empty or below 0.
+     *
+     * @param  string  $setting  The setting.
+     * @param  int  $default  Its default.
+     */
+    private function keep(string $setting, int $default): int
+    {
+        $set = $this->context->settings->integer($setting);
+
+        return $set === null || $set < 0 ? $default : $set;
+    }
+
+    /**
      * The folder, as set and found fit, without a closing slash.
      *
      * @return string|Refusal A refusal with code `unavailable` saying what is wrong with it.
@@ -259,7 +316,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
             return null;
         }
         try {
-            return new StoredBackup($name, $type, $data['sizeBytes'], $data['sha256'], new \DateTimeImmutable($data['storedAt']), $folder.'/'.$name);
+            return new StoredBackup($name, $type, $data['sizeBytes'], $data['sha256'], new \DateTimeImmutable($data['storedAt']), $folder.'/'.$name, ($data['whole'] ?? true) !== false);
         } catch (\Exception) {
             return null;
         }
@@ -280,6 +337,7 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
             'sizeBytes' => $stored->sizeBytes,
             'sha256' => $stored->sha256,
             'storedAt' => $stored->storedAt->format('Y-m-d\TH:i:s.uP'),
+            'whole' => $stored->whole,
         ], JSON_THROW_ON_ERROR | JSON_UNESCAPED_SLASHES);
         $partial = $folder.'/.'.$stored->name.self::META_SUFFIX.'.partial';
 

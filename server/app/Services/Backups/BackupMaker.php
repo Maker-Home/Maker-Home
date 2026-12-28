@@ -6,7 +6,6 @@ namespace App\Services\Backups;
 
 use App\Contracts\Capabilities\BackupObject;
 use App\Contracts\Capabilities\StoredBackup;
-use App\Contracts\SettingsReader;
 use App\Enums\Backups\BackupOutcome;
 use App\Enums\Backups\BackupRunType;
 use App\Enums\Integrations\BackupType;
@@ -14,7 +13,6 @@ use App\Services\Files\StoredFilesBackup;
 use App\Support\Backups\BackupFailure;
 use App\Support\Backups\BackupKey;
 use App\Support\Backups\BackupRunRecord;
-use App\Support\Backups\BackupSettings;
 use App\Support\Backups\CheckoutVersion;
 use App\Support\Backups\ChosenDestination;
 use App\Support\Backups\DatabaseAddress;
@@ -52,9 +50,10 @@ use Psr\Log\LoggerInterface;
  * file, sharing the run's batch, whatever a failed run stored that no succeeded row records is removed
  * again from a destination that removes, and a failure is logged at error before it is recorded, so it
  * reaches the system faults list (LOG-4, QUE-3) even when the database is what failed. Which backups the
- * destination keeps is the core's decision, never the destination's: the newest of each type as the
- * setting says, and when the destination refuses a file, the older backups beyond one fewer than the
- * setting keeps are removed first and the file is offered once more, a file of the run itself never removed.
+ * destination keeps is its own rule: each file says whether it is whole, so the destination can keep the
+ * newest that is. When the destination refuses a file, and it lists and removes, the oldest backup of the
+ * file's type is removed first and the file is offered once more, never the newest of its type, never the
+ * newest whole backup of the stored files and never a file of the run itself.
  */
 final readonly class BackupMaker
 {
@@ -70,7 +69,6 @@ final readonly class BackupMaker
      * @param  BackupWork  $work  One piece of backup work at a time.
      * @param  ConnectionResolverInterface  $connections  The database.
      * @param  PublicIdGenerator  $ids  The run's batch.
-     * @param  SettingsReader  $settings  How many backups are kept.
      * @param  ClockInterface  $clock  When.
      * @param  LoggerInterface  $log  The log.
      * @param  StoredFilesBackup  $storedFiles  Writes the stored files.
@@ -86,7 +84,6 @@ final readonly class BackupMaker
         private BackupWork $work,
         private ConnectionResolverInterface $connections,
         private PublicIdGenerator $ids,
-        private SettingsReader $settings,
         private ClockInterface $clock,
         private LoggerInterface $log,
         private StoredFilesBackup $storedFiles,
@@ -115,11 +112,6 @@ final readonly class BackupMaker
             }
             [$databaseRow, $destination, $key, $records] = $made;
             $this->backUpStoredFiles($destination, $key, $records, $batch, $startedAt, $forPerson, $files);
-            try {
-                $this->keepNewest($destination, $this->keepCount(), null);
-            } catch (\Throwable $unexpected) {
-                $this->log->error('Old backups could not be removed after a backup', ['batch' => $batch, 'destination' => $destination->name, 'exception' => $unexpected]);
-            }
 
             return $databaseRow;
         } finally {
@@ -197,8 +189,8 @@ final readonly class BackupMaker
      * files the snapshot records, read from their plugins, and store them. Its failure is a failed row of
      * the stored files alone, logged at error, and removes only its own file. A backup of the files that
      * is stored and does not hold every file whole is kept at the destination, for the files it holds,
-     * and its row is failed and names the files it does not hold; {@see keepNewest()} counts it as no
-     * backup of the files. Where the temporary folder has no room for the archive, nothing is written or
+     * and its row is failed and names the files it does not hold; the file says it is not whole, so the
+     * destination's retention counts it as no whole backup of the files. Where the temporary folder has no room for the archive, nothing is written or
      * stored, and the row is failed saying so.
      *
      * @param  ChosenDestination  $destination  The destination.
@@ -232,7 +224,7 @@ final readonly class BackupMaker
             } finally {
                 $kept->abandon();
             }
-            $stored = $this->store($destination, new BackupObject('storedFiles-'.self::stamp($startedAt)."-{$batch}.mhbk", BackupType::StoredFiles, $kept->path(), $keptFile['sizeBytes'], $keptFile['sha256']), $batch);
+            $stored = $this->store($destination, new BackupObject('storedFiles-'.self::stamp($startedAt)."-{$batch}.mhbk", BackupType::StoredFiles, $kept->path(), $keptFile['sizeBytes'], $keptFile['sha256'], $written['notWhole'] === []), $batch);
             $detail = "{$written['files']} stored files, {$written['bytes']} bytes.";
             if ($written['notWhole'] === []) {
                 $row = $this->succeeded($batch, BackupType::StoredFiles, $startedAt, $this->now(), $stored, $destination->name, $forPerson, null, null, null, $detail);
@@ -314,9 +306,8 @@ final readonly class BackupMaker
     }
 
     /**
-     * Hand one file to the destination. When it refuses, and it lists and removes, the older backups
-     * beyond one fewer than the setting keeps are removed, the run's own spared, and it is offered once
-     * more.
+     * Hand one file to the destination. When it refuses, and it lists and removes, the oldest backup of
+     * the file's type is removed, and it is offered once more.
      *
      * @param  ChosenDestination  $destination  The destination.
      * @param  BackupObject  $backup  The file.
@@ -328,8 +319,8 @@ final readonly class BackupMaker
     {
         $stored = $destination->destination->write($backup);
         if ($stored instanceof Refusal && $destination->lists && $destination->removes) {
-            $this->log->warning('The destination did not take a backup, so older ones are removed to make room and it is offered again', ['destination' => $destination->name, 'backup' => $backup->name, 'reason' => $stored->message]);
-            $this->keepNewest($destination, max(1, $this->keepCount() - 1), $batch);
+            $this->log->warning('The destination did not take a backup, so the oldest one of its type is removed to make room and it is offered again', ['destination' => $destination->name, 'backup' => $backup->name, 'reason' => $stored->message]);
+            $this->makeRoom($destination, $backup->type, $batch);
             $stored = $destination->destination->write($backup);
         }
         if ($stored instanceof Refusal) {
@@ -347,58 +338,73 @@ final readonly class BackupMaker
     }
 
     /**
-     * Remove what the destination holds beyond the newest of each type it is to keep, when it lists and
-     * removes. The files of a run that is spared are neither counted nor removed. A backup of the stored
-     * files counts only when this server recorded it as whole: one that is not whole takes no place, so
-     * the newest whole one is never removed for it, and is kept while it is newer than the last whole one
-     * kept and among the newest of its own sort, as many as the setting keeps. A removal that fails is
-     * logged and does not fail the backup.
+     * Make room for a file of a type the destination refused: remove the oldest backup of that type, but
+     * never the newest of the type, never the newest whole backup of the stored files, and never a file of
+     * the run. Where none may go, nothing is removed.
      *
      * @param  ChosenDestination  $destination  The destination.
-     * @param  int  $keep  How many of each type to keep, from 1 up.
-     * @param  ?string  $spared  The run whose files are spared; none when null.
+     * @param  BackupType  $type  The refused file's type.
+     * @param  string  $batch  The run, whose files are never removed.
      */
-    private function keepNewest(ChosenDestination $destination, int $keep, ?string $spared): void
+    private function makeRoom(ChosenDestination $destination, BackupType $type, string $batch): void
     {
-        if (! $destination->lists || ! $destination->removes) {
+        $held = $this->held($destination);
+        if ($held === null) {
             return;
         }
-        $held = $destination->destination->list();
-        if ($held instanceof Refusal) {
-            $this->log->warning('The backups the destination holds could not be listed, so none was removed', ['destination' => $destination->name, 'reason' => $held->message]);
+        $ofType = array_values(array_filter($held, static fn (StoredBackup $backup): bool => $backup->type === $type));
+        usort($ofType, static fn (StoredBackup $one, StoredBackup $other): int => [$one->storedAt, $one->name] <=> [$other->storedAt, $other->name]);
+        $newestWhole = null;
+        foreach (array_reverse($ofType) as $backup) {
+            if ($backup->whole) {
+                $newestWhole = $backup->name;
 
-            return;
+                break;
+            }
         }
-        $seen = [];
-        $notWhole = 0;
-        foreach ($held as $backup) {
-            if ($spared !== null && str_contains($backup->name, '-'.$spared.'.')) {
-                continue;
-            }
-            $counted = $seen[$backup->type->value] ?? 0;
-            if ($backup->type === BackupType::StoredFiles && $this->runs->backupNamed($backup->name, $destination->name) === null) {
-                if ($counted < $keep && ++$notWhole <= $keep) {
-                    continue;
-                }
-            } else {
-                $seen[$backup->type->value] = ++$counted;
-                if ($counted <= $keep) {
-                    continue;
-                }
-            }
-            $removed = $destination->destination->delete($backup);
-            if ($removed instanceof Refusal) {
-                $this->log->warning('An old backup could not be removed', ['destination' => $destination->name, 'backup' => $backup->name, 'reason' => $removed->message]);
+        foreach (array_slice($ofType, 0, -1) as $backup) {
+            if ($backup->name !== $newestWhole && ! str_contains($backup->name, '-'.$batch.'.')) {
+                $this->remove($destination, $backup);
+
+                return;
             }
         }
     }
 
     /**
-     * How many backups of each type the setting keeps, from 1 up.
+     * What the destination holds, when it lists and removes and its list is read; null otherwise, the
+     * refusal logged.
+     *
+     * @param  ChosenDestination  $destination  The destination.
+     * @return ?list<StoredBackup>
      */
-    private function keepCount(): int
+    private function held(ChosenDestination $destination): ?array
     {
-        return max(1, $this->settings->integer(BackupSettings::KEEP_COUNT));
+        if (! $destination->lists || ! $destination->removes) {
+            return null;
+        }
+        $held = $destination->destination->list();
+        if ($held instanceof Refusal) {
+            $this->log->warning('The backups the destination holds could not be listed, so none was removed', ['destination' => $destination->name, 'reason' => $held->message]);
+
+            return null;
+        }
+
+        return $held;
+    }
+
+    /**
+     * Remove one backup from the destination, logging a refusal.
+     *
+     * @param  ChosenDestination  $destination  The destination.
+     * @param  StoredBackup  $backup  The backup.
+     */
+    private function remove(ChosenDestination $destination, StoredBackup $backup): void
+    {
+        $removed = $destination->destination->delete($backup);
+        if ($removed instanceof Refusal) {
+            $this->log->warning('An old backup could not be removed', ['destination' => $destination->name, 'backup' => $backup->name, 'reason' => $removed->message]);
+        }
     }
 
     /**

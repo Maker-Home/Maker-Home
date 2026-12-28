@@ -69,6 +69,7 @@ final class BackupAndRestoreTest extends BackupsTestCase
     {
         $maker = $this->app->make(BackupMaker::class);
         $older = $maker->run();
+        $this->travel(1)->days();
         $maker->run();
 
         $test = $this->app->make(RestoreTester::class)->test((string) $older->name);
@@ -168,15 +169,15 @@ final class BackupAndRestoreTest extends BackupsTestCase
         $this->assertSame([], $this->temporaryBackupFiles());
     }
 
-    public function test_the_destination_keeps_the_newest_of_each_type_the_setting_says(): void
+    public function test_the_destination_keeps_what_the_retention_policy_keeps_of_each_type(): void
     {
-        $this->settings->set(BackupSettings::KEEP_COUNT, 2);
+        $this->keepDays(2);
         $maker = $this->app->make(BackupMaker::class);
         $this->travelPastEveryRun();
         $first = $maker->run();
-        $this->travel(1)->minutes();
+        $this->travel(1)->days();
         $second = $maker->run();
-        $this->travel(1)->minutes();
+        $this->travel(1)->days();
         $third = $maker->run();
 
         $kept = array_values(array_filter($this->folderFiles(), static fn (string $file): bool => ! str_ends_with($file, '.meta.json')));

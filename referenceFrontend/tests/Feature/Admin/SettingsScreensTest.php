@@ -197,7 +197,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->signInHolding(PermissionKey::SystemSettingView);
         $this->organizationIn();
         $this->respond('GET', '/api/v1/settings', 200, ['items' => [
-            self::setting('backupKeepCount', 7, type: 'integer'),
+            self::setting('backupTransferSeconds', 7, type: 'integer'),
             self::setting('doorUnlockMaxSeconds', 10, type: 'integer', overrides: ['group' => 'access']),
         ], 'previousCursor' => null, 'nextCursor' => 'theNextCursor']);
         $this->respond('GET', '/api/v1/settings', 200, ['items' => [
@@ -223,7 +223,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->assertSame([
             'Access hidden' => ['doorUnlockMaxSeconds hidden'],
             'Ops Settings' => ['ageBands', 'organizationHeadline hidden'],
-            'Sys Settings hidden' => ['backupKeepCount hidden'],
+            'Sys Settings hidden' => ['backupTransferSeconds hidden'],
         ], $groups, 'The groups stand in the menu\'s order, each setting by its name, and the search sent hides what it drops.');
         $this->assertSame('Age bands ageBands', $document->querySelector('tr[data-key="ageBands"]')?->getAttribute('data-mh-filter-text'));
         $field = $document->querySelector('form[data-mh-filter-box="settingGroups"] input[type="search"][name="search"]');

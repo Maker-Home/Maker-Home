@@ -42,11 +42,11 @@ final class SettingPageTest extends SystemScreenTestCase
     {
         $this->signInHolding(...self::ADMIN);
         $this->organizationIn();
-        $this->respond('GET', '/api/v1/settings', 200, ['items' => [self::setting('backupKeepCount', 7, type: 'integer'), self::setting('organization.name', 'A sample place'), self::setting('signIn.tokenSeconds', 600, type: 'integer')], 'previousCursor' => null, 'nextCursor' => null]);
+        $this->respond('GET', '/api/v1/settings', 200, ['items' => [self::setting('backupTransferSeconds', 7, type: 'integer'), self::setting('organization.name', 'A sample place'), self::setting('signIn.tokenSeconds', 600, type: 'integer')], 'previousCursor' => null, 'nextCursor' => null]);
         $this->respond('GET', '/api/v1/settings/organization.name', 200, self::setting('organization.name', 'A sample place'));
         $this->respond('GET', '/api/v1/settings/organization.name/neighbors', 200, [
             'etag' => '"r5e3a163a961535d1bce369dbf44b351d"',
-            'previous' => ['id' => 'backupKeepCount', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'backupKeepCount'],
+            'previous' => ['id' => 'backupTransferSeconds', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'backupTransferSeconds'],
             'next' => ['id' => 'signIn.tokenSeconds', 'etag' => '"r03f4a0144b079cfb7598764456e29694"', 'name' => 'signIn.tokenSeconds'],
             'place' => 2, 'totalSize' => 3, 'totalSizeIsMore' => false, 'inList' => true,
         ]);
@@ -57,7 +57,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertStringContainsString('<a href="http://localhost/admin/settings/organization.name?'.self::FROM.'">Organization name', $list, 'A row\'s name leads to the setting\'s page with the list\'s address.');
         $html = (string) $page->getContent();
         $head = InPlace::part($html, ShowSetting::HEAD);
-        $this->assertStringContainsString('href="http://localhost/admin/settings/backupKeepCount?'.self::FROM.'" rel="prev"', $head);
+        $this->assertStringContainsString('href="http://localhost/admin/settings/backupTransferSeconds?'.self::FROM.'" rel="prev"', $head);
         $this->assertStringContainsString('href="http://localhost/admin/settings/signIn.tokenSeconds?'.self::FROM.'" rel="next"', $head);
         $this->assertStringContainsString('2 of 3', $head);
         $this->assertStringContainsString('data-mh-record-form="'.ShowSetting::FORM_ID.'"', $head);
@@ -397,19 +397,19 @@ final class SettingPageTest extends SystemScreenTestCase
     public function test_values_are_sent_as_the_type_declared(): void
     {
         $this->signInHolding(...self::ADMIN);
-        $this->refuse('PUT', '/api/v1/settings/backupKeepCount', 400, 'invalidArgument', 'Check the value.', ['value' => 'This must be a whole number.']);
-        $this->respond('PUT', '/api/v1/settings/backupKeepCount', 200, self::setting('backupKeepCount', 123456789012345678, type: 'integer'));
+        $this->refuse('PUT', '/api/v1/settings/backupTransferSeconds', 400, 'invalidArgument', 'Check the value.', ['value' => 'This must be a whole number.']);
+        $this->respond('PUT', '/api/v1/settings/backupTransferSeconds', 200, self::setting('backupTransferSeconds', 123456789012345678, type: 'integer'));
         $this->respond('PUT', '/api/v1/settings/outboundHttpPrivateHosts', 200, self::setting('outboundHttpPrivateHosts', ['one.example.org', 'two.example.org'], type: 'structured'));
         $this->respond('PUT', '/api/v1/settings/ageBands', 200, self::setting('ageBands', new \stdClass, type: 'structured'));
         $this->respond('PUT', '/api/v1/settings/checkoutPaused', 200, self::setting('checkoutPaused', true, type: 'boolean'));
 
-        $this->patch('/admin/settings/backupKeepCount', ['type' => 'integer', 'value' => '12345678901234567890', 'drawnValue' => '7', 'etag' => self::TAG]);
-        $this->patch('/admin/settings/backupKeepCount', ['type' => 'integer', 'value' => '-123456789012345678', 'drawnValue' => '7', 'etag' => self::TAG]);
+        $this->patch('/admin/settings/backupTransferSeconds', ['type' => 'integer', 'value' => '12345678901234567890', 'drawnValue' => '7', 'etag' => self::TAG]);
+        $this->patch('/admin/settings/backupTransferSeconds', ['type' => 'integer', 'value' => '-123456789012345678', 'drawnValue' => '7', 'etag' => self::TAG]);
         $this->patch('/admin/settings/outboundHttpPrivateHosts', ['type' => 'structured', 'value' => '["one.example.org", "two.example.org"]', 'drawnValue' => '[]', 'etag' => self::TAG]);
         $this->patch('/admin/settings/ageBands', ['type' => 'structured', 'value' => '{"1":"one","2":{},"bands":[{"below":13},{}]}', 'drawnValue' => '{}', 'etag' => self::TAG]);
         $this->patch('/admin/settings/checkoutPaused', ['type' => 'boolean', 'value' => 'true', 'drawnValue' => 'false', 'etag' => self::TAG]);
 
-        $numbers = $this->sent('PUT', '/api/v1/settings/backupKeepCount');
+        $numbers = $this->sent('PUT', '/api/v1/settings/backupTransferSeconds');
         $this->assertSame('{"value":"12345678901234567890"}', $numbers[0]->body(), 'Too long to hold, sent as typed for the API to refuse.');
         $this->assertSame('{"value":-123456789012345678}', $numbers[1]->body());
         $this->assertSame('{"value":["one.example.org","two.example.org"]}', $this->sent('PUT', '/api/v1/settings/outboundHttpPrivateHosts')[0]->body());
@@ -649,13 +649,13 @@ final class SettingPageTest extends SystemScreenTestCase
         $page = 'http://localhost/admin/settings/organization.name';
         $this->reauthenticationNeededFor('DELETE', '/api/v1/settings/organization.name');
         $this->respond('DELETE', '/api/v1/settings/organization.name', 200, self::setting('organization.name', null, hasValue: false));
-        $this->refuse('DELETE', '/api/v1/settings/backupKeepCount', 404, 'notFound', 'There is no such setting.');
+        $this->refuse('DELETE', '/api/v1/settings/backupTransferSeconds', 404, 'notFound', 'There is no such setting.');
 
         $this->from($page.'?'.self::FROM)->delete($page, ['etag' => self::TAG, 'from' => '/admin/settings'])->assertRedirect($page.'?'.self::FROM);
         $asked = self::bodyOf($this->sent('POST', '/api/v1/frontendReauthentications')[0]);
         $this->sendAgainAfterTheReauthentication('/admin/settings/organization.name', 'DELETE')->assertRedirect($page.'?'.self::FROM);
         // An address off the admin screens posted as where the page was opened from is never gone to: it is passed on only as a query value.
-        $this->delete('/admin/settings/backupKeepCount', ['etag' => self::TAG, 'from' => 'https://elsewhere.example.org/'])->assertRedirect('http://localhost/admin/settings/backupKeepCount?from=https%3A%2F%2Felsewhere.example.org%2F');
+        $this->delete('/admin/settings/backupTransferSeconds', ['etag' => self::TAG, 'from' => 'https://elsewhere.example.org/'])->assertRedirect('http://localhost/admin/settings/backupTransferSeconds?from=https%3A%2F%2Felsewhere.example.org%2F');
 
         $this->assertSame('clearSetting', $asked['operationId']);
         $this->assertSame(['settingKey' => 'organization.name'], $asked['pathParameters']);
@@ -668,7 +668,7 @@ final class SettingPageTest extends SystemScreenTestCase
     {
         $this->signInHolding(...self::ADMIN);
         $this->reauthenticationNeededFor('PUT', '/api/v1/settings/signIn.tokenSeconds');
-        $this->refuse('PUT', '/api/v1/settings/backupKeepCount', 403, 'reauthenticationNeeded');
+        $this->refuse('PUT', '/api/v1/settings/backupTransferSeconds', 403, 'reauthenticationNeeded');
         $this->refuse('POST', '/api/v1/frontendReauthentications', 422, 'noReauthenticationAsked', 'This action does not ask you to prove it is you.');
 
         $this->patch('/admin/settings/signIn.tokenSeconds', ['type' => 'integer', 'value' => '900', 'drawnValue' => '600', 'etag' => self::TAG]);
@@ -678,7 +678,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->assertCount(1, $this->sent('PUT', '/api/v1/settings/signIn.tokenSeconds'));
         $this->app->make(Session::class)->forget(Reauthentications::SESSION_KEY);
 
-        $this->patch('/admin/settings/backupKeepCount', ['type' => 'integer', 'value' => '9', 'drawnValue' => '7', 'etag' => self::TAG])->assertRedirect('http://localhost/admin/settings/backupKeepCount');
+        $this->patch('/admin/settings/backupTransferSeconds', ['type' => 'integer', 'value' => '9', 'drawnValue' => '7', 'etag' => self::TAG])->assertRedirect('http://localhost/admin/settings/backupTransferSeconds');
 
         $this->assertSame('noReauthenticationAsked', session('admin.refusal')['code'] ?? null);
         $this->assertEmpty(session(Reauthentications::SESSION_KEY));

@@ -23,8 +23,8 @@ use Tests\Support\Integrations\StoppedClock;
 /**
  * The folder destination passes the `backupDestinationInterface` conformance suite with the abilities its
  * manifest declares, writes only to a fit folder that holds the operator's marker and stands outside the
- * application's own folders, and leaves no copy cut short, nothing of a killed store and no backup unlisted
- * (OPS-34).
+ * application's own folders, leaves no copy cut short, nothing of a killed store and no backup unlisted,
+ * and prunes the folder by its three settings after each store (OPS-3, OPS-34).
  */
 final class FolderBackupDestinationTest extends BackupDestinationInterfaceConformance
 {
@@ -77,13 +77,16 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         $this->assertSame(FolderBackupDestination::class, $manifest->class);
         $this->assertSame([BackupDestinationAbility::Downloads, BackupDestinationAbility::Lists, BackupDestinationAbility::Removes], $this->abilities());
         $this->assertNotNull($manifest->setting(FolderBackupDestination::FOLDER_SETTING));
+        foreach ([FolderBackupDestination::KEEP_DAILY_SETTING, FolderBackupDestination::KEEP_WEEKLY_SETTING, FolderBackupDestination::KEEP_MONTHLY_SETTING] as $keep) {
+            $this->assertNotNull($manifest->setting($keep), "The manifest declares {$keep}.");
+        }
     }
 
     public function test_a_backup_is_kept_under_its_name_beside_its_description_and_listed_newest_first(): void
     {
         $now = new \DateTimeImmutable;
-        $older = $this->destinationWriting($this->folder, new StoppedClock($now->modify('-2 hours')))->write($this->backup('older', 'first'));
-        $destination = $this->destinationWriting($this->folder, new StoppedClock($now->modify('-1 hour')));
+        $older = $this->destinationWriting($this->folder, new StoppedClock($now->modify('-2 days')))->write($this->backup('older', 'first'));
+        $destination = $this->destinationWriting($this->folder, new StoppedClock($now->modify('-1 day')));
         $newer = $destination->write($this->backup('newer', 'second'));
 
         $this->assertInstanceOf(StoredBackup::class, $older);
@@ -94,6 +97,57 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         $this->assertIsArray($listed);
         $this->assertSame([$newer->name, $older->name], array_map(static fn (StoredBackup $one): string => $one->name, $listed));
         $this->assertSame([], glob($this->folder.'/.*.partial') ?: [], 'No copy in progress is left behind.');
+    }
+
+    public function test_a_store_prunes_the_folder_by_its_settings_and_keeps_the_newest_and_the_newest_whole(): void
+    {
+        $noon = (new \DateTimeImmutable('today noon'));
+        $settings = [FolderBackupDestination::KEEP_DAILY_SETTING => 1, FolderBackupDestination::KEEP_WEEKLY_SETTING => 0, FolderBackupDestination::KEEP_MONTHLY_SETTING => 0];
+        $names = [];
+        foreach ([[3, 'database', true], [3, 'storedFiles', true], [2, 'database', true], [2, 'storedFiles', false], [1, 'database', true], [1, 'storedFiles', false]] as [$daysAgo, $type, $whole]) {
+            $stored = $this->destinationWriting($this->folder, new StoppedClock($noon->modify("-{$daysAgo} days")), $settings)->write($this->backup("{$type}{$daysAgo}", "bytes {$type} {$daysAgo}", BackupType::from($type), $whole));
+            $this->assertInstanceOf(StoredBackup::class, $stored);
+            $names[] = $stored->name;
+        }
+        [$database3, $files3, , $files2, $database1, $files1] = $names;
+
+        $listed = $this->destination()->list();
+
+        $this->assertIsArray($listed);
+        $this->assertEqualsCanonicalizing([$database1, $files1, $files2, $files3], array_map(static fn (StoredBackup $one): string => $one->name, $listed), 'The newest database stays alone; the newest whole backup of the files stays, with each newer one that is not whole.');
+        $this->assertFileDoesNotExist($this->folder.'/'.$database3.'.meta.json', 'A backup removed goes with its description.');
+    }
+
+    public function test_the_defaults_hold_where_its_settings_are_empty(): void
+    {
+        $noon = (new \DateTimeImmutable('today noon'));
+        $settings = [FolderBackupDestination::KEEP_WEEKLY_SETTING => 0, FolderBackupDestination::KEEP_MONTHLY_SETTING => 0];
+        foreach (range(8, 0) as $daysAgo) {
+            $this->assertInstanceOf(StoredBackup::class, $this->destinationWriting($this->folder, new StoppedClock($noon->modify("-{$daysAgo} days")), $settings)->write($this->backup("day{$daysAgo}", "bytes {$daysAgo}")));
+        }
+
+        $listed = $this->destination()->list();
+
+        $this->assertIsArray($listed);
+        $this->assertCount(FolderBackupDestination::DEFAULT_KEEP_DAILY, $listed, 'A week of days with the setting empty.');
+    }
+
+    public function test_whether_a_backup_is_whole_is_kept_in_its_description(): void
+    {
+        $destination = $this->destinationWriting($this->folder, new StoppedClock(new \DateTimeImmutable));
+        $stored = $destination->write($this->backup('partial', 'bytes', BackupType::StoredFiles, false));
+        $this->assertInstanceOf(StoredBackup::class, $stored);
+
+        $listed = $destination->list();
+        $description = (array) json_decode((string) file_get_contents($stored->location.'.meta.json'), true);
+        unset($description['whole']);
+        file_put_contents($stored->location.'.meta.json', json_encode($description));
+        $relisted = $destination->list();
+
+        $this->assertIsArray($listed);
+        $this->assertSame([false], array_map(static fn (StoredBackup $one): bool => $one->whole, $listed));
+        $this->assertIsArray($relisted);
+        $this->assertSame([true], array_map(static fn (StoredBackup $one): bool => $one->whole, $relisted), 'A description without it reads as whole.');
     }
 
     public function test_a_description_written_when_the_type_was_called_kind_still_reads(): void
@@ -219,11 +273,12 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
      *
      * @param  string  $folder  The folder setting.
      * @param  ?StoppedClock  $clock  The clock; the time now when none.
+     * @param  array<string, int>  $keep  Its settings of what it keeps; empty for none set.
      */
-    private function destinationWriting(string $folder, ?StoppedClock $clock = null): FolderBackupDestination
+    private function destinationWriting(string $folder, ?StoppedClock $clock = null, array $keep = []): FolderBackupDestination
     {
         return new FolderBackupDestination(
-            new PluginContext('FolderBackup', new PluginSettings([FolderBackupDestination::FOLDER_SETTING => $folder]), new MemoryPluginStore),
+            new PluginContext('FolderBackup', new PluginSettings([FolderBackupDestination::FOLDER_SETTING => $folder, ...$keep]), new MemoryPluginStore),
             new ApplicationFolders([$this->application]),
             $clock ?? new StoppedClock(new \DateTimeImmutable),
         );
@@ -259,10 +314,12 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
      *
      * @param  string  $stem  Its name's stem.
      * @param  string  $bytes  What it holds.
+     * @param  BackupType  $type  What type of backup it is.
+     * @param  bool  $whole  Whether it is whole.
      */
-    private function backup(string $stem, string $bytes): BackupObject
+    private function backup(string $stem, string $bytes, BackupType $type = BackupType::Database, bool $whole = true): BackupObject
     {
-        return new BackupObject($stem.'-'.bin2hex(random_bytes(4)).'.mhbk', BackupType::Database, $this->file($bytes), strlen($bytes), hash('sha256', $bytes));
+        return new BackupObject($stem.'-'.bin2hex(random_bytes(4)).'.mhbk', $type, $this->file($bytes), strlen($bytes), hash('sha256', $bytes), $whole);
     }
 
     /**

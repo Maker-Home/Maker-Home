@@ -52,7 +52,7 @@ final class FakeBackupDestinationPlugin implements BackupDestinationInterface, P
             return $existing['backup'];
         }
         $bytes = (string) file_get_contents($backup->localPath);
-        $stored = new StoredBackup($backup->name, $backup->type, strlen($bytes), hash('sha256', $bytes), CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable(), 'memory:'.$backup->name);
+        $stored = new StoredBackup($backup->name, $backup->type, strlen($bytes), hash('sha256', $bytes), CarbonImmutable::instance($this->clock->now())->toDateTimeImmutable(), 'memory:'.$backup->name, $backup->whole);
         $this->held[$backup->name] = ['backup' => $stored, 'bytes' => $bytes];
 
         return $stored;

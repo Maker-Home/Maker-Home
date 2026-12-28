@@ -48,6 +48,7 @@ use App\Support\Integrations\IntegrationSettings;
 use App\Support\Integrations\MissingPlugin;
 use App\Support\Refusal;
 use App\Support\Stubs\RuleCalls;
+use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Http\Client\Factory;
@@ -87,7 +88,7 @@ final readonly class PluginRegistry
      * @param  PluginClaims  $claims  Where a plugin's claims are taken, at once.
      * @param  PluginFaults  $faults  Records a payment plugin's refusal whose own words were held back, and an import source's refusal of a write of its roll.
      * @param  SettingsReader  $siteSettings  The site's settings, which an import source's guard reads on each write of its roll, and
-     *                                        the seconds one call may take, which each plugin made is told.
+     *                                        the seconds one call may take and the organization's time zone, which each plugin made is told.
      * @param  RuleCalls  $ruleCalls  The one way a plugin's access rule is asked.
      * @param  NamedLock  $locks  The connection lock a plugin connected by OAuth is tested under (INT-17).
      */
@@ -813,7 +814,7 @@ final readonly class PluginRegistry
         if ($plugin->recordId === null) {
             throw new \LogicException("The plugin {$plugin->name()} has no record, so it has never been changed and is off.");
         }
-        $context = new PluginContext($plugin->name(), $this->settings->settingsOf($plugin), $this->stores->for($plugin->recordId), new OwnPluginCache($this->cache, $this->after, $plugin->recordId, $this->claims), max(1, $this->siteSettings->integer(IntegrationSettings::CALL_SECONDS)));
+        $context = new PluginContext($plugin->name(), $this->settings->settingsOf($plugin), $this->stores->for($plugin->recordId), new OwnPluginCache($this->cache, $this->after, $plugin->recordId, $this->claims), max(1, $this->siteSettings->integer(IntegrationSettings::CALL_SECONDS)), $this->organizationTimeZone());
         /** @var class-string $class The manifest's class, which {@see InstalledPlugin::fits()} found. */
         $class = $plugin->manifest->class;
         $this->container->when(PluginFolders::classesOf($class))->needs(LoggerInterface::class)->give(fn (): PluginLog => $this->log->for($plugin->name()));
@@ -865,6 +866,18 @@ final readonly class PluginRegistry
     private function unhanded(InstalledPlugin $plugin): void
     {
         $this->unfit->report($plugin);
+    }
+
+    /**
+     * The organization's time zone, which each plugin made is told (OPS-9); UTC where the setting names none.
+     */
+    private function organizationTimeZone(): \DateTimeZone
+    {
+        try {
+            return new \DateTimeZone($this->siteSettings->text(SystemSettings::ORGANIZATION_TIME_ZONE));
+        } catch (\Exception) {
+            return new \DateTimeZone('UTC');
+        }
     }
 
     /** The refusal of a plugin that was not made as asked: its own, or `interfaceVersionMismatch` for a class that does not implement the contract. */

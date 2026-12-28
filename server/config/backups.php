@@ -16,8 +16,8 @@
  * MH_BACKUP_KEY_PREVIOUS and put the new one in MH_BACKUP_KEY; make every server service again, since a
  * restart does not reread the environment file; keep a sealed
  * copy of the new key where the old one is kept (OPS-30). New backups are made with the new key from then
- * on, and every kept backup is still read. Once no kept backup was made with the old key (after the
- * setting backupKeepCount's worth of nights, or when the destination lists none), take it out of
+ * on, and every kept backup is still read. Once no kept backup was made with the old key (once the
+ * destination's retention has let every backup made with the old key go, or when it lists none), take it out of
  * MH_BACKUP_KEY_PREVIOUS. The PostgreSQL tools (pg_dump and pg_restore) are looked for in the folders of
  * the process's PATH, and then in PostgreSQL's own folders on a Debian or Ubuntu host, the newest version
  * first.

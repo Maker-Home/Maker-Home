@@ -300,6 +300,29 @@ abstract class BackupsTestCase extends ApiTestCase
     }
 
     /**
+     * Have the test's destination keep the last backup of each of so many days, with its weekly and its
+     * monthly rules off, as an admin sets its settings.
+     *
+     * @param  int  $days  How many days.
+     */
+    protected function keepDays(int $days): void
+    {
+        $administration = $this->app->make(PluginAdministration::class);
+        $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): InstalledPlugin => DB::transaction(function () use ($administration, $days): InstalledPlugin {
+            $changed = $administration->changeSettings($this->plugin($this->destination), [
+                FolderBackupDestination::KEEP_DAILY_SETTING => $days,
+                FolderBackupDestination::KEEP_WEEKLY_SETTING => 0,
+                FolderBackupDestination::KEEP_MONTHLY_SETTING => 0,
+            ]);
+            $this->assertInstanceOf(InstalledPlugin::class, $changed);
+
+            return $changed;
+        }));
+        $this->app->forgetInstance(PluginRegistry::class);
+        $this->forgetBackupServices();
+    }
+
+    /**
      * Move the clock past every run any test has recorded, so the runs this test makes are the newest
      * and their times are its own.
      */

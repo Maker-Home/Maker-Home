@@ -25,7 +25,6 @@ use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Backups\BackupRunRecord;
-use App\Support\Backups\BackupSettings;
 use App\Support\Backups\EncryptedBackupFile;
 use App\Support\Backups\EncryptedBackupReader;
 use App\Support\Files\FilePurpose;
@@ -124,7 +123,7 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
 
     public function test_a_backup_whose_plugin_gives_no_file_fails_for_the_files_alone_and_never_rotates_out_the_last_whole_one(): void
     {
-        $this->settings->set(BackupSettings::KEEP_COUNT, 2);
+        $this->keepDays(2);
         $person = $this->member();
         $file = $this->keep(self::PICTURES, $person, self::PNG.random_bytes(2000));
         $this->travelPastEveryRun();
@@ -148,8 +147,8 @@ final class StoredFilesInBackupsTest extends BackupsTestCase
         }
         $this->assertTrue($this->log->has('error', 'Stored files are left out of a backup'));
         $this->assertFileExists($this->folder.'/'.$wholeFiles->name, 'The newest backup that holds every file whole is kept, however many nights pass.');
-        $this->assertSame([(string) $nights[2]->name, (string) $nights[3]->name], array_values(array_filter($this->folderFiles(), static fn (string $name): bool => str_starts_with($name, 'database-') && str_ends_with($name, '.mhbk'))), 'The backups of the database rotate as the setting says.');
-        $this->assertCount(3, array_filter($this->folderFiles(), static fn (string $name): bool => str_starts_with($name, 'storedFiles-') && str_ends_with($name, '.mhbk')), 'The whole one, and the newest two that are not whole.');
+        $this->assertSame([(string) $nights[2]->name, (string) $nights[3]->name], array_values(array_filter($this->folderFiles(), static fn (string $name): bool => str_starts_with($name, 'database-') && str_ends_with($name, '.mhbk'))), 'The backups of the database rotate as the retention policy says.');
+        $this->assertCount(5, array_filter($this->folderFiles(), static fn (string $name): bool => str_starts_with($name, 'storedFiles-') && str_ends_with($name, '.mhbk')), 'The whole one, and every one not whole that is newer than it.');
         $this->assertSame([$nights[3]->name, $wholeFiles->name], [$state->lastGoodBackup?->name, $state->lastWholeStoredFiles?->name]);
         $this->assertSame(0, $statusCode, $statusPrinted);
         $this->assertStringContainsString('Last backup of every stored file whole: '.$wholeFiles->finishedAt->format('Y-m-d H:i:s').' UTC: '.$wholeFiles->name, $statusPrinted);

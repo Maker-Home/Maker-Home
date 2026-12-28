@@ -48,12 +48,12 @@ final class BackupFailuresTest extends BackupsTestCase
 
     public function test_a_run_that_fails_after_storing_removes_what_it_stored_and_makes_room_before_offering_again(): void
     {
-        $this->settings->set(BackupSettings::KEEP_COUNT, 2);
+        $this->keepDays(3);
         $this->travelPastEveryRun();
         $first = $this->app->make(BackupMaker::class)->run();
-        $this->travel(1)->minutes();
+        $this->travel(1)->days();
         $second = $this->app->make(BackupMaker::class)->run();
-        $this->travel(1)->minutes();
+        $this->travel(1)->days();
         $random = new FixedRandomSource('failingRun'.bin2hex(random_bytes(4)));
         $batchBytes = random_bytes(16);
         $random->queue($batchBytes);
@@ -68,9 +68,11 @@ final class BackupFailuresTest extends BackupsTestCase
         $this->assertStringStartsWith("The destination {$this->destination} did not take the backup: ", (string) $failed->detail);
         $this->assertFileDoesNotExist("{$this->folder}/database-{$stamp}-{$batch}.mhbk", 'The database file the failed run stored is removed again.');
         $this->assertFileDoesNotExist("{$this->folder}/database-{$stamp}-{$batch}.mhbk.meta.json");
-        $this->assertFileDoesNotExist($this->folder.'/'.$first->name, 'Room was made: the oldest was removed before the file was offered again.');
-        $this->assertFileExists($this->folder.'/'.$second->name, 'One fewer than the setting keeps is kept.');
-        $this->assertTrue($this->log->has('warning', 'The destination did not take a backup, so older ones are removed to make room and it is offered again'));
+        $runs = $this->app->make(BackupRuns::class);
+        $this->assertFileDoesNotExist($this->folder.'/'.$runs->backupInBatch($first->batch, BackupType::AuditTrail)?->name, 'Room was made: the oldest copy of the trail was removed before the file was offered again.');
+        $this->assertFileExists($this->folder.'/'.$runs->backupInBatch($second->batch, BackupType::AuditTrail)?->name, 'The newest copy of the trail is never removed to make room.');
+        $this->assertFileExists($this->folder.'/'.$first->name, 'Only a file of the refused type is removed.');
+        $this->assertTrue($this->log->has('warning', 'The destination did not take a backup, so the oldest one of its type is removed to make room and it is offered again'));
         $this->assertSame([], $this->temporaryBackupFiles());
         rmdir("{$this->folder}/auditTrail-{$stamp}-{$batch}.mhbk");
     }

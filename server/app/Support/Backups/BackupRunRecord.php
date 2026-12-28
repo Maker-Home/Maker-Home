@@ -57,7 +57,7 @@ final readonly class BackupRunRecord
     ) {}
 
     /**
-     * The backup as the destination holds it; null for a row that stored nothing.
+     * The backup as the destination holds it, whole unless it is a backup of the stored files that did not succeed; null for a row that stored nothing.
      */
     public function stored(): ?StoredBackup
     {
@@ -65,6 +65,6 @@ final readonly class BackupRunRecord
             return null;
         }
 
-        return new StoredBackup($this->name, $this->contents, $this->sizeBytes, $this->sha256, $this->storedAt ?? $this->finishedAt, $this->location);
+        return new StoredBackup($this->name, $this->contents, $this->sizeBytes, $this->sha256, $this->storedAt ?? $this->finishedAt, $this->location, $this->contents !== BackupType::StoredFiles || $this->outcome === BackupOutcome::Succeeded);
     }
 }

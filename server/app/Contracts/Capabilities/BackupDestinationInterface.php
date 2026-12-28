@@ -11,12 +11,13 @@ use App\Support\Refusal;
  * The `backupDestinationInterface` capability (INT-1, OPS-34, OPS-3): where a backup,
  * or the copy of the audit trail, is sent, already encrypted. Whether it downloads a backup, lists what it
  * holds and deletes one are its declared abilities ({@see BackupDestinationAbility}). Which backups are
- * kept, and when one is stale, is the core's to decide.
+ * kept is the destination's own rule, by its settings or by its storage's own lifecycle rules, and
+ * {@see BackupRetention} offers it the rules of OPS-3; when one is stale is the core's to decide.
  */
 interface BackupDestinationInterface extends PluginInterface
 {
     /** The contract's version (INT-12). */
-    public const string VERSION = '3';
+    public const string VERSION = '4';
 
     /**
      * Write one backup. Writing one under a name it already holds with the same checksum stores nothing

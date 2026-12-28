@@ -47,7 +47,7 @@ A frontend whose key has no mark cannot sign anyone in, and nobody can then sign
 
 ### W-114 The nightly backup, and testing a restore
 **Who:** the system; a system admin who has a shell on the server. **Starts when:** each night, by itself; and when a restore is to be tested.
-1. Every night a scheduled job backs up the database, encrypts the backup and sends it to the destination set in settings, a folder. The copy of the audit trail leaves the server the same way, and the stored files go with the backup (OPS-3, AUD-6).
+1. Every night a scheduled job backs up the database, encrypts the backup and sends it to the destination set in settings, a folder. The copy of the audit trail leaves the server the same way, and the stored files go with the backup (OPS-3, AUD-6). Old backups are rotated out by the destination's retention policy (OPS-3).
 2. As soon as a night's backup is made, the system restores it into a scratch database and checks it (OPS-35).
 3. An admin screen shows the last good backup and the last tested restore.
 4. To test a restore by hand, a system admin runs the command for it on the server: it restores a backup into a scratch database and checks it, and checks that each restored record of a file has its file (OPS-35).

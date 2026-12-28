@@ -9,8 +9,8 @@ use App\ApiClient\SettingGroup;
 
 /**
  * A setting's name in words, and the line under it where it has one (OPS-16). The API
- * gives a setting no name of its own, so its name is read from its key: `backupKeepCount` reads "Backup
- * keep count", and `plugins.mail.key` "Plugins mail key". A key whose words would not say what the
+ * gives a setting no name of its own, so its name is read from its key: `backupTransferSeconds` reads "Backup
+ * transfer seconds", and `plugins.mail.key` "Plugins mail key". A key whose words would not say what the
  * setting does is named here instead, and a setting that needs a word of when to change it has its line.
  * A text setting of several lines is named here too, and its page draws it a field of several lines; one
  * written in Markdown, as a program's description is, is drawn in the documents' editor. A setting that

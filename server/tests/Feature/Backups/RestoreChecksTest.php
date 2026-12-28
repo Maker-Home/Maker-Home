@@ -80,7 +80,7 @@ final class RestoreChecksTest extends BackupsTestCase
         $this->assertSame(BackupOutcome::Succeeded, $before->outcome, (string) $before->detail);
         $earlier = $this->app->make(BackupRuns::class)->backupInBatch($before->batch, BackupType::AuditTrail);
         $this->assertNotNull($earlier?->name);
-        $this->travel(1)->minutes();
+        $this->travel(1)->days();
 
         $this->app->make(MigrationWindow::class)->during(static fn (): mixed => (require base_path('database/migrations/2026_11_29_900701_empty_the_audit_trail.php'))->up());
         $this->assertSame(0, DB::table('backup_runs')->count(), 'No record of a run made before is kept.');
