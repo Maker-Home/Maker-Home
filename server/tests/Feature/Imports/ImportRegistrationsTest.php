@@ -28,6 +28,7 @@ use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Sessions\SeatsTaken;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\FakeActorContext;
 
 /**
  * The registrations a source holds for its sessions, each brought as a real registration here, canceled and left
@@ -501,7 +502,7 @@ final class ImportRegistrationsTest extends ImportsTestCase
     {
         $checkIn = $this->app->make(CheckIns::class)->checkIn($this->broughtSession($source, 'ev-1'), $registration, false, true, ActedBy::system(), null, true);
         $this->assertInstanceOf(CheckIn::class, $checkIn);
-        $checkIn->forceFill(['checked_in_at' => $checkIn->arrived_at])->save();
+        $this->actors->actingAs(FakeActorContext::person(), static fn (): bool => DB::transaction(static fn (): bool => $checkIn->forceFill(['checked_in_at' => $checkIn->arrived_at])->save()));
     }
 
     /**
