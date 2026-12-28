@@ -646,16 +646,14 @@ final readonly class ImportRuns
     }
 
     /**
-     * The newest run of the whole source that has ended, finished or failed, or only finished when asked,
-     * refreshes of one person left out; null while none has.
+     * The newest run of the whole source that has finished, refreshes of one person left out; null while
+     * none has.
      *
      * @param  int  $pluginId  The source's plugin record.
-     * @param  bool  $finishedOnly  Whether a failed run is passed over.
      */
-    public function latestEnded(int $pluginId, bool $finishedOnly = false): ?ImportRunRecord
+    public function latestFinished(int $pluginId): ?ImportRunRecord
     {
-        $states = $finishedOnly ? [ImportRunState::Finished->value] : [ImportRunState::Finished->value, ImportRunState::Failed->value];
-        $row = $this->rows()->where('plugin_id', $pluginId)->whereNull('person_id')->whereIn('state', $states)->orderByDesc('id')->first();
+        $row = $this->rows()->where('plugin_id', $pluginId)->whereNull('person_id')->where('state', ImportRunState::Finished->value)->orderByDesc('id')->first();
 
         return $row === null ? null : self::record($row);
     }

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
-use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportRunState;
 use App\Services\Imports\ImportEngine;
@@ -94,13 +93,12 @@ final class ImportRunTimeLimitTest extends ImportsTestCase
         $stuck = $this->runs()->start($source, true, null, null);
         $this->assertInstanceOf(ImportRunRecord::class, $stuck);
         $this->assertNotNull($this->runs()->markRunning($stuck), 'Its worker took it, and was then stopped: no job and no lock is left.');
-        [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
 
-        $lines = (array) $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200)->json('sections.0.facts.lines');
+        $current = $this->runs()->currentRun((int) $source->recordId);
 
-        $this->assertSame(['Failed', 'fault'], [$lines[0]['value'], $lines[0]['tone']], 'Its page shows the last run failed.');
-        $this->assertSame(['Now', 'No run is waiting or running'], [$lines[1]['label'], $lines[1]['value']]);
-        $this->assertSame(ImportRunState::Running, $this->reread($stuck)->state, 'Reading the page writes nothing.');
+        $this->assertNotNull($current);
+        $this->assertSame([$stuck->id, ImportRunState::Failed, ImportRuns::STOPPED], [$current->id, $current->state, $current->failure], 'It reads as the failed run it is.');
+        $this->assertSame(ImportRunState::Running, $this->reread($stuck)->state, 'Reading it writes nothing.');
 
         $next = $this->runs()->start($source, true, null, null);
 
@@ -111,25 +109,24 @@ final class ImportRunTimeLimitTest extends ImportsTestCase
         $this->assertNotNull($failed->finishedAt);
     }
 
-    public function test_a_run_a_live_worker_holds_still_reads_as_running_on_its_page(): void
+    public function test_a_run_a_live_worker_holds_still_reads_as_running(): void
     {
         $source = $this->source();
         $working = $this->runs()->start($source, true, null, null);
         $this->assertInstanceOf(ImportRunRecord::class, $working);
         $this->assertNotNull($this->runs()->markRunning($working));
-        [, $as] = $this->signedIn([Permission::SystemPluginView, Permission::SystemImportRunView]);
         $worker = $this->otherConnection();
         $worker->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([ImportRuns::RUN_LOCK.$source->recordId]);
 
         try {
-            $lines = (array) $this->callOperation('GET', '/api/v1/plugins/'.$source->id->value, headers: $as)->assertStatus(200)->json('sections.0.facts.lines');
+            $current = $this->runs()->currentRun((int) $source->recordId);
             $next = $this->runs()->start($source, true, null, null);
         } finally {
             $worker->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([ImportRuns::RUN_LOCK.$source->recordId]);
         }
 
-        $this->assertSame(['Last run', 'None yet'], [$lines[0]['label'], $lines[0]['value']]);
-        $this->assertSame(['Now', 'A run is waiting or running'], [$lines[1]['label'], $lines[1]['value']]);
+        $this->assertNotNull($current);
+        $this->assertSame([$working->id, ImportRunState::Running, null], [$current->id, $current->state, $current->failure]);
         $this->assertInstanceOf(Refusal::class, $next);
         $this->assertSame(RefusalCode::RunInProgress, $next->code);
     }

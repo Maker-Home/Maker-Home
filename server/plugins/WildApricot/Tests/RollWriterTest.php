@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Plugins\WildApricot\Tests;
 
 use App\Contracts\Capabilities\PluginContext;
-use App\Contracts\Capabilities\PluginFact;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Contracts\Capabilities\RollWrite;
 use App\Contracts\Capabilities\RollWritten;
@@ -14,7 +13,6 @@ use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
 use PHPUnit\Framework\TestCase;
 use Plugins\WildApricot\AccountApi;
-use Plugins\WildApricot\RollWriter;
 use Plugins\WildApricot\WildApricotImportSource;
 use Tests\Support\Integrations\MemoryPluginStore;
 
@@ -249,18 +247,6 @@ final class RollWriterTest extends TestCase
         }
     }
 
-    public function test_its_page_says_whether_the_key_to_write_is_saved_and_its_last_write(): void
-    {
-        $source = $this->writer();
-        $this->assertSame(['Saved. It is used only to write the member roll, on a production site.', 'None yet'], [$this->getDetail($source, 'Key to write the member roll'), $this->getDetail($source, 'Last write to the member roll')]);
-
-        $source->writeMembership(RollWrite::notInForce((string) self::MEMBER, null));
-
-        $this->assertSame('Not in force, contact '.self::MEMBER.' written', $this->getDetail($source, 'Last write to the member roll'));
-        $this->assertSame('Not saved, so the member roll is not written', $this->getDetail($this->writerWith(['apiKey' => RecordedAccount::KEY]), 'Key to write the member roll'));
-        $this->assertIsString($this->store->get(RollWriter::LAST_WRITE));
-    }
-
     /**
      * Hold that the key that reads wrote nothing and the key that writes read nothing: every look-up went
      * with the read token, every write with the write token, and each key was exchanged for its own.
@@ -279,20 +265,6 @@ final class RollWriterTest extends TestCase
             }
         }
         $this->assertGreaterThan(0, $this->account->writeTokensIssued);
-    }
-
-    /**
-     * The value of one of the lines the source gives of itself.
-     *
-     * @param  WildApricotImportSource  $source  The source.
-     * @param  string  $label  The line's label.
-     */
-    private function getDetail(WildApricotImportSource $source, string $label): string
-    {
-        $found = array_values(array_filter($source->facts(), static fn (PluginFact $fact): bool => $fact->label === $label));
-        $this->assertCount(1, $found);
-
-        return $found[0]->value;
     }
 
     /**

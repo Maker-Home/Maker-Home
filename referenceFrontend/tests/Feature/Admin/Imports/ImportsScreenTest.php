@@ -38,13 +38,10 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->always('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::onlyRuns());
     }
 
-    public function test_the_runs_are_on_the_sources_page_after_its_settings_and_facts_for_a_person_who_may_see_both(): void
+    public function test_the_runs_are_on_the_sources_page_after_its_settings_for_a_person_who_may_see_both(): void
     {
         $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
-        $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source([], [
-            PluginAnswers::section('facts', ['lines' => [['label' => 'Waiting for a person', 'value' => '2 records', 'at' => null, 'tone' => 'warning']]]),
-            self::runsSection(true),
-        ]));
+        $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source([], [self::runsSection(true)]));
         $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->respond('GET', '/api/v1/importRuns', 200, ['items' => [self::importRun(), self::importRun(['id' => 'Impo0002', 'dryRun' => false, 'state' => 'failed', 'failure' => 'The source did not answer.', 'madeCount' => 0, 'changedCount' => 0, 'unchangedCount' => 0])], 'previousCursor' => null, 'nextCursor' => 'nextRuns']);
 
@@ -54,7 +51,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         self::assertAnAdminPage($response);
         self::assertMenuOffers($response, 'Plugins', true);
         self::assertMenuOffers($response, 'Imports', false);
-        $response->assertSeeInOrder(['data-testid="sectionSettings"', 'data-testid="sectionFaults"', 'data-testid="sectionFacts"', 'Waiting for a person', '2 records', 'data-testid="sectionImportRuns"', 'Start a dry run', 'Runs'], false);
+        $response->assertSeeInOrder(['data-testid="sectionSettings"', 'data-testid="sectionFaults"', 'data-testid="sectionImportRuns"', 'Start a dry run', 'Runs'], false);
         $response->assertSeeInOrder([self::shown('-1 hour'), 'Full, dry run', 'Finished', self::shown('-55 minutes'), '2']);
         $response->assertSee('action="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs" data-mh-page data-testid="startForm"', false)->assertDontSee('name="pluginId"', false);
         $response->assertSee('<a class="mh-chip" href="http://localhost/admin/plugins/'.self::SOURCE_ID.'?runState=finished" data-mh-target="runChips runTypeChips faultsList runsList"  aria-current="true" >Finished</a>', false);

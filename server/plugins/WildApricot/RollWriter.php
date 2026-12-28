@@ -25,19 +25,15 @@ use App\Support\Refusal;
  * charge for it, and a record that already shows what is asked is not written. Only then is the key that
  * writes used, for the one update or the one contact made, and it is used for nothing else. What is sent
  * is what {@see RollWrite} carries and the fields the specification names for the write, never anything
- * of the organization or of this system. The last write and what the account answered are kept in the
- * plugin's own store, with nothing secret in them, so the plugin's page can say them.
+ * of the organization or of this system.
  */
 final readonly class RollWriter
 {
-    /** Where the plugin keeps its last write of the roll, to show on its page. */
-    public const string LAST_WRITE = 'lastRollWrite';
-
     /** The status the account gives a member in force, as its specification names it. */
     private const string ACTIVE = 'Active';
 
     /**
-     * @param  PluginContext  $context  Its settings: the two keys, the account, the field map; and its store.
+     * @param  PluginContext  $context  Its settings: the two keys, the account, the field map.
      * @param  AccountApi  $api  The account's API.
      */
     public function __construct(
@@ -59,19 +55,19 @@ final readonly class RollWriter
     {
         $ready = $this->ready();
         if ($ready instanceof Refusal) {
-            return $ready->code === RefusalCode::InvalidArgument ? $this->kept($write, $ready) : $ready;
+            return $ready;
         }
         [$writeKey, $readKey, $map, $accountId] = $ready;
         $contact = $this->find($readKey, $accountId, $write);
         if ($contact instanceof Refusal) {
-            return $this->kept($write, $contact);
+            return $contact;
         }
 
-        return $this->kept($write, match ($write->wanted) {
+        return match ($write->wanted) {
             SourceRollWanted::Added => $contact === null ? $this->add($writeKey, $accountId, $write) : new RollWritten((string) $contact['Id'], false),
             SourceRollWanted::InForce => $contact === null ? self::notHeld() : $this->putInForce($writeKey, $accountId, $map, $contact, (string) $write->paidThrough),
             SourceRollWanted::NotInForce => $contact === null ? self::notHeld() : $this->putNotInForce($writeKey, $accountId, $contact),
-        });
+        };
     }
 
     /**
@@ -127,16 +123,6 @@ final readonly class RollWriter
         }
 
         return [$writeKey, $readKey, $map, $accountId];
-    }
-
-    /**
-     * What the plugin says of its last write of the roll on its page; null before it has made one.
-     */
-    public function lastWrite(): ?string
-    {
-        $last = $this->context->store->get(self::LAST_WRITE);
-
-        return is_string($last) ? $last : null;
     }
 
     /**
@@ -343,29 +329,6 @@ final readonly class RollWriter
         }
 
         return ($result['Id'] ?? null) === $id ? new RollWritten((string) $id, true) : self::refused('The account\'s answer to the update of a contact is not what its documentation gives.');
-    }
-
-    /**
-     * Keep the write and what the account answered in the plugin's own store, and hand the answer on.
-     *
-     * @param  RollWrite  $write  The write.
-     * @param  RollWritten|Refusal  $result  What came of it.
-     */
-    private function kept(RollWrite $write, RollWritten|Refusal $result): RollWritten|Refusal
-    {
-        $what = match ($write->wanted) {
-            SourceRollWanted::InForce => 'In force',
-            SourceRollWanted::NotInForce => 'Not in force',
-            SourceRollWanted::Added => 'Added',
-        };
-        $outcome = match (true) {
-            $result instanceof Refusal => 'refused: '.$result->message,
-            $result->changed => "contact {$result->sourcePersonId} written",
-            default => "contact {$result->sourcePersonId} already showed it, so nothing was written",
-        };
-        $this->context->store->put(self::LAST_WRITE, mb_substr("{$what}, {$outcome}", 0, 200));
-
-        return $result;
     }
 
     /**

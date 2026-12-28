@@ -235,7 +235,7 @@ final readonly class ShadowComparison
     {
         $latest = null;
         foreach ($this->runs->sources() as $source) {
-            $run = $source->recordId === null ? null : $this->runs->latestEnded($source->recordId, true);
+            $run = $source->recordId === null ? null : $this->runs->latestFinished($source->recordId);
             if ($run !== null && ! $run->dryRun && $run->finishedAt !== null && ($latest === null || $run->finishedAt > $latest)) {
                 $latest = $run->finishedAt;
             }

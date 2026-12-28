@@ -59,8 +59,8 @@ use Psr\Log\NullLogger;
  * moment given for them is passed over and their lists are read whole; a document's moments and a
  * contact's profile moment are written in the account's own time with no offset and are read in its
  * zone, which the first page of a read asks for. Its reads change nothing at the account, and it keeps
- * nothing of a record, only the size of page of contacts it last settled on and the account's primary
- * domain, which the first page of a read asks for beside the zone: what a record becomes is the import's
+ * nothing of a record, only the account's primary domain, which the first page of a read asks for beside
+ * the zone: what a record becomes is the import's
  * decision. From that domain alone it gives the address of a record in the account's admin screens, for
  * the types whose address is known ({@see RECORD_ADDRESSES}). It also writes the account's member roll, one person's record at a time, by the
  * key kept for that alone ({@see RollWriter}, MIG-42), and the core's guard refuses every such write
@@ -81,12 +81,6 @@ final readonly class WildApricotImportSource implements ImportRecordLinks, Impor
      * expected well inside the time one call has.
      */
     public const int PAGE_SIZE = 25;
-
-    /** Where the plugin keeps the size of page of contacts its last read settled on, to show on its page. */
-    private const string SETTLED_SIZE = 'contactPageSize';
-
-    /** Where the plugin keeps the least size of page of contacts that answered in its last read, to show on its page. */
-    private const string LEAST_SIZE = 'contactPageSizeLeast';
 
     /** Where the plugin keeps the account's primary domain, from which it gives a record's address in the account's admin screens. */
     public const string ACCOUNT_DOMAIN = 'accountDomain';
@@ -216,43 +210,14 @@ final readonly class WildApricotImportSource implements ImportRecordLinks, Impor
     }
 
     /**
-     * What it can say of itself from its settings and its own store, with no call to the account: which
-     * account it reads, whether its key is saved, which is read-only only as it was made at the account,
-     * whether its key to write the member roll is saved, and its last write of the roll,
-     * whether its field map is set, without which it reads nothing, and how many contacts a page read in
-     * full in the last read, which is fewer than it begins with where the account was slow, and the least it
-     * went down to in the same read of the contacts where that was fewer.
+     * None: its page says what there is to say of it in its own sections.
      *
      * @return list<PluginFact>
      */
     #[\Override]
     public function facts(): array
     {
-        $accountId = $this->context->settings->integer('accountId');
-        $keySaved = $this->context->settings->text('apiKey') !== null;
-        $map = $this->context->settings->text('fieldMap');
-        $settled = $this->context->store->get(self::SETTLED_SIZE);
-        $least = $this->context->store->get(self::LEAST_SIZE);
-
-        return [
-            new PluginFact('Account', $accountId === null ? 'The one its key belongs to' : "Number {$accountId}"),
-            $keySaved
-                ? new PluginFact('Key', 'Saved. It changes nothing at the account when it was created with the read-only access setting.')
-                : new PluginFact('Key', 'Not saved yet', null, PluginTone::Warning),
-            $this->context->settings->text('writeApiKey') !== null
-                ? new PluginFact('Key to write the member roll', 'Saved. It is used only to write the member roll, on a production site.')
-                : new PluginFact('Key to write the member roll', 'Not saved, so the member roll is not written'),
-            $map === null || trim($map) === ''
-                ? new PluginFact('Field map', 'Not set yet, so nothing is read', null, PluginTone::Warning)
-                : new PluginFact('Field map', 'Set'),
-            match (true) {
-                ! is_int($settled) => new PluginFact('Contacts read at a time', self::PAGE_SIZE.' to begin with, since none have been read yet'),
-                is_int($least) && $least < $settled => new PluginFact('Contacts read at a time', "{$settled} in the last read; reduced to {$least} earlier in the read because the account responded slowly", null, PluginTone::Warning),
-                $settled === self::PAGE_SIZE => new PluginFact('Contacts read at a time', "{$settled} in the last read"),
-                default => new PluginFact('Contacts read at a time', "{$settled} in the last read, since the account was slow to answer more at once", null, PluginTone::Warning),
-            },
-            new PluginFact('Last write to the member roll', (new RollWriter($this->context, $this->api))->lastWrite() ?? 'None yet'),
-        ];
+        return [];
     }
 
     /**
@@ -272,7 +237,7 @@ final readonly class WildApricotImportSource implements ImportRecordLinks, Impor
     }
 
     /**
-     * Its page, after the core's facts, from its settings alone, with no call to the account: the field map
+     * Its page, from its settings alone, with no call to the account: the field map
      * as a table.
      *
      * @return list<PluginText|PluginTable|PluginForm|PluginActions|PluginFacts>
@@ -493,9 +458,7 @@ final readonly class WildApricotImportSource implements ImportRecordLinks, Impor
      * on at the size that answered; after {@see QUICK_PAGES_TO_GROW} pages in a row that each answered
      * inside {@see QUICK_SECONDS}, a quarter of the call's time, the size doubles, up to the size it began
      * with, since a page twice the size of one that took a quarter is expected inside half, so a slow
-     * minute does not leave the rest of the read at one contact a call. Each cursor carries the least size
-     * a page answered at, and at the end of the read the plugin keeps the size of the last page and that
-     * least, to show on its page, writing each only where it differs from the one kept. One contact that
+     * minute does not leave the rest of the read at one contact a call. One contact that
      * still does not answer gives the read up, with the sizes tried. A refresh names its people, and only
      * those contacts are read, by id.
      *
@@ -510,13 +473,12 @@ final readonly class WildApricotImportSource implements ImportRecordLinks, Impor
         $size = self::PAGE_SIZE;
         $tried = [];
         $quick = 0;
-        $least = null;
         if ($request->cursor !== null) {
             $counted = self::countedIn(self::COUNTED_CURSOR, $request->cursor);
             $recount = self::countedIn(self::RECOUNT_CURSOR, $request->cursor);
             $paged = $counted === null && $recount === null ? self::pagedIn($request->cursor) : null;
             if ($paged !== null) {
-                [$size, $tried, $remaining, $quick, $least] = $paged;
+                [$size, $tried, $remaining, $quick] = $paged;
             }
             if ($counted === null && $recount === null && $remaining === null) {
                 return StandardRefusals::invalidArgument(['cursor' => 'This is not a cursor this source gave.']);
@@ -578,27 +540,16 @@ final readonly class WildApricotImportSource implements ImportRecordLinks, Impor
         } catch (PluginTimedOut) {
             $tried[] = count($asked);
             if (count($asked) === 1) {
-                // The read settled on no size; the least a page of it answered at is kept where one did.
-                if ($least !== null) {
-                    $this->keep(self::LEAST_SIZE, $least);
-                }
-
                 return self::givenUp($tried);
             }
 
             // The same contacts are asked for again in the next call, at half as many as were asked.
-            return new ImportPage([], self::cursorOf(self::CURSOR, $remaining, intdiv(count($asked), 2), $tried, 0, $least));
+            return new ImportPage([], self::cursorOf(self::CURSOR, $remaining, intdiv(count($asked), 2), $tried, 0));
         }
         if ($contacts instanceof Refusal) {
             return $contacts;
         }
-        $least = $least === null ? $top : min($least, $top);
         $rest = array_slice($remaining, $top);
-        if ($rest === []) {
-            // The last page of the read: the store is written once, and only where this read found another size than the last.
-            $this->keep(self::SETTLED_SIZE, $top);
-            $this->keep(self::LEAST_SIZE, $least);
-        }
         // A page smaller than it began with that answered quickly counts towards a larger one; a slow one starts the count again.
         $quick = $top < self::PAGE_SIZE && $this->api->secondsTaken() < self::QUICK_SECONDS ? $quick + 1 : 0;
         $next = $top;
@@ -626,14 +577,14 @@ final readonly class WildApricotImportSource implements ImportRecordLinks, Impor
             }
         }
 
-        return new ImportPage($records, $rest === [] ? null : self::cursorOf(self::CURSOR, $rest, $next, [], $quick, $least));
+        return new ImportPage($records, $rest === [] ? null : self::cursorOf(self::CURSOR, $rest, $next, [], $quick));
     }
 
     /**
      * Keep a value in the store, writing it only where it differs from the value kept, so that a read that
      * finds what the last one did writes nothing.
      *
-     * @param  string  $key  {@see SETTLED_SIZE}, {@see LEAST_SIZE} or {@see ACCOUNT_DOMAIN}.
+     * @param  string  $key  {@see ACCOUNT_DOMAIN}.
      * @param  int|string  $value  The value this read found.
      */
     private function keep(string $key, int|string $value): void
@@ -867,7 +818,7 @@ final readonly class WildApricotImportSource implements ImportRecordLinks, Impor
         }
         sort($ids);
 
-        return new ImportPage([], $ids === [] ? null : self::cursorOf(self::CURSOR, $ids, self::PAGE_SIZE, [], 0, null));
+        return new ImportPage([], $ids === [] ? null : self::cursorOf(self::CURSOR, $ids, self::PAGE_SIZE, [], 0));
     }
 
     /**
@@ -1401,45 +1352,43 @@ final readonly class WildApricotImportSource implements ImportRecordLinks, Impor
 
     /**
      * The cursor of the ids still to read, with how many the next page reads, the sizes that did not
-     * answer in time since the last page that did, how many pages in a row answered quickly, and the least
-     * size a page of this read answered at: the ids packed, since it holds every one of them.
+     * answer in time since the last page that did, and how many pages in a row answered quickly: the ids
+     * packed, since it holds every one of them.
      *
      * @param  string  $front  The front of a cursor of its type.
      * @param  non-empty-list<int>  $ids  The ids, in the order they are read.
      * @param  int  $size  How many the next page reads, 1 to {@see AccountApi::PAGE_MAXIMUM}.
      * @param  list<int>  $tried  The sizes that did not answer in time, largest first; empty after a page that answered.
      * @param  int  $quick  How many pages in a row answered inside {@see QUICK_SECONDS}, below {@see QUICK_PAGES_TO_GROW}.
-     * @param  ?int  $least  The least size a page of this read answered at, 1 to {@see AccountApi::PAGE_MAXIMUM}; null before any page answered.
      */
-    private static function cursorOf(string $front, array $ids, int $size, array $tried, int $quick, ?int $least): string
+    private static function cursorOf(string $front, array $ids, int $size, array $tried, int $quick): string
     {
         $packed = gzdeflate(implode(',', $ids), 9);
 
-        return $front.$size.':'.implode('.', $tried).':'.$quick.':'.($least ?? '').':'.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
+        return $front.$size.':'.implode('.', $tried).':'.$quick.':'.rtrim(strtr(base64_encode($packed === false ? '' : $packed), '+/', '-_'), '=');
     }
 
     /**
      * What a cursor of contacts this source gave carries: how many the next page reads, the sizes that did
-     * not answer in time, the ids still to read, how many pages in a row answered quickly, and the least
-     * size a page of the read answered at, or null before any did; null for a cursor it did not give.
+     * not answer in time, the ids still to read, and how many pages in a row answered quickly; null for a
+     * cursor it did not give.
      *
      * @param  string  $cursor  The cursor.
-     * @return ?array{0: int, 1: list<int>, 2: list<int>, 3: int, 4: ?int}
+     * @return ?array{0: int, 1: list<int>, 2: list<int>, 3: int}
      */
     private static function pagedIn(string $cursor): ?array
     {
-        if (preg_match('/^'.preg_quote(self::CURSOR, '/').'(\d{1,3}):((?:\d{1,3}(?:\.\d{1,3}){0,9})?):(\d):(\d{1,3})?:([A-Za-z0-9_-]+)$/', $cursor, $match) !== 1) {
+        if (preg_match('/^'.preg_quote(self::CURSOR, '/').'(\d{1,3}):((?:\d{1,3}(?:\.\d{1,3}){0,9})?):(\d):([A-Za-z0-9_-]+)$/', $cursor, $match) !== 1) {
             return null;
         }
         $size = (int) $match[1];
         $quick = (int) $match[3];
-        $least = $match[4] === '' ? null : (int) $match[4];
-        if ($size < 1 || $size > AccountApi::PAGE_MAXIMUM || $quick >= self::QUICK_PAGES_TO_GROW || ($least !== null && ($least < 1 || $least > AccountApi::PAGE_MAXIMUM))) {
+        if ($size < 1 || $size > AccountApi::PAGE_MAXIMUM || $quick >= self::QUICK_PAGES_TO_GROW) {
             return null;
         }
-        $ids = self::idsIn($match[5]);
+        $ids = self::idsIn($match[4]);
 
-        return $ids === null ? null : [$size, $match[2] === '' ? [] : array_map(intval(...), explode('.', $match[2])), $ids, $quick, $least];
+        return $ids === null ? null : [$size, $match[2] === '' ? [] : array_map(intval(...), explode('.', $match[2])), $ids, $quick];
     }
 
     /**
