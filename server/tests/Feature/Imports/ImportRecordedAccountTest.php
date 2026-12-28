@@ -311,9 +311,9 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $calls = array_values(array_filter(array_slice($this->account->requests(), $before), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_URL));
         $this->assertSame([0, 0], [$idle->madeCount, $idle->changedCount]);
         $this->assertSame([], array_values(array_filter($calls, static fn (Request $request): bool => preg_match('~/(invoices|payments|events)/\d+|/paymentAllocations|/eventregistrations~', $request->url()) === 1)), 'No document and no event is read by its id, and no event\'s registrations.');
-        // People: the fields, the count, the ids and the pages of contacts; memberships the same; each outline, sessions' included: the time zone, two counts and one page; the plans: the account's currency and the count of levels, of which it holds none.
+        // People: the fields, the count, the ids and the pages of contacts; memberships the same; each outline, sessions' included: two counts and one page; the plans: the count of levels, of which it holds none. The account itself, its time zone, currency and domain, was read in the first run and is held by the plugin, so a later run reads it not at all.
         $contactPages = (int) ceil(self::PAYERS / WildApricotImportSource::PAGE_SIZE);
-        $this->assertCount(2 * (3 + $contactPages) + 3 * 4 + 2, $calls, 'A run with nothing new makes only the lists\' requests.');
+        $this->assertCount(2 * (3 + $contactPages) + 3 * 3 + 1, $calls, 'A run with nothing new makes only the lists\' requests.');
     }
 
     /**
