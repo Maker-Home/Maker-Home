@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Imports;
 
 use App\Contracts\Capabilities\ImportPage;
+use App\Contracts\Capabilities\ImportRecordLinks;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MembershipRollWriter;
@@ -106,6 +107,21 @@ final class RecordedSources
         }
 
         return $source->findMembership($write);
+    }
+
+    /**
+     * The address of a record in the outside system's own admin screens, as the source behind the name gives
+     * it; null where that source gives none.
+     *
+     * @param  string  $plugin  The name the test stood the source behind.
+     * @param  string  $type  The line's type.
+     * @param  string  $externalId  The source's id for the record.
+     */
+    public function recordUrl(string $plugin, string $type, string $externalId): ?string
+    {
+        $source = $this->sourceOf($plugin);
+
+        return $source instanceof ImportRecordLinks ? $source->recordUrl($type, $externalId) : null;
     }
 
     /**

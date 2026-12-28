@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Imports;
 
 use App\Contracts\Capabilities\ImportPage;
+use App\Contracts\Capabilities\ImportRecordLinks;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MembershipRollWriter;
@@ -18,10 +19,10 @@ use App\Support\Refusal;
 /**
  * An import source a test places as a plugin folder of its own (INT-2) that hands every
  * call to the real source the test stood behind its name in {@see RecordedSources}, so the engine reads a
- * real plugin over a recorded account through the registry and its guard, and a write of the roll reaches
- * it the same way.
+ * real plugin over a recorded account through the registry and its guard, and a write of the roll and the
+ * address of a record reach it the same way.
  */
-final readonly class RecordedImportSource implements ImportSourceInterface, MembershipRollWriter
+final readonly class RecordedImportSource implements ImportRecordLinks, ImportSourceInterface, MembershipRollWriter
 {
     /**
      * @param  PluginContext  $context  Its name.
@@ -84,5 +85,17 @@ final readonly class RecordedImportSource implements ImportSourceInterface, Memb
     public function findMembership(RollWrite $write): string|Refusal|null
     {
         return $this->sources->findMembership($this->context->name, $write);
+    }
+
+    /**
+     * The address of a record in the account's admin screens, as the real source gives it.
+     *
+     * @param  string  $type  The line's type.
+     * @param  string  $externalId  The source's id for the record.
+     */
+    #[\Override]
+    public function recordUrl(string $type, string $externalId): ?string
+    {
+        return $this->sources->recordUrl($this->context->name, $type, $externalId);
     }
 }
