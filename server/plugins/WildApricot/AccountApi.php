@@ -186,14 +186,6 @@ final class AccountApi
     }
 
     /**
-     * The moment now, by the clock its calls are timed by.
-     */
-    public function readClock(): \DateTimeImmutable
-    {
-        return $this->clock->now();
-    }
-
-    /**
      * The account a key's token names, asking for a token when none is in hand.
      *
      * @param  string  $apiKey  The key.

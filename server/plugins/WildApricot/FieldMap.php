@@ -80,8 +80,21 @@ final readonly class FieldMap
      */
     public const string RAW_FIELDS = 'FieldValues';
 
+    /**
+     * The import's fields, by section, without which a section the map reads is refused: a person's name, a
+     * membership's plan, an invoice's payer, a line's words and amount, and a payment's person, amount, day
+     * and way of paying.
+     */
+    public const array REQUIRED = [
+        'people' => [ImportFields::NAME],
+        'memberships' => [ImportFields::PLAN_REFERENCE],
+        'invoices' => [ImportFields::PERSON_REFERENCE],
+        'invoiceLines' => [ImportFields::LINE_WORDS, ImportFields::LINE_AMOUNT],
+        'payments' => [ImportFields::PERSON_REFERENCE, ImportFields::AMOUNT, ImportFields::RECEIVED_ON, ImportFields::PAYMENT_METHOD],
+    ];
+
     /** The import's fields this account has no source for, by section, with why. */
-    private const array NO_SOURCE = [
+    public const array NO_SOURCE = [
         'memberships' => [ImportFields::STARTS_ON => 'The account gives no first day of a membership\'s present term: its first day joined is memberSince.'],
         'invoiceLines' => [
             ImportFields::LINE_STARTS_ON => 'The account gives no day of a line\'s term, and none is read out of its words.',
@@ -164,10 +177,10 @@ final readonly class FieldMap
         if ($groups !== null && (count($groups->paths) !== 1 || $groups->equals !== null || $groups->values !== null || $groups->matches !== null)) {
             return 'The field map\'s people says where groups comes from as one place alone: the list of the member groups a contact is in.';
         }
-        if (! isset($people[ImportFields::NAME])) {
+        if (array_diff(self::REQUIRED['people'], array_keys($people)) !== []) {
             return 'The field map does not say where a person\'s name comes from.';
         }
-        if ($memberships !== [] && ! isset($memberships[ImportFields::PLAN_REFERENCE])) {
+        if ($memberships !== [] && array_diff(self::REQUIRED['memberships'], array_keys($memberships)) !== []) {
             return 'The field map does not say where a membership\'s plan comes from.';
         }
         $invoices = array_key_exists('invoices', $data) ? self::section($data['invoices'], ImportFields::INVOICES, 'invoices') : [];
@@ -182,13 +195,13 @@ final readonly class FieldMap
         if (is_string($payments)) {
             return $payments;
         }
-        if (($invoices !== [] || $invoiceLines !== []) && array_diff([ImportFields::PERSON_REFERENCE], array_keys($invoices)) !== []) {
+        if (($invoices !== [] || $invoiceLines !== []) && array_diff(self::REQUIRED['invoices'], array_keys($invoices)) !== []) {
             return 'The field map does not say where the person who pays an invoice comes from.';
         }
-        if ($invoices !== [] && array_diff([ImportFields::LINE_WORDS, ImportFields::LINE_AMOUNT], array_keys($invoiceLines)) !== []) {
+        if ($invoices !== [] && array_diff(self::REQUIRED['invoiceLines'], array_keys($invoiceLines)) !== []) {
             return 'The field map does not say where the words and the amount of an invoice\'s line come from.';
         }
-        if ($payments !== [] && array_diff([ImportFields::PERSON_REFERENCE, ImportFields::AMOUNT, ImportFields::RECEIVED_ON, ImportFields::PAYMENT_METHOD], array_keys($payments)) !== []) {
+        if ($payments !== [] && array_diff(self::REQUIRED['payments'], array_keys($payments)) !== []) {
             return 'The field map does not say where a payment\'s person, amount, day and way of paying come from.';
         }
         $card = $payments[ImportFields::CARD_LAST_DIGITS] ?? null;
@@ -441,35 +454,6 @@ final readonly class FieldMap
         }
 
         return $entries;
-    }
-
-    /**
-     * Whether a path of an entry of a section reads what the account gives, as the checks of the map's
-     * names hold it: for `invoices`, `invoiceLines` and `payments`, whether its first step is a documented
-     * property of what each reads; for `people` and `memberships`, whether its first step is a documented
-     * property of a contact or the path is among the account's fields. Null where it is neither a property
-     * nor checked, since the account's fields are not given.
-     *
-     * @param  string  $section  The section's word.
-     * @param  string  $path  The path.
-     * @param  ?list<string>  $fieldNames  The names and system codes of the account's fields; null where they are not known.
-     */
-    public static function isAtAccount(string $section, string $path, ?array $fieldNames): ?bool
-    {
-        $properties = match ($section) {
-            'invoices' => self::INVOICE_PROPERTIES,
-            'invoiceLines' => self::INVOICE_LINE_PROPERTIES,
-            'payments' => self::PAYMENT_PROPERTIES,
-            default => null,
-        };
-        if ($properties !== null) {
-            return self::isRead($path, $properties, []);
-        }
-        if (self::isRead($path, self::PROPERTIES, [])) {
-            return true;
-        }
-
-        return $fieldNames === null ? null : self::isRead($path, self::PROPERTIES, $fieldNames);
     }
 
     /**

@@ -181,9 +181,6 @@ final class RecordedAccount
     /** @var array<int, list<array<string, mixed>>> The registrations of each event, by the event's id, with their form's answers. */
     private array $registrations = [];
 
-    /** @var list<string> The account's contact fields beyond {@see FIELDS}, by name, each listed with no system code. */
-    public array $uncodedFields = [];
-
     /** How many tokens it issued. */
     public int $tokensIssued = 0;
 
@@ -599,9 +596,7 @@ final class RecordedAccount
             return Factory::response(array_slice($this->levels, (int) ($query['$skip'] ?? 0), $top));
         }
         if ($signed && $path === $account.'/contactfields') {
-            $coded = array_map(static fn (string $name, string $code): array => ['Id' => crc32($name), 'FieldName' => $name, 'SystemCode' => $code, 'FieldType' => 'String', 'DisplayType' => 'SingleLine', 'IsSystem' => ! str_starts_with($code, 'custom-')], array_keys(self::FIELDS), array_values(self::FIELDS));
-
-            return Factory::response([...$coded, ...array_map(static fn (string $name): array => ['Id' => crc32($name), 'FieldName' => $name, 'FieldType' => 'String', 'DisplayType' => 'SingleLine', 'IsSystem' => false], $this->uncodedFields)]);
+            return Factory::response(array_map(static fn (string $name, string $code): array => ['Id' => crc32($name), 'FieldName' => $name, 'SystemCode' => $code, 'FieldType' => 'String', 'DisplayType' => 'SingleLine', 'IsSystem' => ! str_starts_with($code, 'custom-')], array_keys(self::FIELDS), array_values(self::FIELDS)));
         }
         $written = $this->writeResponse($request, $path);
         if ($written !== null) {
