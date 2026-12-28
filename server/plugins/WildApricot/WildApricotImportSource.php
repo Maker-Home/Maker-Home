@@ -6,6 +6,7 @@ namespace Plugins\WildApricot;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportPage;
+use App\Contracts\Capabilities\ImportRecordLinks;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MembershipRollWriter;
@@ -58,8 +59,10 @@ use Psr\Log\NullLogger;
  * moment given for them is passed over and their lists are read whole; a document's moments and a
  * contact's profile moment are written in the account's own time with no offset and are read in its
  * zone, which the first page of a read asks for. Its reads change nothing at the account, and it keeps
- * nothing of a record, only the size of page of contacts it last settled on: what a record becomes is the
- * import's decision. It also writes the account's member roll, one person's record at a time, by the
+ * nothing of a record, only the size of page of contacts it last settled on and the account's primary
+ * domain, which the first page of a read asks for beside the zone: what a record becomes is the import's
+ * decision. From that domain alone it gives the address of a record in the account's admin screens, for
+ * the types whose address is known ({@see RECORD_ADDRESSES}). It also writes the account's member roll, one person's record at a time, by the
  * key kept for that alone ({@see RollWriter}, MIG-42), and the core's guard refuses every such write
  * outside production before it is asked (OPS-6). Nothing is read while the field map is not set or
  * cannot be read, without a key, where the map names a field the account does not have, which would
@@ -67,7 +70,7 @@ use Psr\Log\NullLogger;
  * plugin's own test are paced to the account's documented limits and, where the setting
  * `requestsPerMinute` is set, to that ceiling over every type of request.
  */
-final readonly class WildApricotImportSource implements ImportSourceInterface, MembershipRollWriter, PluginPage, PluginStatus
+final readonly class WildApricotImportSource implements ImportRecordLinks, ImportSourceInterface, MembershipRollWriter, PluginPage, PluginStatus
 {
     /** The front of every cursor of contacts it gives, once their ids are read. */
     private const string CURSOR = 'contacts:';
@@ -84,6 +87,18 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
 
     /** Where the plugin keeps the least size of page of contacts that answered in its last read, to show on its page. */
     private const string LEAST_SIZE = 'contactPageSizeLeast';
+
+    /** Where the plugin keeps the account's primary domain, from which it gives a record's address in the account's admin screens. */
+    public const string ACCOUNT_DOMAIN = 'accountDomain';
+
+    /**
+     * The address of a record in the account's admin screens, after its domain, by the type of a run's line,
+     * the record's id in place of `%s`. Only an address observed is written (`docs/sources.md`): an invoice's,
+     * by the id the API gives it. Every other type has none.
+     */
+    public const array RECORD_ADDRESSES = [
+        'invoices' => '/admin/invoices/details/?documentId=%s',
+    ];
 
     /**
      * The most seconds a call of a page of contacts may take, its token and its wait included, to count
@@ -534,6 +549,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
                     if ($offset instanceof Refusal) {
                         return $offset;
                     }
+                    $this->keepDomain($key, $accountId);
                     $day = $request->changedSince->setTimezone(self::zoneOf($offset))->format('Y-m-d');
                 }
                 $count = $this->api->contactCount($key, $accountId, $day);
@@ -614,17 +630,54 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
     }
 
     /**
-     * Keep a size of page in the store, writing it only where it differs from the size kept, so that a read
-     * that settles where the last one did writes nothing.
+     * Keep a value in the store, writing it only where it differs from the value kept, so that a read that
+     * finds what the last one did writes nothing.
      *
-     * @param  string  $key  {@see SETTLED_SIZE} or {@see LEAST_SIZE}.
-     * @param  int  $size  The size this read found.
+     * @param  string  $key  {@see SETTLED_SIZE}, {@see LEAST_SIZE} or {@see ACCOUNT_DOMAIN}.
+     * @param  int|string  $value  The value this read found.
      */
-    private function keep(string $key, int $size): void
+    private function keep(string $key, int|string $value): void
     {
-        if ($this->context->store->get($key) !== $size) {
-            $this->context->store->put($key, $size);
+        if ($this->context->store->get($key) !== $value) {
+            $this->context->store->put($key, $value);
         }
+    }
+
+    /**
+     * Read the account's primary domain, from the account record the zone was read from, with no request of its
+     * own, and keep it where it differs from the one kept. A domain the account
+     * does not give leaves the one kept as it is and stops nothing of the read, since only a record's address
+     * hangs on it.
+     *
+     * @param  string  $key  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     */
+    private function keepDomain(#[\SensitiveParameter] string $key, ?int $accountId): void
+    {
+        $domain = $this->api->primaryDomainName($key, $accountId);
+        if (is_string($domain)) {
+            $this->keep(self::ACCOUNT_DOMAIN, $domain);
+        }
+    }
+
+    /**
+     * The address of a record in the account's admin screens, from the domain the plugin keeps, with no call
+     * to the account: for a type of {@see RECORD_ADDRESSES} and an id of digits alone; null for every other
+     * type and id, and while no domain is kept.
+     *
+     * @param  string  $type  The line's type.
+     * @param  string  $externalId  The account's id for the record.
+     */
+    #[\Override]
+    public function recordUrl(string $type, string $externalId): ?string
+    {
+        $address = self::RECORD_ADDRESSES[$type] ?? null;
+        $domain = $this->context->store->get(self::ACCOUNT_DOMAIN);
+        if ($address === null || ! is_string($domain) || $domain === '' || preg_match('/^\d{1,18}$/', $externalId) !== 1) {
+            return null;
+        }
+
+        return 'https://'.$domain.sprintf($address, $externalId);
     }
 
     /**
@@ -913,6 +966,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
             if ($offset instanceof Refusal) {
                 return $offset;
             }
+            $this->keepDomain($key, $accountId);
             $calls++;
             // A refresh names its people and reads their documents whole; otherwise a moment keeps the lists to the documents made since its day, in the account's own time.
             $since = $request->changedSince === null || $request->onlyPeople !== null ? null : $request->changedSince->setTimezone(self::zoneOf($offset))->format('Y-m-d');
@@ -1028,6 +1082,7 @@ final readonly class WildApricotImportSource implements ImportSourceInterface, M
             if ($offset instanceof Refusal) {
                 return $offset;
             }
+            $this->keepDomain($key, $accountId);
             $calls++;
             if ($request->onlyRecords !== null) {
                 $ids = array_values(array_unique(array_map(intval(...), array_filter($request->onlyRecords, static fn (string $id): bool => preg_match('/^\d{1,18}$/', $id) === 1))));

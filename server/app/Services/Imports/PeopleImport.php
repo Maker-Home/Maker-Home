@@ -14,7 +14,9 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\People\ContactPointType;
 use App\Enums\People\SignInAddressResult;
 use App\Models\Imports\ImportLink;
@@ -25,7 +27,9 @@ use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
 use App\Services\SignInPages\Passwords;
 use App\Support\Imports\ImportedPerson;
+use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\LineDetails;
 use App\Support\Imports\RecordRefused;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\People\NewPerson;
@@ -64,6 +68,9 @@ final readonly class PeopleImport
     /** What the run lists of a person's record it ended the link of who stays in a household a membership this system bills covers. */
     public const string GONE_COVERED = 'The source no longer gives it, so its link ended; the person stays in their household, which a membership this system bills covers.';
 
+    /** The step of a person's record that matches nobody here. */
+    private const string LINK_IT = 'Link it to a person here';
+
     /** What the run lists of a record the source stopped giving while a link cannot end so. */
     public const string UPGRADE_PENDING = 'The source no longer gives it, but the server\'s upgrade has not finished, so the import leaves it.';
 
@@ -98,19 +105,20 @@ final readonly class PeopleImport
      * Place one record of people.
      *
      * @param  int  $pluginId  The source's plugin record.
+     * @param  string  $sourceName  The source's name, which a step done there names.
      * @param  ImportedRecord  $record  The record.
      * @param  ImportTally  $tally  What the run has done.
      * @param  ?InstalledPlugin  $chatTransport  The chat transport the source's chat accounts are at; null for none.
      * @param  bool  $dryRun  Whether the run writes nothing, which its caller rolls back: no access card is
      *                        assigned or unassigned then, so a dry run never holds the cards' lock.
      */
-    public function place(int $pluginId, ImportedRecord $record, ImportTally $tally, ?InstalledPlugin $chatTransport = null, bool $dryRun = false): void
+    public function place(int $pluginId, string $sourceName, ImportedRecord $record, ImportTally $tally, ?InstalledPlugin $chatTransport = null, bool $dryRun = false): void
     {
         $tally->read(ImportType::People, $record->externalId);
         $imported = ImportedPerson::from($record);
         if (is_string($imported)) {
             // A record that cannot be read is corrected at the source, never linked by hand.
-            $tally->unplaced(ImportType::People->value, $record->externalId, $imported.' Correct it at the source; the next run reads it again.');
+            $tally->unplaced(ImportType::People->value, $record->externalId, $imported, details: new LineDetails(name: ImportFields::text($record->fields, ImportFields::NAME), step: "Correct it at {$sourceName}; the next run reads it again", stepAt: ImportStepPlace::Source));
 
             return;
         }
@@ -120,32 +128,32 @@ final readonly class PeopleImport
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
         if ($person === null) {
             if ($link === null && $this->links->ended($pluginId, ImportLinkType::Person, $imported->externalId)?->end_type === ImportLinkEnd::Undone) {
-                $tally->unplaced(ImportType::People->value, $imported->externalId, 'Its link to a person here was undone manually, so it matches nobody and waits to be linked manually again.', true);
+                $tally->unplaced(ImportType::People->value, $imported->externalId, 'Its link to a person here was undone, so it matches nobody.', true, details: new LineDetails(name: $imported->name, step: self::LINK_IT));
 
                 return;
             }
             $candidates = $this->candidates($pluginId, $imported);
             if (is_string($candidates)) {
-                $tally->unplaced(ImportType::People->value, $imported->externalId, $candidates, true);
+                $tally->unplaced(ImportType::People->value, $imported->externalId, $candidates, true, details: new LineDetails(name: $imported->name, step: self::LINK_IT));
 
                 return;
             }
             if (count($candidates) > 1) {
-                $tally->unplaced(ImportType::People->value, $imported->externalId, count($candidates).' people on record match it, and none is chosen for it.', true);
+                $tally->unplaced(ImportType::People->value, $imported->externalId, count($candidates).' people on record match it, and none is chosen for it.', true, details: new LineDetails(name: $imported->name, step: self::LINK_IT));
 
                 return;
             }
             $person = $candidates[0] ?? null;
         } elseif ($this->links->to($pluginId, ImportLinkType::Person, $person->id)?->id !== $link->id) {
             // Two records of the source lead to this person since a merge: the older link alone brings their details, and the household of either counts.
-            $this->noteHousehold($imported, $person, $tally);
+            $this->noteHousehold($sourceName, $imported, $person, $tally);
             $tally->count(ImportOutcome::Refused);
 
             return;
         }
 
         try {
-            $outcome = $this->connections->connection()->transaction(function () use ($pluginId, $imported, $person, $link, $tally, $chatTransport, $dryRun): ImportOutcome {
+            $outcome = $this->connections->connection()->transaction(function () use ($pluginId, $sourceName, $imported, $person, $link, $tally, $chatTransport, $dryRun): ImportOutcome {
                 if ($person === null) {
                     $made = $this->people->create(new NewPerson(
                         legalName: $imported->name,
@@ -159,15 +167,15 @@ final readonly class PeopleImport
                     if ($this->duplicates->list($made, 1) !== []) {
                         // Listed by the person made, for an admin to compare and merge where they are one (MEM-14).
                         $tally->possibleDuplicates++;
-                        $tally->difference(ImportType::People->value, $imported->externalId, 'It was created here and looks like someone already on record.', $made->id);
+                        $tally->difference(ImportType::People->value, $imported->externalId, 'It was created here and looks like someone already on record.', $made->id, self::personLine('Compare them and merge where they are one', ImportStepPlace::Here));
                     }
-                    $this->noteHousehold($imported, $made, $tally);
+                    $this->noteHousehold($sourceName, $imported, $made, $tally);
                     $this->tieChatAccount($imported, $made, $madeLink, $chatTransport, $tally);
-                    $this->accessCards->bring($imported, $made, $madeLink, $tally, $dryRun);
+                    $this->accessCards->bring($sourceName, $imported, $made, $madeLink, $tally, $dryRun);
 
                     return ImportOutcome::Made;
                 }
-                $this->noteHousehold($imported, $person, $tally);
+                $this->noteHousehold($sourceName, $imported, $person, $tally);
                 $changed = $link === null;
                 $link ??= $this->links->link($pluginId, ImportLinkType::Person, $imported->externalId, $person->id);
                 if ($this->passwords->hasChosen($person)) {
@@ -176,7 +184,7 @@ final readonly class PeopleImport
                         $tally->matchedWhoSignsIn($person->id);
                     }
                     // Until the doors move, cards are still given at the source, and access is this system's from the start: theirs are brought too.
-                    $this->accessCards->bring($imported, $person, $link, $tally, $dryRun);
+                    $this->accessCards->bring($sourceName, $imported, $person, $link, $tally, $dryRun);
 
                     return ImportOutcome::Refused;
                 }
@@ -184,7 +192,7 @@ final readonly class PeopleImport
                 $written = $this->bringUpToDate($person, $imported, $tally);
                 $written = $this->giveSignInAddress($imported, $person, $tally) || $written;
                 $tied = $this->tieChatAccount($imported, $person, $link, $chatTransport, $tally);
-                $carded = $this->accessCards->bring($imported, $person, $link, $tally, $dryRun);
+                $carded = $this->accessCards->bring($sourceName, $imported, $person, $link, $tally, $dryRun);
 
                 return $written || $tied || $carded || $changed ? ImportOutcome::Changed : ImportOutcome::Unchanged;
             });
@@ -232,16 +240,17 @@ final readonly class PeopleImport
      * on their own record.
      *
      * @param  int  $pluginId  The source's plugin record.
+     * @param  string  $sourceName  The source's name, which a step done there names.
      * @param  ImportTally  $tally  What the run has done.
      * @param  bool  $wholeRun  Whether the run read the whole source: false for one person, and for an incremental run.
      * @param  bool  $unattended  Whether the run is one on a schedule, which nobody started.
      * @param  array<string, string>  $firstDays  The earliest first day of each person's membership records, `Y-m-d`, by the source's id for the person.
      */
-    public function placeHouseholds(int $pluginId, ImportTally $tally, bool $wholeRun = true, bool $unattended = false, array $firstDays = []): void
+    public function placeHouseholds(int $pluginId, string $sourceName, ImportTally $tally, bool $wholeRun = true, bool $unattended = false, array $firstDays = []): void
     {
         $placed = array_values(array_filter($tally->placedPeople(), static fn (array $entry): bool => $entry['given']));
         if ($wholeRun && $unattended && $placed !== [] && array_filter($placed, static fn (array $entry): bool => $entry['householdRef'] !== null) === [] && $this->links->countNotAmong($pluginId, ImportLinkType::Household, []) > 0) {
-            $tally->difference(ImportTally::HOUSEHOLD_TYPE, '', 'The source names no household for anybody, though it imported households before, so a run on a schedule changes none. A run started manually follows the source.');
+            $tally->difference(ImportTally::HOUSEHOLD_TYPE, '', 'The source names no household for anybody, though it imported households before, so a run on a schedule changes none. A run started manually follows the source.', details: new LineDetails(step: 'Start a run by hand if the source is right'));
 
             return;
         }
@@ -269,13 +278,13 @@ final readonly class PeopleImport
             $payers = array_values(array_filter($members, static fn (array $member): bool => $member['payer']));
             $known = $this->links->find($pluginId, ImportLinkType::Household, $reference) !== null;
             if ($members !== [] && (! $known || $wholeRun) && count($payers) !== 1) {
-                $tally->unplaced(ImportTally::HOUSEHOLD_TYPE, $reference, $payers === [] ? 'Nobody in it is named as its payer.' : count($payers).' of its people are named as its payer.');
+                $tally->unplaced(ImportTally::HOUSEHOLD_TYPE, $reference, $payers === [] ? 'Nobody in it is named as its payer.' : count($payers).' of its people are named as its payer.', details: new LineDetails(step: "Name one payer for it at {$sourceName}", stepAt: ImportStepPlace::Source));
                 $unsettled[$reference] = $members;
 
                 continue;
             }
             if ($known && $this->billedHere($pluginId, $reference)) {
-                $tally->refused(ImportTally::HOUSEHOLD_TYPE, $reference, 'This system bills the membership that covers it, so the import changes nothing of it.');
+                $tally->refused(ImportTally::HOUSEHOLD_TYPE, $reference, 'This system bills the membership that covers it, so the import changes nothing of it.', details: new LineDetails(step: SessionImport::NOTHING_TO_DO));
                 $unsettled[$reference] = [];
 
                 continue;
@@ -302,7 +311,7 @@ final readonly class PeopleImport
             if ($entry['householdRef'] === null || isset($plans[$entry['householdRef']])) {
                 $plans[$from]['leavers'][] = $entry['personId'];
             } elseif (isset($unsettled[$entry['householdRef']]) && $unsettled[$entry['householdRef']] !== []) {
-                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $entry['householdRef'], 'The source puts this person in it, and it cannot be placed, so they stay in their household here until it can.', $entry['personId']);
+                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $entry['householdRef'], 'The source puts this person in it, and it cannot be placed, so they stay in their household here until it can.', $entry['personId'], new LineDetails(step: "Settle the household's line first"));
             }
         }
 
@@ -327,7 +336,7 @@ final readonly class PeopleImport
         foreach ($outcomes as $reference => $settled) {
             $reference = (string) $reference;
             if ($settled['why'] !== null) {
-                $tally->refused(ImportTally::HOUSEHOLD_TYPE, $reference, $settled['why']);
+                $tally->refused(ImportTally::HOUSEHOLD_TYPE, $reference, $settled['why'], details: new LineDetails(step: 'Correct it here'));
                 if ($settled['outcome'] === ImportOutcome::Unchanged) {
                     continue;
                 }
@@ -366,7 +375,7 @@ final readonly class PeopleImport
         }
         foreach ($this->links->notAmong($pluginId, ImportLinkType::Person, $read) as $link) {
             if (! $this->links->canEndGone()) {
-                $tally->difference($type, $link->source_reference, self::UPGRADE_PENDING, $link->person_id);
+                $tally->difference($type, $link->source_reference, self::UPGRADE_PENDING, $link->person_id, self::personLine(SessionImport::UNTIL_UPGRADED));
 
                 continue;
             }
@@ -380,7 +389,7 @@ final readonly class PeopleImport
                     return $covered;
                 });
             } catch (RecordRefused $refused) {
-                $tally->refused($type, $link->source_reference, $refused->refusal->message);
+                $tally->refused($type, $link->source_reference, $refused->refusal->message, $link->person_id, self::personLine('Correct it here', ImportStepPlace::Here));
 
                 continue;
             }
@@ -390,7 +399,7 @@ final readonly class PeopleImport
                 continue;
             }
             $tally->count(ImportOutcome::Changed);
-            $tally->difference($type, $link->source_reference, $covered ? self::GONE_COVERED : self::GONE, $link->person_id);
+            $tally->difference($type, $link->source_reference, $covered ? self::GONE_COVERED : self::GONE, $link->person_id, self::personLine(SessionImport::NOTHING_TO_DO));
         }
     }
 
@@ -452,13 +461,13 @@ final readonly class PeopleImport
                 continue;
             }
             if (! $this->links->canEndGone()) {
-                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, self::UPGRADE_PENDING, $payerId);
+                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, self::UPGRADE_PENDING, $payerId, new LineDetails(step: SessionImport::UNTIL_UPGRADED));
 
                 continue;
             }
             if ($this->billedHere($pluginId, $link->source_reference)) {
                 $tally->count(ImportOutcome::Unchanged);
-                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, 'The source no longer gives it, but a membership this system bills covers it, so the import leaves it.', $payerId);
+                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, 'The source no longer gives it, but a membership this system bills covers it, so the import leaves it.', $payerId, new LineDetails(step: SessionImport::NOTHING_TO_DO));
 
                 continue;
             }
@@ -491,13 +500,13 @@ final readonly class PeopleImport
                     return $changed;
                 });
             } catch (RecordRefused $refused) {
-                $tally->refused(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, $refused->refusal->message);
+                $tally->refused(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, $refused->refusal->message, details: new LineDetails(step: 'Correct it here'));
 
                 continue;
             }
             $tally->count($changed ? ImportOutcome::Changed : ImportOutcome::Unchanged);
             if ($changed) {
-                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, 'The source no longer gives it, so everyone left it and it was closed.', $payerId);
+                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, 'The source no longer gives it, so everyone left it and it was closed.', $payerId, new LineDetails(step: SessionImport::NOTHING_TO_DO));
             }
         }
     }
@@ -513,10 +522,10 @@ final readonly class PeopleImport
      */
     private function listChanged(ImportTally $tally, string $reference, ImportOutcome $outcome, array $members): void
     {
-        $tally->difference(ImportTally::HOUSEHOLD_TYPE, $reference, $outcome === ImportOutcome::Made ? 'It was created here to follow the source.' : 'It was changed here to follow the source.');
+        $tally->difference(ImportTally::HOUSEHOLD_TYPE, $reference, $outcome === ImportOutcome::Made ? 'It was created here to follow the source.' : 'It was changed here to follow the source.', details: new LineDetails(step: SessionImport::NOTHING_TO_DO));
         foreach ($members as $personId) {
             if ($tally->wasMatchedWhoSignsIn($personId)) {
-                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $reference, 'A person who signs in here, matched by email address in this run, is in it now: look at whether they belong in it.', $personId);
+                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $reference, 'A person who signs in here, matched by email address in this run, is in it now.', $personId, self::personLine('Look at whether they belong in it', ImportStepPlace::Here));
             }
         }
     }
@@ -718,7 +727,7 @@ final readonly class PeopleImport
         if ($person->legal_name !== $imported->name) {
             $named = $this->people->setLegalName($person, $imported->name);
             if ($named instanceof Refusal) {
-                $tally->difference(ImportType::People->value, $imported->externalId, 'Its name differs from the legal name an ID check accepted here, so the import leaves the legal name.', $person->id);
+                $tally->difference(ImportType::People->value, $imported->externalId, 'Its name differs from the legal name an ID check accepted here, so the import leaves the legal name.', $person->id, self::personLine(SessionImport::NOTHING_TO_DO, null, [['field' => 'legalName', 'source' => null, 'here' => null]]));
             } else {
                 $person = $named;
                 $written = true;
@@ -829,7 +838,7 @@ final readonly class PeopleImport
             return false;
         }
         if ($this->signIns->setFirstAddress($person, $imported->email) === SignInAddressResult::Taken) {
-            $tally->difference(ImportType::People->value, $imported->externalId, 'Its email address is the sign-in address of someone else here, so it is kept for this person\'s messages alone. Give them a sign-in at the door, after a photo ID check.', $person->id);
+            $tally->difference(ImportType::People->value, $imported->externalId, 'Its email address is the sign-in address of someone else here, so it is kept for this person\'s messages alone.', $person->id, self::personLine('Give them a sign-in at the door, after a photo ID check', ImportStepPlace::Here));
 
             return false;
         }
@@ -862,7 +871,7 @@ final readonly class PeopleImport
         [$tied, $written, $difference] = $this->chatAccounts->tie($person, $transport, $imported->chatAccount, $link);
         $tally->chatAccount($tied);
         if ($difference !== null) {
-            $tally->difference(ImportType::People->value, $imported->externalId, $difference);
+            $tally->difference(ImportType::People->value, $imported->externalId, $difference, $person->id, self::personLine(SessionImport::NOTHING_TO_DO));
         }
 
         return $written;
@@ -872,15 +881,28 @@ final readonly class PeopleImport
      * Note the household the source puts a person in, or that it puts them in none, to be placed once
      * every person is; two records of one person that disagree are listed, and move them nowhere.
      *
+     * @param  string  $sourceName  The source's name, where a record is corrected.
      * @param  ImportedPerson  $imported  What the source gives.
      * @param  Person  $person  The person here.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function noteHousehold(ImportedPerson $imported, Person $person, ImportTally $tally): void
+    private function noteHousehold(string $sourceName, ImportedPerson $imported, Person $person, ImportTally $tally): void
     {
         if (! $tally->household($imported->householdReference, $imported->externalId, $person->id, $imported->paysForHousehold, $imported->householdGiven, $imported->householdSince)) {
-            $tally->difference(ImportType::People->value, $imported->externalId, 'This person came from two of the source\'s records, which put them in different households, so neither moves them: correct one at the source.', $person->id);
+            $tally->difference(ImportType::People->value, $imported->externalId, 'This person came from two of the source\'s records, which put them in different households, so neither moves them.', $person->id, self::personLine("Correct one of the records at {$sourceName}", ImportStepPlace::Source));
         }
+    }
+
+    /**
+     * What a line about a person here says beside its reason: the person is its record, named by the line's person.
+     *
+     * @param  string  $step  What settles it.
+     * @param  ?ImportStepPlace  $stepAt  Where.
+     * @param  list<array{field: string, source: ?string, here: ?string}>  $differences  The fields that differ.
+     */
+    public static function personLine(string $step, ?ImportStepPlace $stepAt = null, array $differences = []): LineDetails
+    {
+        return new LineDetails(recordType: PluginReferenceType::Person, step: $step, stepAt: $stepAt, differences: $differences);
     }
 
     /**

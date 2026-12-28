@@ -119,6 +119,14 @@ final class AccountApi
     /** @var array<string, array{token: string, expiresAt: float, accountId: int}> The token in hand for each key, by the key's fingerprint, with when it runs out, in seconds, and the account it names. */
     private array $tokens = [];
 
+    /**
+     * @var array<string, array<array-key, mixed>> The account record read for each key and account, by the key's
+     *                                             fingerprint and the account asked for, held for the life of this
+     *                                             object, so its time zone, its currency and its primary domain take
+     *                                             one request between them.
+     */
+    private array $accounts = [];
+
     /** When the budget of the call in hand runs out, in seconds; null before one is begun. */
     private ?float $budgetEndsAt = null;
 
@@ -437,6 +445,28 @@ final class AccountApi
         $code = is_array($currency) ? ($currency['Code'] ?? null) : null;
 
         return is_string($code) && preg_match('/^[A-Z]{3}$/', $code) === 1 ? $code : self::refused('The account\'s currency is not what its documentation gives.');
+    }
+
+    /**
+     * The account's primary domain, where its own admin screens are, as the vendor documents the account's
+     * `PrimaryDomainName` ("The primary domain name for the account"), read from the account itself beside
+     * its time zone, in one call.
+     *
+     * @param  string  $apiKey  The key.
+     * @param  ?int  $accountId  The account's number; the token's account when null.
+     * @return string|Refusal The domain, a host name in lower case; a refusal with code `unavailable`.
+     */
+    public function primaryDomainName(#[\SensitiveParameter] string $apiKey, ?int $accountId): string|Refusal
+    {
+        $result = $this->accountRecord($apiKey, $accountId);
+        if ($result instanceof Refusal) {
+            return $result;
+        }
+        $domain = $result['PrimaryDomainName'] ?? null;
+
+        return is_string($domain) && str_contains($domain, '.') && filter_var($domain, FILTER_VALIDATE_DOMAIN, FILTER_FLAG_HOSTNAME) !== false
+            ? strtolower($domain)
+            : self::refused('The account\'s primary domain is not what its documentation gives.');
     }
 
     /**
@@ -895,7 +925,9 @@ final class AccountApi
     }
 
     /**
-     * The account itself, as the vendor documents it, in one call: its time zone and its currency among it.
+     * The account itself, as the vendor documents it, in one call: its time zone, its currency and its primary
+     * domain among it. The record is read once for a key and an account and held for the life of this object; a
+     * refusal is not held, so the next read asks again.
      *
      * @param  string  $apiKey  The key.
      * @param  ?int  $accountId  The account's number; the token's account when null.
@@ -903,9 +935,19 @@ final class AccountApi
      */
     private function accountRecord(#[\SensitiveParameter] string $apiKey, ?int $accountId): array|Refusal
     {
+        $held = hash('sha256', $apiKey).':'.($accountId ?? '');
+        if (isset($this->accounts[$held])) {
+            return $this->accounts[$held];
+        }
         $result = $this->other($apiKey, $accountId, '', [], 'the account');
+        if ($result === null) {
+            return self::refused('The account is not what its documentation gives.');
+        }
+        if (! $result instanceof Refusal) {
+            $this->accounts[$held] = $result;
+        }
 
-        return $result ?? self::refused('The account is not what its documentation gives.');
+        return $result;
     }
 
     /**

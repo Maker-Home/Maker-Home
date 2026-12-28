@@ -75,8 +75,8 @@ final class ImportRefundsTest extends ImportsTestCase
         $payer = $this->paymentOf($source, 'pay-1')->payer_person_id;
         $refunds = array_values(array_filter($this->differencesOf($second), static fn (array $line): bool => $line[0] === MoneyImport::REFUNDS_TYPE));
         $this->assertEqualsCanonicalizing([
-            [MoneyImport::REFUNDS_TYPE, '91', 'The source changed what this refund gave back of a payment after it was brought. A row of the ledger is never changed, so it is left as it was imported: correct it here manually.', $payer],
-            [MoneyImport::REFUNDS_TYPE, '92', 'The source no longer gives this refund of a payment brought here. A row of the ledger is never changed, so it is left as it was imported: correct it here manually.', $payer],
+            [MoneyImport::REFUNDS_TYPE, '91', 'The source changed what this refund gave back of a payment after it was brought. A row of the ledger is never changed, so it is left as it was imported.', $payer],
+            [MoneyImport::REFUNDS_TYPE, '92', 'The source no longer gives this refund of a payment brought here. A row of the ledger is never changed, so it is left as it was imported.', $payer],
         ], $refunds);
         $this->assertSame(1000, $this->app->make(LedgerReader::class)->refundTotal($this->stored(Refund::class)->where('reference', MoneyImport::refundKey($source->id->value, '91', 'pay-1'))->sole()), 'The share brought is left as it was.');
         $this->assertContains([MoneyImport::REFUNDED_TOTAL, 1200, 1500], $this->comparison($second));
@@ -91,7 +91,8 @@ final class ImportRefundsTest extends ImportsTestCase
 
         $payment = $this->paymentOf($source, 'pay-1');
         $this->assertSame(0, $this->stored(Refund::class)->where('payment_id', $payment->id)->count());
-        $this->assertContains([MoneyImport::REFUNDS_TYPE, '96', 'The source gives no day or no amount for this refund of a payment, so it is not brought: record it here manually.', $payment->payer_person_id], $this->differencesOf($run), 'The payment comes, and the share is listed for the treasurer.');
+        $this->assertContains([MoneyImport::REFUNDS_TYPE, '96', 'The source gives no day or no amount for this refund of a payment, so it is not brought.', $payment->payer_person_id], $this->differencesOf($run), 'The payment comes, and the share is listed for the treasurer.');
+        $this->assertSame(['Record it here', 'here'], $this->stepOf($run, MoneyImport::REFUNDS_TYPE, '96'));
     }
 
     public function test_a_dry_run_brings_no_refund(): void

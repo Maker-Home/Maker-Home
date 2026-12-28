@@ -7,7 +7,9 @@ namespace Tests\Feature\Imports;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Notifications\Notifier;
 use App\Enums\Imports\ImportLinkType;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Memberships\PlanTerm;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
@@ -20,6 +22,8 @@ use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\Imports\ImportFields;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Ledger\LedgerAmounts;
+use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Permissions\StartingRoles;
 use App\Support\System\SystemSettings;
@@ -137,14 +141,20 @@ final class ImportPlansTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(1, $run->madeCount);
-        $this->assertContains(['plans', 'lv3', "A plan named {$name} was made from this plan and linked to it: 360.00 USD a year, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does. Its term is read as yearly because the source gave no count of years; confirm that the plan renews yearly. Set its grace, check its price, narrow what it grants where it should give less, and offer it when it is right. To set it aside, name another plan for this plan of the source in the plan map.", null], $this->differencesOf($run));
+        $this->assertContains(['plans', 'lv3', "A plan named {$name} was made from this plan and linked to it: 360.00 USD a year, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does. Its term is read as yearly because the source gave no count of years; confirm that the plan renews yearly.", null], $this->differencesOf($run));
+        $this->assertSame(['Set its grace, check its price, narrow what it grants, and offer it when it is right; to set it aside, name another plan in the plan map', 'here'], $this->stepOf($run, 'plans', 'lv3'));
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::level('lv3', $name, 40000, ImportFields::TERM_YEARLY));
 
         $again = $this->importFrom($source);
 
-        $this->assertContains(['plans', 'lv3', "Its name or price at the source now differs from the plan made from it, {$name}. The import changes nothing of a plan once it is made: change it here if it should follow.", null], $this->differencesOf($again));
-        $this->assertSame(36000, $this->madeFor($source, 'lv3')->price_amount, 'The plan is changed no more.');
+        $this->assertContains(['plans', 'lv3', "Its name or price at the source now differs from the plan made from it, {$name}. The import changes nothing of a plan once it is made.", null], $this->differencesOf($again));
+        $plan = $this->madeFor($source, 'lv3');
+        $this->assertSame(36000, $plan->price_amount, 'The plan is changed no more.');
+        $line = $this->entryOf($again, 'plans', 'lv3');
+        $words = static fn (int $amount): string => LedgerAmounts::words(new Money($amount, $plan->price_currency));
+        $this->assertSame([$name, PluginReferenceType::Plan, $plan->public_id, 'Change the plan here if it should follow', ImportStepPlace::Here], [$line->name, $line->recordType, $line->record?->id->value, $line->step, $line->stepAt], 'Its line names the plan at the source and the plan made from it.');
+        $this->assertSame([['field' => 'price', 'source' => $words(40000), 'here' => $words(36000)]], $line->differences);
     }
 
     public function test_a_plan_the_source_no_longer_gives_is_listed_once_and_the_plan_made_stays(): void
@@ -161,8 +171,9 @@ final class ImportPlansTest extends ImportsTestCase
         $run = $this->importFrom($source);
         $again = $this->importFrom($source);
 
-        $gone = 'The source no longer gives this plan; the plan made from it stays, not offered to the public. Name another plan for a record of the source that still names it, in the plan map.';
+        $gone = 'The source no longer gives this plan; the plan made from it stays, not offered to the public.';
         $this->assertContains(['plans', 'lv4', $gone, null], $this->differencesOf($run));
+        $this->assertSame(['Name another plan in the plan map for a record that still names it', null], $this->stepOf($run, 'plans', 'lv4'));
         $this->assertNotContains(['plans', 'lv4', $gone, null], $this->differencesOf($again), 'Its link ended, so it is listed once.');
         $this->assertSame([$name, false], [$this->stored(Plan::class)->whereKey($plan->id)->sole()->name, $this->stored(Plan::class)->whereKey($plan->id)->sole()->public_can_buy]);
     }

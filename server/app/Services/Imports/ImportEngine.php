@@ -30,6 +30,7 @@ use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSessionsRead;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\ImportTimeLimit;
+use App\Support\Imports\LineDetails;
 use App\Support\Imports\ReadPause;
 use App\Support\Imports\RunOutOfTime;
 use App\Support\Imports\SourceRefused;
@@ -746,36 +747,36 @@ final readonly class ImportEngine
                 $tally->chatTransportsUnnamed($unnamed);
             }
             foreach ($people as $record) {
-                $this->people->place($pluginId, $record, $tally, $chatTransport, $run->dryRun);
+                $this->people->place($pluginId, $plugin->name(), $record, $tally, $chatTransport, $run->dryRun);
             }
             if ($wholeSource) {
                 // Before the households, so a gone payer's household finds their link ended.
                 $this->people->endGone($pluginId, $tally);
             }
-            $this->people->placeHouseholds($pluginId, $tally, $wholeSource, $run->unattended(), self::firstDays($memberships));
+            $this->people->placeHouseholds($pluginId, $plugin->name(), $tally, $wholeSource, $run->unattended(), self::firstDays($memberships));
         }
         // The plans before the memberships, so a membership on a plan the run made is placed in the same run.
         [$planMap, $noPlan] = $this->plans->placeAll($pluginId, $plugin->name(), $plans, $tally, $wholeSource);
         if ($plugin->can(ImportType::Memberships->ability())) {
-            $this->memberships->placeAll($pluginId, $memberships, $planMap, $tally, $noPlan, $wholeSource);
+            $this->memberships->placeAll($pluginId, $plugin->name(), $memberships, $planMap, $tally, $noPlan, $wholeSource);
         }
         if ($plugin->can(ImportType::People->ability())) {
             // After the memberships, since a subscription pays for the membership in force that covers its person.
-            $this->legacySubscriptions->placeAll($pluginId, $people, $tally);
+            $this->legacySubscriptions->placeAll($pluginId, $plugin->name(), $people, $tally);
             $this->certifications->placeAll($pluginId, $plugin->name(), $people, $groups, $tally, $wholeSource);
-            $this->signatures->placeAll($pluginId, $people, $memberships, $tally);
+            $this->signatures->placeAll($pluginId, $plugin->name(), $people, $memberships, $tally);
             $this->orientation->placeAll($pluginId, $people, $tally);
             $unread = $tally->whyGroupsUnread();
             if ($unread !== null) {
-                $tally->difference(ImportTally::GROUP_TYPE, '', $unread);
+                $tally->difference(ImportTally::GROUP_TYPE, '', $unread, details: new LineDetails(step: 'Change the field map so the groups are read'));
             }
         }
         if ($sessions !== null) {
             $this->sessionImport->placeAll($pluginId, $plugin->name(), $sessions, $tally, $wholeSource);
         }
 
-        $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally, $wholeSource, $paymentsWhole, $run->dryRun, $outlines);
-        $terms = $plugin->can(ImportType::Memberships->ability()) ? $this->terms->placeAll($pluginId, $memberships, $money, $termsOutlines, $providerPayments, $wholeSource, $tally) : [];
+        $money = $this->money->placeAll($pluginId, $plugin->name(), $invoices, $payments, $tally, $wholeSource, $paymentsWhole, $run->dryRun, $outlines);
+        $terms = $plugin->can(ImportType::Memberships->ability()) ? $this->terms->placeAll($pluginId, $memberships, $money, $termsOutlines, $providerPayments, $wholeSource, $tally, $plugin->name()) : [];
         if ($run->incremental()) {
             return [];
         }

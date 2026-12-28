@@ -6,6 +6,7 @@ namespace App\Services\Imports;
 
 use App\Contracts\People\ChildrenPendingSignIn;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\ImportType;
 use App\Models\AccessCards\AccessCard;
 use App\Models\Imports\ImportLink;
@@ -45,6 +46,9 @@ use App\Support\Refusal;
  */
 final readonly class ImportedAccessCards
 {
+    /** The step of a card the import leaves assigned that may not be the person's now. */
+    private const string UNASSIGN_IT = "Unassign it in the Access section of the person's page if it is no longer theirs";
+
     /**
      * @param  AccessCards  $cards  Assigns and unassigns a card, and finds what is assigned.
      * @param  AccessCardNumbers  $numbers  The digest that tells two numbers of one card apart from two cards.
@@ -60,17 +64,18 @@ final readonly class ImportedAccessCards
      * Bring the cards a record names to its person, inside the caller's transaction, count each for the
      * comparison, and list what is not brought or is replaced. Say whether a card was assigned or unassigned.
      *
+     * @param  string  $sourceName  The source's name, where a number is corrected.
      * @param  ImportedPerson  $imported  What the source gives.
      * @param  Person  $person  The person, placed.
      * @param  ImportLink  $link  The link of the person's record.
      * @param  ImportTally  $tally  What the run has done.
      * @param  bool  $dryRun  Whether the run writes nothing: it then assigns and unassigns no card.
      */
-    public function bring(ImportedPerson $imported, Person $person, ImportLink $link, ImportTally $tally, bool $dryRun = false): bool
+    public function bring(string $sourceName, ImportedPerson $imported, Person $person, ImportLink $link, ImportTally $tally, bool $dryRun = false): bool
     {
         foreach ($imported->unreadableAccessCards as $field) {
             $tally->accessCard(false);
-            $tally->difference(ImportType::People->value, $imported->externalId, 'Its '.self::which($field).' access card number is not one a card can have, so it is not brought.', $person->id);
+            $tally->difference(ImportType::People->value, $imported->externalId, 'Its '.self::which($field).' access card number is not one a card can have, so it is not brought.', $person->id, PeopleImport::personLine("Correct the number at {$sourceName}", ImportStepPlace::Source));
         }
         /** @var array<string, array{0: string, 1: AccessCardNumber}> $named The digest and number of each card the record names, by its field, for this call alone. */
         $named = [];
@@ -126,7 +131,7 @@ final readonly class ImportedAccessCards
         $which = self::which($field);
         if ($last->unassigned_at !== null) {
             if ($namesOne && $this->cards->holdsByHand($person, $last)) {
-                $tally->difference(ImportType::People->value, $reference, "Its {$which} access card changed at the source. The card it named before was assigned here by hand, so it stays assigned: unassign it in the Access section of the person's page if it is no longer theirs.", $person->id);
+                $tally->difference(ImportType::People->value, $reference, "Its {$which} access card changed at the source. The card it named before was assigned here by hand, so it stays assigned.", $person->id, PeopleImport::personLine(self::UNASSIGN_IT, ImportStepPlace::Here));
             }
 
             return false;
@@ -135,11 +140,11 @@ final readonly class ImportedAccessCards
             return false;
         }
         if (! $namesOne) {
-            $tally->difference(ImportType::People->value, $reference, 'An access card the source brought for this record is no longer named there. It stays assigned here: unassign it in the Access section of the person\'s page if it is no longer theirs.', $person->id);
+            $tally->difference(ImportType::People->value, $reference, 'An access card the source brought for this record is no longer named there. It stays assigned here.', $person->id, PeopleImport::personLine(self::UNASSIGN_IT, ImportStepPlace::Here));
 
             return false;
         }
-        $tally->difference(ImportType::People->value, $reference, "Its {$which} access card changed at the source, so the card the import brought from it before is unassigned here as replaced.", $person->id);
+        $tally->difference(ImportType::People->value, $reference, "Its {$which} access card changed at the source, so the card the import brought from it before is unassigned here as replaced.", $person->id, PeopleImport::personLine(SessionImport::NOTHING_TO_DO));
         if ($dryRun) {
             return false;
         }
@@ -191,7 +196,7 @@ final readonly class ImportedAccessCards
                 default => "Its {$which} access card is not assigned.",
             };
         }
-        $tally->difference(ImportType::People->value, $reference, $why, $person->id);
+        $tally->difference(ImportType::People->value, $reference, $why, $person->id, PeopleImport::personLine("Look at the card in the Access section of the person's page", ImportStepPlace::Here));
 
         return [false, false];
     }

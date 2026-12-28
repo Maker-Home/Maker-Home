@@ -9,6 +9,8 @@ use App\Contracts\SettingsReader;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
+use App\Enums\Imports\ImportStepPlace;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
@@ -22,6 +24,7 @@ use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\LineDetails;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
@@ -205,17 +208,17 @@ final readonly class ImportedCertifications
             }
             $records[$person->id] ??= $imported->externalId;
             $wanted[$person->id] ??= [];
-            foreach ($this->startDays($imported, $person, $map, $names, $today, $tally) as $certificationId => [$certification, $day]) {
+            foreach ($this->startDays($sourceName, $imported, $person, $map, $names, $today, $tally) as $certificationId => [$certification, $day]) {
                 $wanted[$person->id][$certificationId] = true;
                 $made = $this->holdings->grantFromImport($person, $certification, $day);
                 if ($made instanceof Refusal) {
-                    $tally->unplaced(ImportTally::GROUP_TYPE, $imported->externalId, $made->message, false, $person->id);
+                    $tally->unplaced(ImportTally::GROUP_TYPE, $imported->externalId, $made->message, false, $person->id, new LineDetails(self::groupOf($imported, $map, $names, $certificationId), null, PluginReferenceType::Certification, $certificationId, 'Correct it here', ImportStepPlace::Here));
 
                     continue;
                 }
                 if (! $made && ! isset($byHand[$person->id]) && $this->revokedByHand($person, $certification)) {
                     $byHand[$person->id] = true;
-                    $tally->difference(ImportTally::GROUP_TYPE, $imported->externalId, self::REVOKED_BY_HAND, $person->id);
+                    $tally->difference(ImportTally::GROUP_TYPE, $imported->externalId, self::REVOKED_BY_HAND, $person->id, new LineDetails(step: SessionImport::NOTHING_TO_DO));
                 }
                 $tally->count($made ? ImportOutcome::Made : ImportOutcome::Unchanged);
             }
@@ -227,10 +230,31 @@ final readonly class ImportedCertifications
             $this->noteGroups($map, $this->markedAsNone($sourceName), $names, $members, $tally);
             if ($groups !== []) {
                 foreach ($this->links->notAmong($pluginId, ImportLinkType::Certification, array_map(static fn (ImportedRecord $group): string => $group->externalId, $groups)) as $gone) {
-                    $tally->difference(ImportTally::GROUP_TYPE, $gone->source_reference, 'The source no longer gives this group, so the certification made from it was revoked for everyone the import granted it to; the certification stays. Delete it here if it is not wanted.');
+                    $tally->difference(ImportTally::GROUP_TYPE, $gone->source_reference, 'The source no longer gives this group, so the certification made from it was revoked for everyone the import granted it to; the certification stays.', details: new LineDetails(recordType: PluginReferenceType::Certification, recordId: $gone->localId(), step: 'Delete the certification here if it is not wanted', stepAt: ImportStepPlace::Here));
                 }
             }
         }
+    }
+
+    /**
+     * The name of the first of a person's groups that stands for a certification; null where none does.
+     *
+     * @param  ImportedPerson  $imported  The person's record.
+     * @param  array<string, list<Certification>>  $map  The certifications each group stands for.
+     * @param  array<string, string>  $names  Each group's name, by its id.
+     * @param  int  $certificationId  The certification's row key.
+     */
+    private static function groupOf(ImportedPerson $imported, array $map, array $names, int $certificationId): ?string
+    {
+        foreach (array_keys($imported->groups) as $group) {
+            foreach ($map[(string) $group] ?? [] as $certification) {
+                if ($certification->id === $certificationId) {
+                    return $names[(string) $group] ?? (string) $group;
+                }
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -291,7 +315,7 @@ final readonly class ImportedCertifications
             $tally->madeCertification();
             $areaName = $made->area_id === null ? null : ($areas[$made->area_id]->name ?? null);
             $where = $areaName === null ? ', of no area' : ", in {$areaName}";
-            $tally->difference(ImportTally::GROUP_TYPE, $group->externalId, "A certification named {$made->name} was made for this group and linked to it{$where}. Look at whether the group is a certification at all; if not, delete it and mark the group with an empty entry in the certification map.");
+            $tally->difference(ImportTally::GROUP_TYPE, $group->externalId, "A certification named {$made->name} was made for this group and linked to it{$where}.", details: new LineDetails($name, null, PluginReferenceType::Certification, $made->id, 'Look at whether the group is a certification at all; if not, delete it and mark the group with an empty entry in the certification map', ImportStepPlace::Here));
         }
 
         return $map;
@@ -302,6 +326,7 @@ final readonly class ImportedCertifications
      * earliest the source gives among the groups that stand for it, or the run's day for a group it gives
      * none for. A group whose day is not a day brings nothing, and is listed.
      *
+     * @param  string  $sourceName  The source's name, where a day is corrected.
      * @param  ImportedPerson  $imported  The person's record.
      * @param  Person  $person  The person here.
      * @param  array<string, list<Certification>>  $map  The certifications each group stands for.
@@ -310,7 +335,7 @@ final readonly class ImportedCertifications
      * @param  ImportTally  $tally  What the run has done.
      * @return array<int, array{0: Certification, 1: string}> By the certification's row key.
      */
-    private function startDays(ImportedPerson $imported, Person $person, array $map, array $names, string $today, ImportTally $tally): array
+    private function startDays(string $sourceName, ImportedPerson $imported, Person $person, array $map, array $names, string $today, ImportTally $tally): array
     {
         $days = [];
         foreach ($imported->groups as $group => $since) {
@@ -322,7 +347,7 @@ final readonly class ImportedCertifications
             $day = ImportFields::day(['since' => $since], 'since') ?? $today;
             if ($day === false) {
                 $name = $names[$group] ?? $group;
-                $tally->unplaced(ImportTally::GROUP_TYPE, $imported->externalId, "Its first day in the group {$name} is not a day, so the certifications that group stands for are not granted from it.", false, $person->id);
+                $tally->unplaced(ImportTally::GROUP_TYPE, $imported->externalId, "Its first day in the group {$name} is not a day, so the certifications that group stands for are not granted from it.", false, $person->id, new LineDetails(name: $name, step: "Correct the day at {$sourceName}", stepAt: ImportStepPlace::Source));
 
                 continue;
             }
@@ -377,7 +402,7 @@ final readonly class ImportedCertifications
                 continue;
             }
             $listed[$holding->person_id] = true;
-            $tally->difference(ImportTally::GROUP_TYPE, $records[$holding->person_id], self::REVOKED, $holding->person_id);
+            $tally->difference(ImportTally::GROUP_TYPE, $records[$holding->person_id], self::REVOKED, $holding->person_id, new LineDetails(step: SessionImport::NOTHING_TO_DO));
         }
     }
 

@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Sessions\SessionPriceFor;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
@@ -20,6 +21,7 @@ use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Registrations;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRepository;
+use App\Services\Sessions\SessionRules;
 use App\Support\ActedBy;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\UnplacedEntry;
@@ -96,13 +98,13 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference)));
         $again = $this->importFrom($source);
-        $this->assertContains([ImportedRegistrations::LINE_TYPE, 're-1', ImportedRegistrations::CANCELED_AT_SOURCE, null], $this->differencesOf($again), 'Given live again, it stays canceled, with the true cause, and every later run lists it so.');
+        $this->assertContains([ImportedRegistrations::LINE_TYPE, 're-1', ImportedRegistrations::CANCELED_AT_SOURCE, $registration->person_id], $this->differencesOf($again), 'Given live again, it stays canceled, with the true cause, and every later run lists it so.');
     }
 
     public function test_a_registration_canceled_here_is_left_and_counted_refused(): void
     {
         $source = $this->sessionSource();
-        [, $reference] = $this->linkedPerson($source);
+        [$person, $reference] = $this->linkedPerson($source);
         $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), self::registration(0, 're-1', $reference)));
         $this->importFrom($source);
         $admin = $this->people->person();
@@ -114,8 +116,12 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $registration = $this->broughtRegistration($source, 're-1');
         $this->assertSame(['Asked to cancel at the desk.', $admin->id], [$registration->cancel_reason, $registration->canceled_by_person_id]);
         $this->assertSame(1, $run->refusedCount);
-        $this->assertContains([ImportedRegistrations::LINE_TYPE, 're-1', ImportedRegistrations::CANCELED_HERE, null], $this->differencesOf($run));
+        $this->assertContains([ImportedRegistrations::LINE_TYPE, 're-1', ImportedRegistrations::CANCELED_HERE, $registration->person_id], $this->differencesOf($run));
         $this->assertSame(1, $this->stored(Registration::class)->where('session_id', $registration->session_id)->count(), 'Nothing is brought in its place.');
+        $line = $this->entryOf($run, ImportedRegistrations::LINE_TYPE, 're-1');
+        $session = $this->broughtSession($source, 'ev-1');
+        $this->assertSame([PluginReferenceType::Session, $session->public_id, $this->app->make(SessionRules::class)->of([$session])[$session->id]->title, $person->public_id, 'Nothing to do'], [$line->recordType, $line->record?->id->value, $line->name, $line->person?->id->value, $line->step], 'Its line names the session and its person.');
+        $this->assertSame($session->starts_at->getTimestamp(), $line->at?->getTimestamp());
     }
 
     public function test_an_event_changed_here_is_left_and_its_registrations_are_still_brought(): void

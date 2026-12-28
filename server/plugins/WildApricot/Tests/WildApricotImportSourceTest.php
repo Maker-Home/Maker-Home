@@ -409,6 +409,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ImportFields::PAID_AMOUNT => 4825,
             ImportFields::TOTAL => 4825,
             ImportFields::INVOICE_TYPE => 'renewal',
+            ImportFields::NUMBER => '1900',
             ImportFields::lineField(0, ImportFields::LINE_WORDS) => 'Membership',
             ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => 5000,
             ImportFields::lineField(0, ImportFields::LINE_TYPE) => 'membershipTerm',
@@ -600,6 +601,7 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             ImportFields::PAID_AMOUNT => 0,
             ImportFields::TOTAL => 2000,
             ImportFields::INVOICE_TYPE => 'renewal',
+            ImportFields::NUMBER => '1501',
         ], $this->recordOf($invoices, '501')->fields, 'An outline carries no lines.');
         $this->assertSame($this->clock->now()->format('Y-m-d'), $this->recordOf($invoices, '503')->fields[ImportFields::VOIDED_ON]);
         $this->assertArrayNotHasKey(ImportFields::paysField(0), $this->recordOf($payments, '701')->fields, 'Nor anything of what a payment pays.');
@@ -751,9 +753,10 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
         $this->readAll($source, ImportType::Payments, outline: true);
 
         $calls = array_values(array_filter($this->account->requests(), static fn (Request $request): bool => $request->url() !== AccountApi::TOKEN_URL));
-        // Each type of contacts: the fields, the count, the ids, ten pages of 25; each outline: the time zone, two counts, three pages of 100.
+        // Each type of contacts: the fields, the count, the ids, ten pages of 25; each outline: two counts, three pages of 100;
+        // and the account once, its time zone and domain for both outlines, since the source's API holds it once read.
         $this->assertSame(25, WildApricotImportSource::PAGE_SIZE);
-        $this->assertCount(2 * (3 + 10) + 2 * (3 + 3), $calls);
+        $this->assertCount(2 * (3 + 10) + 2 * (2 + 3) + 1, $calls);
     }
 
     public function test_a_refresh_reads_the_money_of_the_contacts_it_names_and_skips_what_is_gone(): void
@@ -1202,6 +1205,24 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
             $this->assertStringContainsString('StartDate='.$day, $request->url(), 'Every count and page of the list keeps to the day.');
         }
         $this->assertCount(2, array_filter($lists, static fn (Request $request): bool => str_contains(urldecode($request->url()), '$count=true')), 'It is counted before it is read and again after.');
+    }
+
+    public function test_an_invoices_address_at_the_account_is_composed_from_the_domain_a_read_kept_and_no_other_types(): void
+    {
+        $store = new MemoryPluginStore;
+        $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => self::FIELD_MAP], $store);
+        $this->assertNull($source->recordUrl(ImportType::Invoices->value, '501'), 'No address is given before the domain is kept.');
+
+        $this->readAll($source, ImportType::Invoices, outline: true);
+
+        $this->assertSame(RecordedAccount::DOMAIN, $store->get(WildApricotImportSource::ACCOUNT_DOMAIN));
+        $made = count($this->account->requests());
+        $this->assertSame('https://'.RecordedAccount::DOMAIN.'/admin/invoices/details/?documentId=501', $source->recordUrl(ImportType::Invoices->value, '501'));
+        $this->assertNull($source->recordUrl(ImportType::Invoices->value, 'not-an-id'));
+        foreach ([...array_map(static fn (ImportType $type): string => $type->value, array_filter(ImportType::cases(), static fn (ImportType $type): bool => $type !== ImportType::Invoices)), 'registrations', 'refunds', 'households', 'programs', 'legacySubscriptions'] as $type) {
+            $this->assertNull($source->recordUrl($type, '501'), "No address is given of {$type}.");
+        }
+        $this->assertCount($made, $this->account->requests(), 'An address is composed with no call to the account.');
     }
 
     public function test_events_and_groups_given_a_moment_are_read_whole(): void

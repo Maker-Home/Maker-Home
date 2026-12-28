@@ -8933,7 +8933,7 @@ final class ApiPool
     }
 
     /**
-     * List the records an import run could not place, in the order the run met them, each with the source's reference for it and why.
+     * List the records an import run could not place, in the order the run met them, each with the source's reference for it and why, what names it, the record here it is about, what differs, the step that settles it and its address at the source.
      *
      * `GET /api/v1/importRuns/{importRunId}/unplacedRecords`, permission system.importRun.view.
      *

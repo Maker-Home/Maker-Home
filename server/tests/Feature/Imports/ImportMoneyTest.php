@@ -10,7 +10,9 @@ use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerExternalMethod;
@@ -41,6 +43,8 @@ use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRowProblem;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Ledger\LedgerAmounts;
+use App\Support\Ledger\LedgerReferences;
 use App\Support\Ledger\LineFigures;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -154,17 +158,41 @@ final class ImportMoneyTest extends ImportsTestCase
     public function test_an_invoice_the_source_changed_after_it_was_brought_is_left_as_it_was_and_refused(): void
     {
         $source = $this->moneySource();
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-9', 'p1', $this->day(-5), [['Cubby', 1000]]));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-9', 'p1', $this->day(-5), [['Cubby', 1000]], [ImportFields::NUMBER => '1009']));
         $this->importFrom($source);
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-9', 'p1', $this->day(-5), [['Cubby', 1500]]));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-9', 'p1', $this->day(-5), [['Cubby', 1500]], [ImportFields::NUMBER => '1009']));
 
         $run = $this->importFrom($source);
 
         $this->assertSame(1, $run->refusedCount);
         $this->assertStringContainsString('changed it after it was imported', $this->unplacedOf($run)[0]->reason);
-        $line = $this->stored(InvoiceLine::class)->where('invoice_id', $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, 'inv-9'))->sole()->id)->sole();
+        $invoice = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, 'inv-9'))->sole();
+        $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
         $this->assertSame(1000, $line->amount, 'A ledger row is never changed.');
+        $entry = $this->entryOf($run, 'invoices', 'inv-9');
+        $this->assertSame(['1009', PluginReferenceType::Invoice, $invoice->public_id, LedgerReferences::of($invoice->public_id), $this->personOf($source, 'p1')->public_id, 'Correct it here if it should follow', ImportStepPlace::Here], [$entry->name, $entry->recordType, $entry->record?->id->value, $entry->record?->name, $entry->person?->id->value, $entry->step, $entry->stepAt], 'Its line names its number, the invoice here and its payer.');
+        $this->assertSame($this->app->make(MembershipDays::class)->momentOf($this->day(-5))->getTimestamp(), $entry->at?->getTimestamp(), 'And the day it was raised.');
+        $words = fn (int $amount): string => LedgerAmounts::words(new Money($amount, $invoice->currency));
+        $this->assertSame([['field' => 'lines', 'source' => '1 line', 'here' => '1 line'], ['field' => 'total', 'source' => $words(1500), 'here' => $words(1000)]], $entry->differences);
+    }
+
+    public function test_a_payment_the_source_changed_after_it_was_brought_names_its_number_its_day_and_the_payment_and_lists_what_differs(): void
+    {
+        $source = $this->moneySource();
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::payment('pay-1', 'p1', 1000, $this->day(-2), [], [ImportFields::NUMBER => '2001', ImportFields::PAYMENT_METHOD => 'cash']));
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::payment('pay-1', 'p1', 1200, $this->day(-2), [], [ImportFields::NUMBER => '2001', ImportFields::PAYMENT_METHOD => 'cash']));
+
+        $run = $this->importFrom($source);
+
+        $payment = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-1'))->sole();
+        $entry = $this->entryOf($run, 'payments', 'pay-1');
+        $this->assertSame(['2001', PluginReferenceType::Payment, $payment->public_id, LedgerReferences::of($payment->public_id), 'Correct it here if it should follow', ImportStepPlace::Here], [$entry->name, $entry->recordType, $entry->record?->id->value, $entry->record?->name, $entry->step, $entry->stepAt]);
+        $this->assertSame($this->app->make(MembershipDays::class)->momentOf($this->day(-2))->getTimestamp(), $entry->at?->getTimestamp());
+        $words = fn (int $amount): string => LedgerAmounts::words(new Money($amount, $payment->currency));
+        $this->assertSame([['field' => 'amount', 'source' => $words(1200), 'here' => $words(1000)]], $entry->differences);
     }
 
     public function test_an_imported_payment_announces_nothing_runs_no_handler_sends_nothing_and_moves_no_date(): void

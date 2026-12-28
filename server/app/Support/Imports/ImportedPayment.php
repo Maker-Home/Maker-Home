@@ -45,6 +45,7 @@ final readonly class ImportedPayment
      * @param  list<string>  $refundsNotGivenWhole  The source's ids of the refunds of it that do not carry what
      *                                              they gave back and the day they did, which are not brought
      *                                              and are listed; the payment is brought all the same.
+     * @param  ?string  $number  The number the source names it by to people; null where it gives none.
      */
     public function __construct(
         public string $externalId,
@@ -60,6 +61,7 @@ final readonly class ImportedPayment
         public bool $donation = false,
         public array $refunds = [],
         public array $refundsNotGivenWhole = [],
+        public ?string $number = null,
     ) {}
 
     /**
@@ -174,7 +176,7 @@ final readonly class ImportedPayment
 
         [$refunds, $notWhole] = self::refunds($fields);
 
-        return new self($record->externalId, $person, $amount, $code, $receivedOn, $method, $company, $digits, ImportFields::text($fields, ImportFields::NOTE), array_values($allocations), ImportFields::text($fields, ImportFields::PAYMENT_TYPE) === ImportFields::DONATION, $refunds, $notWhole);
+        return new self($record->externalId, $person, $amount, $code, $receivedOn, $method, $company, $digits, ImportFields::text($fields, ImportFields::NOTE), array_values($allocations), ImportFields::text($fields, ImportFields::PAYMENT_TYPE) === ImportFields::DONATION, $refunds, $notWhole, ImportFields::text($fields, ImportFields::NUMBER));
     }
 
     /**

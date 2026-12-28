@@ -9,6 +9,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
+use App\Enums\Imports\ImportStepPlace;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\WorkingTable;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
@@ -20,6 +22,7 @@ use App\Services\Registrations\Registrations;
 use App\Services\Sessions\SessionRules;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\LineDetails;
 use App\Support\Refusal;
 use App\Support\Sessions\GuestRule;
 use App\Support\Sessions\SeatsTaken;
@@ -99,6 +102,12 @@ final readonly class ImportedRegistrations
     /** The comparison's line of the registrations not canceled checked in at those sessions. */
     public const string CHECKED_IN = 'registrations checked in';
 
+    /** The step of a line that is information alone. */
+    private const string NOTHING_TO_DO = SessionImport::NOTHING_TO_DO;
+
+    /** The step of a line whose person is not placed. */
+    private const string LINK_THE_PERSON_FIRST = "Link the person's record here first";
+
     /** How many ids a statement names at most. */
     private const int CHUNK = 1000;
 
@@ -134,19 +143,24 @@ final readonly class ImportedRegistrations
      * locked or made in it.
      *
      * @param  int  $pluginId  The source's plugin record.
+     * @param  string  $sourceName  The source's name, which a step done there names.
      * @param  Session  $session  The session, linked.
      * @param  ImportLink  $sessionLink  The session's link, whose moment says when the import first brought it.
      * @param  ImportedRecord  $record  The session in full.
      * @param  ImportTally  $tally  What the run has done.
      * @param  bool  $over  Whether the session is over, so what its list stopped giving is kept as history.
      */
-    public function place(int $pluginId, Session $session, ImportLink $sessionLink, ImportedRecord $record, ImportTally $tally, bool $over = false): void
+    public function place(int $pluginId, string $sourceName, Session $session, ImportLink $sessionLink, ImportedRecord $record, ImportTally $tally, bool $over = false): void
     {
         if (! $this->ready()) {
             return;
         }
         $session = Session::query()->whereKey($session->id)->firstOrFail();
-        $read = $this->readOf($record, $tally);
+        $title = ($this->rules->of([$session])[$session->id] ?? null)?->title;
+        $starts = \DateTimeImmutable::createFromInterface($session->starts_at);
+        $line = static fn (string $step, ?ImportStepPlace $stepAt = null): LineDetails => new LineDetails($title, $starts, PluginReferenceType::Session, $session->id, $step, $stepAt);
+        $atSource = "Correct it at {$sourceName}";
+        $read = $this->readOf($record, $tally, $line($atSource, ImportStepPlace::Source));
         $links = $this->links->linksAmong($pluginId, ImportLinkType::Registration, array_map(strval(...), array_keys($read)));
         if ($session->canceled_at !== null) {
             // Nothing is brought to it and nothing linked is touched: one the source gives live that is not
@@ -160,7 +174,7 @@ final readonly class ImportedRegistrations
                 }
                 $tally->count(ImportOutcome::Refused);
                 if (! $listed) {
-                    $tally->difference(self::EVENT_LINE_TYPE, $record->externalId, self::EVENT_CANCELED_HERE);
+                    $tally->difference(self::EVENT_LINE_TYPE, $record->externalId, self::EVENT_CANCELED_HERE, details: $line(self::NOTHING_TO_DO));
                     $listed = true;
                 }
             }
@@ -173,17 +187,17 @@ final readonly class ImportedRegistrations
             $reference = (string) $externalId;
             $link = $links[$reference] ?? null;
             if ($link !== null) {
-                $this->bringUpToDate($session, $linked[$link->localId()] ?? null, $reference, $one, $record->externalId, $over, $tally);
+                $this->bringUpToDate($session, $linked[$link->localId()] ?? null, $reference, $one, $record->externalId, $over, $tally, $line, $atSource);
             } elseif (! $one['canceled']) {
-                $this->bringOne($pluginId, $session, $reference, $one, $record->externalId, $tally);
+                $this->bringOne($pluginId, $session, $reference, $one, $record->externalId, $tally, $line);
             } else {
                 // Canceled at the source before it was ever brought: there is nothing to bring.
                 $tally->count(ImportOutcome::Unchanged);
             }
         }
-        $this->endGone($pluginId, $session, array_map(strval(...), array_keys($read)), $over, $tally);
+        $this->endGone($pluginId, $session, array_map(strval(...), array_keys($read)), $over, $tally, $line);
         $this->passOverEndedBefore($session, $sessionLink);
-        $this->listOver($session, $record->externalId, $tally);
+        $this->listOver($session, $record->externalId, $tally, $line);
     }
 
     /**
@@ -328,16 +342,17 @@ final readonly class ImportedRegistrations
      *
      * @param  ImportedRecord  $record  The session in full.
      * @param  ImportTally  $tally  What the run has done.
+     * @param  LineDetails  $atSource  What a line of a registration that cannot be read says beside its reason.
      * @return array<string, array{person: ?string, guests: int, canceled: bool}>
      */
-    private function readOf(ImportedRecord $record, ImportTally $tally): array
+    private function readOf(ImportedRecord $record, ImportTally $tally, LineDetails $atSource): array
     {
         $fields = $record->fields;
         $read = [];
         for ($index = 0; array_key_exists(ImportFields::registrationField($index, ImportFields::REGISTRATION_ID), $fields); $index++) {
             $externalId = ImportFields::text($fields, ImportFields::registrationField($index, ImportFields::REGISTRATION_ID));
             if ($externalId === null) {
-                $tally->unplaced(self::LINE_TYPE, $record->externalId, "A registration of the event {$record->externalId} gives no id.");
+                $tally->unplaced(self::LINE_TYPE, $record->externalId, "A registration of the event {$record->externalId} gives no id.", details: $atSource);
 
                 continue;
             }
@@ -347,12 +362,12 @@ final readonly class ImportedRegistrations
             $guests = ImportFields::amount($fields, ImportFields::registrationField($index, ImportFields::REGISTRATION_GUESTS));
             $canceled = $fields[ImportFields::registrationField($index, ImportFields::REGISTRATION_CANCELED)] ?? false;
             if ($guests === false || ($guests !== null && $guests < 0)) {
-                $tally->unplaced(self::LINE_TYPE, $externalId, "Its guests are not a whole number, 0 or more. It is a registration for the event {$record->externalId}.");
+                $tally->unplaced(self::LINE_TYPE, $externalId, "Its guests are not a whole number, 0 or more. It is a registration for the event {$record->externalId}.", details: $atSource);
 
                 continue;
             }
             if (! is_bool($canceled)) {
-                $tally->unplaced(self::LINE_TYPE, $externalId, "Whether it was canceled is not a yes or no. It is a registration for the event {$record->externalId}.");
+                $tally->unplaced(self::LINE_TYPE, $externalId, "Whether it was canceled is not a yes or no. It is a registration for the event {$record->externalId}.", details: $atSource);
 
                 continue;
             }
@@ -376,13 +391,14 @@ final readonly class ImportedRegistrations
      * @param  array{person: ?string, guests: int, canceled: bool}  $one  What was read of it.
      * @param  string  $sessionId  The source's id for the session.
      * @param  ImportTally  $tally  What the run has done.
+     * @param  \Closure(string, ?ImportStepPlace=): LineDetails  $line  What a line of it says beside its reason, by its step.
      */
-    private function bringOne(int $pluginId, Session $session, string $externalId, array $one, string $sessionId, ImportTally $tally): void
+    private function bringOne(int $pluginId, Session $session, string $externalId, array $one, string $sessionId, ImportTally $tally, \Closure $line): void
     {
         $personLink = $one['person'] === null ? null : $this->links->find($pluginId, ImportLinkType::Person, $one['person']);
         $person = $personLink === null ? null : Person::query()->whereKey($personLink->localId())->first();
         if ($person === null) {
-            $tally->unplaced(self::LINE_TYPE, $externalId, ($one['person'] === null ? 'It names no person.' : 'The person registered is not placed.')." It is a registration for the event {$sessionId}.");
+            $tally->unplaced(self::LINE_TYPE, $externalId, ($one['person'] === null ? 'It names no person.' : 'The person registered is not placed.')." It is a registration for the event {$sessionId}.", details: $line(self::LINK_THE_PERSON_FIRST));
 
             return;
         }
@@ -391,7 +407,7 @@ final readonly class ImportedRegistrations
             if ($brought->code !== RefusalCode::AlreadyRegistered) {
                 throw new \LogicException('A registration is brought or refused as already registered.');
             }
-            $tally->difference(self::LINE_TYPE, $externalId, ($this->heldByBrought($session, $person) ? self::BROUGHT_TWICE : self::REGISTERED_HERE_TOO)." It is a registration for the event {$sessionId}.", $person->id);
+            $tally->difference(self::LINE_TYPE, $externalId, ($this->heldByBrought($session, $person) ? self::BROUGHT_TWICE : self::REGISTERED_HERE_TOO)." It is a registration for the event {$sessionId}.", $person->id, $line(self::NOTHING_TO_DO));
             $tally->count(ImportOutcome::Refused);
 
             return;
@@ -399,7 +415,7 @@ final readonly class ImportedRegistrations
         $this->links->link($pluginId, ImportLinkType::Registration, $externalId, $brought->id);
         $tally->count(ImportOutcome::Made);
         if ($one['guests'] > GuestRule::MOST) {
-            $tally->difference(self::LINE_TYPE, $externalId, 'It brings more than '.GuestRule::MOST.' guests, so it brings '.GuestRule::MOST.' here.', $person->id);
+            $tally->difference(self::LINE_TYPE, $externalId, 'It brings more than '.GuestRule::MOST.' guests, so it brings '.GuestRule::MOST.' here.', $person->id, $line(self::NOTHING_TO_DO));
         }
     }
 
@@ -428,12 +444,14 @@ final readonly class ImportedRegistrations
      * @param  string  $sessionId  The source's id for the session.
      * @param  bool  $over  Whether the session is over.
      * @param  ImportTally  $tally  What the run has done.
+     * @param  \Closure(string, ?ImportStepPlace=): LineDetails  $line  What a line of it says beside its reason, by its step.
+     * @param  string  $atSource  The step done at the source.
      */
-    private function bringUpToDate(Session $session, ?Registration $registration, string $externalId, array $one, string $sessionId, bool $over, ImportTally $tally): void
+    private function bringUpToDate(Session $session, ?Registration $registration, string $externalId, array $one, string $sessionId, bool $over, ImportTally $tally, \Closure $line, string $atSource): void
     {
         if ($registration === null || $registration->session_id !== $session->id) {
             $tally->count(ImportOutcome::Unchanged);
-            $tally->difference(self::LINE_TYPE, $externalId, "It is linked to a registration of another event here, so the import leaves it. The source gives it for the event {$sessionId}.");
+            $tally->difference(self::LINE_TYPE, $externalId, "It is linked to a registration of another event here, so the import leaves it. The source gives it for the event {$sessionId}.", details: $line($atSource, ImportStepPlace::Source));
 
             return;
         }
@@ -441,7 +459,8 @@ final readonly class ImportedRegistrations
             if ($one['canceled']) {
                 $tally->count(ImportOutcome::Unchanged);
             } else {
-                $tally->refused(self::LINE_TYPE, $externalId, $registration->cancel_reason === Registrations::BROUGHT_CANCEL_REASON ? self::CANCELED_AT_SOURCE : self::CANCELED_HERE);
+                $byTheSource = $registration->cancel_reason === Registrations::BROUGHT_CANCEL_REASON;
+                $tally->refused(self::LINE_TYPE, $externalId, $byTheSource ? self::CANCELED_AT_SOURCE : self::CANCELED_HERE, $registration->person_id, $byTheSource ? $line('Register the person here if they should have the seat', ImportStepPlace::Here) : $line(self::NOTHING_TO_DO));
             }
 
             return;
@@ -454,7 +473,7 @@ final readonly class ImportedRegistrations
             }
             if (CheckIn::query()->where('registration_id', $registration->id)->whereNotNull('checked_in_at')->exists()) {
                 $tally->count(ImportOutcome::Unchanged);
-                $tally->difference(self::LINE_TYPE, $externalId, self::CANCELED_CHECKED_IN, $registration->person_id);
+                $tally->difference(self::LINE_TYPE, $externalId, self::CANCELED_CHECKED_IN, $registration->person_id, $line(self::NOTHING_TO_DO));
 
                 return;
             }
@@ -489,8 +508,9 @@ final readonly class ImportedRegistrations
      * @param  list<string>  $given  The source's ids of the registrations the session's list gives.
      * @param  bool  $over  Whether the session is over.
      * @param  ImportTally  $tally  What the run has done.
+     * @param  \Closure(string, ?ImportStepPlace=): LineDetails  $line  What a line of it says beside its reason, by its step.
      */
-    private function endGone(int $pluginId, Session $session, array $given, bool $over, ImportTally $tally): void
+    private function endGone(int $pluginId, Session $session, array $given, bool $over, ImportTally $tally, \Closure $line): void
     {
         $query = $this->columns->live(ImportLink::query())
             ->where('plugin_id', $pluginId)->where('type', ImportLinkType::Registration->value)
@@ -508,13 +528,13 @@ final readonly class ImportedRegistrations
             $registration = $registrations->get($link->localId());
             $person = $registration instanceof Registration ? $registration->person_id : null;
             if (! $this->links->canEndGone()) {
-                $tally->difference(self::LINE_TYPE, $link->source_reference, PeopleImport::UPGRADE_PENDING, $person);
+                $tally->difference(self::LINE_TYPE, $link->source_reference, PeopleImport::UPGRADE_PENDING, $person, $line(SessionImport::UNTIL_UPGRADED));
 
                 continue;
             }
             if (! $over && isset($checkedIn[$link->localId()])) {
                 $tally->count(ImportOutcome::Unchanged);
-                $tally->difference(self::LINE_TYPE, $link->source_reference, self::GONE_CHECKED_IN, $person);
+                $tally->difference(self::LINE_TYPE, $link->source_reference, self::GONE_CHECKED_IN, $person, $line(self::NOTHING_TO_DO));
 
                 continue;
             }
@@ -525,7 +545,7 @@ final readonly class ImportedRegistrations
             $this->links->end($link, ImportLinkEnd::Gone);
             $tally->count($live ? ImportOutcome::Changed : ImportOutcome::Unchanged);
             if ($live) {
-                $tally->difference(self::LINE_TYPE, $link->source_reference, self::GONE, $person);
+                $tally->difference(self::LINE_TYPE, $link->source_reference, self::GONE, $person, $line(self::NOTHING_TO_DO));
             }
         }
     }
@@ -550,14 +570,15 @@ final readonly class ImportedRegistrations
      * @param  Session  $session  The session.
      * @param  string  $sessionId  The source's id for it.
      * @param  ImportTally  $tally  What the run has done.
+     * @param  \Closure(string, ?ImportStepPlace=): LineDetails  $line  What a line of it says beside its reason, by its step.
      */
-    private function listOver(Session $session, string $sessionId, ImportTally $tally): void
+    private function listOver(Session $session, string $sessionId, ImportTally $tally, \Closure $line): void
     {
         $limit = $this->rules->of([$session])[$session->id]->seats;
         $taken = $this->taken->of([$session->id])[$session->id] ?? 0;
         if ($limit !== null && $taken > $limit) {
             $over = $taken - $limit;
-            $tally->difference(self::EVENT_LINE_TYPE, $sessionId, "Its registrations take {$taken} seats of its {$limit}, {$over} more than it has. Every registration at the source is brought, so it stands full here.");
+            $tally->difference(self::EVENT_LINE_TYPE, $sessionId, "Its registrations take {$taken} seats of its {$limit}, {$over} more than it has. Every registration at the source is brought, so it stands full here.", details: $line(self::NOTHING_TO_DO));
         }
     }
 }

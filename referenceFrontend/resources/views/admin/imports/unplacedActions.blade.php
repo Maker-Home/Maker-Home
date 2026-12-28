@@ -15,10 +15,10 @@
 @endphp
 @if ($record->settled)
     <x-status tone="success" data-testid="unplacedSettled">Linked by an admin</x-status>
-    @if ($record->personId !== null)
-        <a href="{{ route('admin.people.show', ['personId' => $record->personId]) }}">The person</a>
+    @if ($record->person !== null)
+        <a href="{{ route('admin.people.show', ['personId' => $record->person->id]) }}">The person</a>
         <x-permitted-action operation="removeImportLink" label="Undo the link" testid="unlinkForm" small>
-            <x-confirm-action :id="'unlink-'.$rowId" testid="unlinkForm" small label="Undo the link" :title="'Undo the link for record '.$record->sourceReference.'?'" confirm="Undo the link" :action="route('admin.plugins.runs.unlink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $record->personId])" method="delete" :level="3" :target="\App\Http\Controllers\Admin\Imports\ShowImportRun::RECORDS">
+            <x-confirm-action :id="'unlink-'.$rowId" testid="unlinkForm" small label="Undo the link" :title="'Undo the link for record '.$record->sourceReference.'?'" confirm="Undo the link" :action="route('admin.plugins.runs.unlink', ['pluginId' => $run->pluginId, 'importRunId' => $run->id, 'personId' => $record->person->id])" method="delete" :level="3" :target="\App\Http\Controllers\Admin\Imports\ShowImportRun::RECORDS">
                 <x-slot:fields>
                     <input type="hidden" name="pluginId" value="{{ $run->pluginId }}">
                     <input type="hidden" name="{{ ShowImportRun::RECORD }}" value="{{ $record->sourceReference }}">

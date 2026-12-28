@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\NamedLock;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Models\People\Person;
@@ -60,10 +61,11 @@ final readonly class ImportedLegacySubscriptions
      * Record the subscriptions the records of people of a run name.
      *
      * @param  int  $pluginId  The source's plugin record.
+     * @param  string  $sourceName  The source's name, where an address is corrected.
      * @param  list<ImportedRecord>  $records  The records of people read.
      * @param  ImportTally  $tally  What the run has done.
      */
-    public function placeAll(int $pluginId, array $records, ImportTally $tally): void
+    public function placeAll(int $pluginId, string $sourceName, array $records, ImportTally $tally): void
     {
         $carried = [];
         foreach ($records as $record) {
@@ -78,7 +80,7 @@ final readonly class ImportedLegacySubscriptions
         $held = array_count_values(array_map(static fn (ImportedPerson $imported): string => (string) $imported->subscriptionReference, $carried));
         $reporting = $this->reportingPlugins();
         foreach ($carried as $imported) {
-            $this->place($pluginId, $imported, $reporting, ($held[(string) $imported->subscriptionReference] ?? 0) > 1, $tally);
+            $this->place($pluginId, $sourceName, $imported, $reporting, ($held[(string) $imported->subscriptionReference] ?? 0) > 1, $tally);
         }
     }
 
@@ -86,12 +88,13 @@ final readonly class ImportedLegacySubscriptions
      * Record the subscription one record names.
      *
      * @param  int  $pluginId  The source's plugin record.
+     * @param  string  $sourceName  The source's name.
      * @param  ImportedPerson  $imported  The record, which names one.
      * @param  list<InstalledPlugin>  $reporting  The payment plugins in use that report subscriptions.
      * @param  bool  $heldTwice  Whether another record of the run gives the same id.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function place(int $pluginId, ImportedPerson $imported, array $reporting, bool $heldTwice, ImportTally $tally): void
+    private function place(int $pluginId, string $sourceName, ImportedPerson $imported, array $reporting, bool $heldTwice, ImportTally $tally): void
     {
         $link = $this->links->find($pluginId, ImportLinkType::Person, $imported->externalId);
         $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
@@ -116,7 +119,7 @@ final readonly class ImportedLegacySubscriptions
         $payerEmail = $imported->subscriptionPayerEmail;
         if ($payerEmail !== null && filter_var($payerEmail, FILTER_VALIDATE_EMAIL) === false) {
             $payerEmail = null;
-            $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $imported->externalId, 'Its legacy subscription\'s payer email address is not an email address, so it is not kept.', $person->id);
+            $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $imported->externalId, 'Its legacy subscription\'s payer email address is not an email address, so it is not kept.', $person->id, PeopleImport::personLine("Correct it at {$sourceName}", ImportStepPlace::Source));
         }
         $reference = (string) $imported->subscriptionReference;
         try {
@@ -163,7 +166,7 @@ final readonly class ImportedLegacySubscriptions
     private function notPlaced(ImportedPerson $imported, Person $person, string $why, ImportTally $tally): void
     {
         $tally->legacySubscription(false);
-        $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $imported->externalId, $why, false, $person->id);
+        $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $imported->externalId, $why, false, $person->id, PeopleImport::personLine("Look at the subscription on the person's page", ImportStepPlace::Here));
     }
 
     /**

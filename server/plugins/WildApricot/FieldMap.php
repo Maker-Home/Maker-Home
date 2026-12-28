@@ -41,8 +41,8 @@ use App\Support\Imports\ImportFields;
  * code's. `invoices`, `invoiceLines` and `payments` say the same of an invoice, each of its lines
  * (`OrderDetails`) and a payment by their documented properties ({@see INVOICE_PROPERTIES},
  * {@see INVOICE_LINE_PROPERTIES}, {@see PAYMENT_PROPERTIES}): an amount is taken from the account's whole
- * units with two decimals into minor units, a day as its date alone, a line's taxes and an invoice's
- * `VoidedDate` from their documented places with no entry, and a payment's allocations give the invoices it
+ * units with two decimals into minor units, a day as its date alone, a line's taxes, an invoice's
+ * `VoidedDate` and its `DocumentNumber` from their documented places with no entry, and a payment's allocations give the invoices it
  * pays and, for an allocation to a refund, the refund's id, what it took of this payment and its day
  * (MIG-2), a payment's type saying which are donations'. A card's last digits are read by this code and never
  * by a pattern in the map, from a text of the one shape {@see CARD_TEXT}, and nothing else of that text goes
@@ -295,6 +295,10 @@ final readonly class FieldMap
         $voided = $invoice['VoidedDate'] ?? null;
         if (is_string($voided) && preg_match('/^\d{4}-\d{2}-\d{2}/', $voided) === 1) {
             $fields[ImportFields::VOIDED_ON] = substr($voided, 0, 10);
+        }
+        $number = $invoice['DocumentNumber'] ?? null;
+        if (is_string($number) && trim($number) !== '') {
+            $fields[ImportFields::NUMBER] = trim($number);
         }
         // The account's list carries no lines: only an invoice read by its id has them.
         $details = $invoice['OrderDetails'] ?? [];

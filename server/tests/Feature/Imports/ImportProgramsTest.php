@@ -13,6 +13,7 @@ use App\Contracts\Sessions\ProgramRepository;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Sessions\AgeLine;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\ProgramType;
@@ -98,7 +99,10 @@ final class ImportProgramsTest extends ImportsTestCase
         $this->assertSame(["Laser {$tail}", "Sign-off {$tail}"], $this->stored(Category::class)->whereIn('id', $program->categoryKeys)->orderBy('name')->pluck('name')->all());
         $this->assertSame(2, $run->madeCount, 'The program and its class.');
         $shown = fn (int $amount): string => LedgerAmounts::words(new Money($amount, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)));
-        $this->assertContains(['programs', 'ev-1', "A program named {$title} was made from this event and linked to its title: a member's price of {$shown(1500)} and a nonmember's price of {$shown(2500)}, 12 seats, ages 18 and up, categories Laser {$tail}, Sign-off {$tail}, no instructors, and it grants nothing. Check its prices and seats, the ages it takes, what it grants, and who teaches it.", null], $this->differencesOf($run));
+        $this->assertContains(['programs', 'ev-1', "A program named {$title} was made from this event and linked to its title: a member's price of {$shown(1500)} and a nonmember's price of {$shown(2500)}, 12 seats, ages 18 and up, categories Laser {$tail}, Sign-off {$tail}, no instructors, and it grants nothing.", null], $this->differencesOf($run));
+        $this->assertSame(['Check its prices and seats, the ages it takes, what it grants, and who teaches it', 'here'], $this->stepOf($run, 'programs', 'ev-1'));
+        $line = $this->entryOf($run, 'programs', 'ev-1');
+        $this->assertSame([$title, PluginReferenceType::Program, $program->id, $title], [$line->name, $line->recordType, $line->record?->id->value, $line->record?->name], 'Its line names the program made.');
         $this->assertContains([ImportComparison::PROGRAMS_MADE, 1, 0], $this->comparison($run));
     }
 

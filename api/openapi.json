@@ -133752,8 +133752,8 @@
                 "tags": [
                     "imports"
                 ],
-                "summary": "List the records an import run could not place, in the order the run met them, each with the source's reference for it and why",
-                "description": "Only a line of the newest finished run of the whole source is linked by hand, and whether a line has been linked since is worked out as it is read. A run's lines go with the run, which is removed once it is older than the setting that keeps runs, the source's latest finished run excepted.",
+                "summary": "List the records an import run could not place, in the order the run met them, each with the source's reference for it and why, what names it, the record here it is about, what differs, the step that settles it and its address at the source",
+                "description": "Only a line of the newest finished run of the whole source is linked by hand, and whether a line has been linked since is worked out as it is read. A line's address at the source is asked of the run's source as it is read, where the source is on and gives addresses. A run's lines go with the run, which is removed once it is older than the setting that keeps runs, the source's latest finished run excepted.",
                 "operationId": "listUnplacedRecords",
                 "x-permission": "system.importRun.view",
                 "x-rateLimitClass": "admin",
@@ -163492,6 +163492,43 @@
                     }
                 ]
             },
+            "importRecordDifference": {
+                "type": "object",
+                "additionalProperties": false,
+                "required": [
+                    "field",
+                    "source",
+                    "here"
+                ],
+                "description": "One field in which a record here differs from what the source gives, on a line of an import run.",
+                "examples": [
+                    {
+                        "field": "startsAt",
+                        "source": "2030-05-04T18:00:00Z",
+                        "here": "2030-05-04T19:00:00Z"
+                    }
+                ],
+                "properties": {
+                    "field": {
+                        "type": "string",
+                        "description": "The field that differs, by the name the record's own answer gives it: `startsAt`, `place`, `dueOn`, `price`."
+                    },
+                    "source": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The value at the source, in words; a moment as ISO 8601 in UTC, an amount as its words. Null where the field is personal data, whose values a line never carries."
+                    },
+                    "here": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The value here, in words, as `source` is; null as `source` is."
+                    }
+                }
+            },
             "importRun": {
                 "type": "object",
                 "additionalProperties": false,
@@ -163860,6 +163897,14 @@
                         "description": "How many records the newest finished run of the whole source left waiting for a person: a person's record it could not place that nobody has linked since. Worked out as it is read."
                     }
                 }
+            },
+            "importStepPlace": {
+                "type": "string",
+                "enum": [
+                    "here",
+                    "source"
+                ],
+                "description": "Where the step that settles a line of an import run is done: here, on the page of the record or the person the line names, or at the record in the source's own system.\n\n- `here`: On the page here of the record the line names, or of its person where it names no record.\n- `source`: At the record in the source's own system, whose address the line gives where the source's plugin gives one."
             },
             "importedRecordLink": {
                 "type": "object",
@@ -185498,9 +185543,12 @@
                     "certification",
                     "tool",
                     "area",
-                    "role"
+                    "role",
+                    "invoice",
+                    "payment",
+                    "membership"
                 ],
-                "description": "The types of record a cell of a table on a plugin's page may name, each the word the contract's `x-references` carries for it. A plugin names a record by its id, and the core reads its name.\n\n- `person`: A person.\n- `plan`: A membership plan.\n- `program`: A program, a class or an event.\n- `session`: A session of a program.\n- `certification`: A certification.\n- `tool`: A tool.\n- `area`: An area.\n- `role`: A role."
+                "description": "The types of record a cell of a table on a plugin's page or a line of an import run may name, each the word the contract's `x-references` carries for it. A plugin names a record by its id, and the core reads its name.\n\n- `person`: A person.\n- `plan`: A membership plan.\n- `program`: A program, a class or an event.\n- `session`: A session of a program.\n- `certification`: A certification.\n- `tool`: A tool.\n- `area`: An area.\n- `role`: A role.\n- `invoice`: An invoice, named by its short reference.\n- `payment`: A payment, named by its short reference.\n- `membership`: A membership, named by the plan it is on today."
             },
             "pluginSection": {
                 "type": "object",
@@ -218026,18 +218074,34 @@
                     "type",
                     "sourceReference",
                     "reason",
-                    "personId",
+                    "name",
+                    "at",
+                    "recordType",
+                    "record",
+                    "person",
+                    "differences",
+                    "step",
+                    "stepAt",
+                    "sourceUrl",
                     "settled",
                     "linkable"
                 ],
-                "description": "A record an import run could not place, or a difference it listed beside one placed, as the API gives it.",
+                "description": "A record an import run could not place, or a difference it listed beside one placed, as the API gives it: what names it, the record here it is about, what differs, the step that settles it and its address at the source.",
                 "examples": [
                     {
                         "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                        "type": "person",
+                        "type": "events",
                         "sourceReference": "SRC-55102",
-                        "reason": "No person here has this email address.",
-                        "personId": null,
+                        "reason": "It gives no place.",
+                        "name": "Example Event",
+                        "at": "2030-05-04T18:00:00Z",
+                        "recordType": null,
+                        "record": null,
+                        "person": null,
+                        "differences": [],
+                        "step": "Give it a place at the source",
+                        "stepAt": "source",
+                        "sourceUrl": null,
                         "settled": false,
                         "linkable": false
                     }
@@ -218059,16 +218123,88 @@
                         "type": "string",
                         "description": "Why it could not be placed, or what differs."
                     },
-                    "personId": {
+                    "name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The record's name as the source gives it: an event's title, an invoice's or a payment's number, a membership's plan, a plan's name, a program's title, a group's name, and for a person's record that leads to no person here, the person's name at the source. Null where the source gives none, where the line is about a person here, who is `person`, and for a line written before this field existed."
+                    },
+                    "at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "The moment that tells the record apart from others of its name: an event's start; an invoice's day raised and a payment's day received, each as the moment that day begins in the organization's time. Null where there is none."
+                    },
+                    "recordType": {
                         "oneOf": [
                             {
-                                "$ref": "#/components/schemas/id"
+                                "$ref": "#/components/schemas/pluginReferenceType"
                             },
                             {
                                 "type": "null"
                             }
                         ],
-                        "description": "The person here the line is about, such as a person gone from the source or one made who looks like someone on record. Null for none."
+                        "description": "The type of the record here the line is about, where there is one. For a person it is `person`, and the record is `person`. Null for none."
+                    },
+                    "record": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/reference"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "The record here the line is about, of the type `recordType` names, where there is one and it is not a person: its id and its name here. Null where there is none, where the record is a person, and where it is gone.",
+                        "x-references": "recordType"
+                    },
+                    "person": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/personReference"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "The person here the line is about: the person a record of people leads to, a membership's holder, a payer, a registrant, a household's payer. Given as every mention of a person is (SEC-10). Null for none.",
+                        "x-references": "person"
+                    },
+                    "differences": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/importRecordDifference"
+                        },
+                        "maxItems": 100,
+                        "description": "For a record the import left because it differs from what the source gives, each field that differs, in the order the record's own answer gives them; empty for any other line."
+                    },
+                    "step": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What an admin does to settle the line, as one short sentence; \"Nothing to do\" where the line is information. Where the step is at the source, it names the source by its plugin's name. Null only for a line written before this field existed."
+                    },
+                    "stepAt": {
+                        "oneOf": [
+                            {
+                                "$ref": "#/components/schemas/importStepPlace"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ],
+                        "description": "Where the step is done: `here`, on the page of `record` or `person`, or `source`, at the record in the source's own system. Null where the step is done on a settings page, on another line of this list or nowhere in particular, and for \"Nothing to do\"."
+                    },
+                    "sourceUrl": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The address of the record in the source's own admin screens, given by the source's plugin. Null where the plugin gives none. Derived."
                     },
                     "settled": {
                         "type": "boolean",
@@ -218125,10 +218261,18 @@
                         "items": [
                             {
                                 "etag": "\"l5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
-                                "type": "person",
+                                "type": "events",
                                 "sourceReference": "SRC-55102",
-                                "reason": "No person here has this email address.",
-                                "personId": null,
+                                "reason": "It gives no place.",
+                                "name": "Example Event",
+                                "at": "2030-05-04T18:00:00Z",
+                                "recordType": null,
+                                "record": null,
+                                "person": null,
+                                "differences": [],
+                                "step": "Give it a place at the source",
+                                "stepAt": "source",
+                                "sourceUrl": null,
                                 "settled": false,
                                 "linkable": false
                             }

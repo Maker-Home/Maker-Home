@@ -6,7 +6,9 @@ namespace App\Services\Imports;
 
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\Imports\ImportLinkType;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipStatus;
 use App\Models\Memberships\Membership;
@@ -17,6 +19,7 @@ use App\Services\BillingSwitch\SourceRoll;
 use App\Services\Memberships\MembershipPlans;
 use App\Services\Memberships\MembershipStatusService;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\LineDetails;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -208,7 +211,7 @@ final readonly class ImportComparison
                 : $status === MembershipStatus::Good || $status === MembershipStatus::Grace;
             if ($differs) {
                 $held++;
-                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has disabled it, and its status here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null);
+                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has disabled it, and its status here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null, self::statusLine($one));
             }
         }
 
@@ -246,7 +249,7 @@ final readonly class ImportComparison
         $recordPeople = $this->recordPeople($pluginId, array_values(array_filter(array_map(static fn (array $one): ?string => $one['personReference'], $read), static fn (?string $reference): bool => $reference !== null)));
         foreach ($read as $one) {
             if ($one['membershipId'] !== null && array_key_exists($one['membershipId'], $wanted) && self::wantsOf($wanted[$one['membershipId']], $recordPeople[$one['personReference'] ?? ''] ?? null, false)) {
-                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has it in force, and here its person does not stand good or in grace.', $recordPeople[$one['personReference'] ?? ''] ?? null);
+                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has it in force, and here its person does not stand good or in grace.', $recordPeople[$one['personReference'] ?? ''] ?? null, self::statusLine($one));
             }
         }
 
@@ -270,7 +273,7 @@ final readonly class ImportComparison
                         $byStatus[$one['status']->value]['here']++;
                     } elseif ($hereStatus !== null && $one['planId'] === $plan->id && ! array_key_exists((int) $one['membershipId'], $wanted)) {
                         // Status is a field of the person's account, so the line names who it is about and says no more (SEC-10).
-                        $tally->difference(ImportType::Memberships->value, $one['reference'], 'Its status here is not the one the source gives it.', $recordPeople[$one['personReference'] ?? ''] ?? null);
+                        $tally->difference(ImportType::Memberships->value, $one['reference'], 'Its status here is not the one the source gives it.', $recordPeople[$one['personReference'] ?? ''] ?? null, self::statusLine($one));
                     }
                 }
             }
@@ -369,5 +372,27 @@ final readonly class ImportComparison
             ImportLinkType::Plan => 'plans made from plans of the source',
             ImportLinkType::Program => 'programs made from sessions of the source',
         };
+    }
+
+    /**
+     * What a line about a membership whose status differs says beside its reason: its plan's name, the
+     * membership, a look at it here, and that its status differs, named alone, since status is a field of the
+     * person's account (SEC-10).
+     *
+     * @param  array{planId: ?int, membershipId: ?int}  $one  The membership as the tally read it.
+     */
+    private static function statusLine(array $one): LineDetails
+    {
+        $name = $one['planId'] === null ? null : Plan::query()->whereKey($one['planId'])->value('name');
+
+        return new LineDetails(
+            is_string($name) ? $name : null,
+            null,
+            $one['membershipId'] === null ? null : PluginReferenceType::Membership,
+            $one['membershipId'],
+            'Look at the membership here',
+            ImportStepPlace::Here,
+            [['field' => 'status', 'source' => null, 'here' => null]],
+        );
     }
 }

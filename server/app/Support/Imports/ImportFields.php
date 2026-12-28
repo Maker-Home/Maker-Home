@@ -170,6 +170,9 @@ final readonly class ImportFields
     /** The day the source voided an invoice, where it did. */
     public const string VOIDED_ON = 'voidedOn';
 
+    /** The number the source names an invoice or a payment by to people, where it gives one; never a key. */
+    public const string NUMBER = 'number';
+
     /** The source's id of a refund that gave back part of a payment, under {@see refundField()}. */
     public const string REFUND_ID = 'id';
 

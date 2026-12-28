@@ -4,20 +4,30 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\People\PersonMerger;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Imports\ImportRunType;
+use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
+use App\Enums\Integrations\PluginState;
 use App\Jobs\Imports\RunImport;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\Imports\ImportEngine;
+use App\Services\Integrations\PluginAdministration;
+use App\Services\Integrations\PluginRegistry;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
+use App\Support\Imports\ImportTally;
+use App\Support\Imports\UnplacedEntry;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
+use Tests\Support\FakeActorContext;
 
 /** The five operations of the imports tag, each through the whole API layer (MIG-2, MIG-3, MIG-29). */
 final class ImportOperationsTest extends ImportsTestCase
@@ -157,16 +167,92 @@ final class ImportOperationsTest extends ImportsTestCase
         $first = $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?limit=1', headers: $as);
 
         $read->assertStatus(200)->assertJsonPath('id', $run->publicId->value)->assertJsonPath('unplacedCount', 2)->assertJsonPath('dryRun', true);
-        $first->assertStatus(200)->assertJsonPath('items.0', ['type' => 'people', 'sourceReference' => 'u1', 'reason' => 'It has no name. Correct it at the source; the next run reads it again.', 'personId' => null, 'settled' => false, 'linkable' => false]);
+        $first->assertStatus(200)->assertJsonPath('items.0', ['type' => 'people', 'sourceReference' => 'u1', 'reason' => 'It has no name.', 'name' => null, 'at' => null, 'recordType' => null, 'record' => null, 'person' => null, 'differences' => [], 'step' => "Correct it at {$source->name()}; the next run reads it again", 'stepAt' => 'source', 'sourceUrl' => null, 'settled' => false, 'linkable' => false]);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
         $second = $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?cursor='.urlencode((string) $first->json('nextCursor')), headers: $as);
-        $second->assertStatus(200)->assertJsonPath('items.0.reason', 'Its day of birth is not a day. Correct it at the source; the next run reads it again.')->assertJsonPath('nextCursor', null);
+        $second->assertStatus(200)->assertJsonPath('items.0.reason', 'Its day of birth is not a day.')->assertJsonPath('items.0.name', 'Lark Sample')->assertJsonPath('nextCursor', null);
 
         $unknown = $this->ids->next()->value;
         $this->callOperation('GET', '/api/v1/importRuns/'.$unknown, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/importRuns/'.$unknown.'/unplacedRecords', headers: $as)->assertStatus(404);
         $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'?fields=all', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['fields']]]);
         $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?type=people', headers: $as)->assertStatus(400);
+    }
+
+    public function test_a_line_about_a_person_here_names_them_by_the_person_alone(): void
+    {
+        $source = $this->source();
+        [, $as] = $this->signedIn([Permission::SystemImportRunView]);
+        $this->held->hold($source->name(), self::personRecord('g1', 'Gone Sample'), self::personRecord('g2', 'Kept Sample'));
+        $this->importFrom($source);
+        $gone = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'g1')->sole()->localId())->sole();
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('g2', 'Kept Sample'));
+        $run = $this->importFrom($source);
+
+        $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords', headers: $as)->assertStatus(200)->assertJsonPath('items.0.sourceReference', 'g1')
+            ->assertJsonPath('items.0.recordType', 'person')->assertJsonPath('items.0.person.id', $gone->public_id)->assertJsonPath('items.0.person.name', $gone->display_name)
+            ->assertJsonPath('items.0.record', null)->assertJsonPath('items.0.name', null)->assertJsonPath('items.0.step', 'Nothing to do');
+    }
+
+    public function test_a_line_written_with_nothing_beside_its_reason_reads_back_with_nothing_more(): void
+    {
+        $source = $this->source();
+        $runs = $this->runs();
+        $running = $runs->start($source, true, null, null, false);
+        $this->assertInstanceOf(ImportRunRecord::class, $running);
+        $tally = new ImportTally;
+        $tally->difference('people', 'x1', 'A line of no more than its reason.');
+
+        $run = $runs->finish($running, $tally, [], null);
+
+        $this->assertEquals(new UnplacedEntry('people', 'x1', 'A line of no more than its reason.'), $this->entryOf($run, 'people', 'x1'));
+    }
+
+    public function test_a_dry_runs_line_names_no_record_the_run_undid(): void
+    {
+        $source = $this->source(['readsPlans']);
+        $this->held->hold($source->name(), new ImportedRecord(ImportType::Plans, 'lv-dry', [
+            ImportFields::NAME => 'Dry '.$this->tail(),
+            ImportFields::PLAN_PRICE => 2000,
+            ImportFields::CURRENCY => 'USD',
+            ImportFields::PLAN_TERM => ImportFields::TERM_MONTHLY,
+            ImportFields::PLAN_TERM_ASSUMED => false,
+            ImportFields::PLAN_RENEWS_FROM_JOIN => true,
+            ImportFields::PEOPLE_COVERED => 1,
+            ImportFields::NEEDS_APPROVAL => false,
+        ]));
+
+        $dry = $this->importFrom($source, true);
+        $real = $this->importFrom($source);
+
+        $this->assertSame([null, null], [$this->entryOf($dry, 'plans', 'lv-dry')->recordType, $this->entryOf($dry, 'plans', 'lv-dry')->record], 'The plan a dry run made was undone with it.');
+        $this->assertSame(PluginReferenceType::Plan, $this->entryOf($real, 'plans', 'lv-dry')->recordType, 'A real run names the plan it made.');
+        $this->assertNotNull($this->entryOf($real, 'plans', 'lv-dry')->record);
+    }
+
+    public function test_a_lines_address_at_the_source_is_given_where_its_plugin_declares_it_and_none_where_it_declares_none_or_is_off(): void
+    {
+        [, $as] = $this->signedIn([Permission::SystemImportRunView]);
+        $linking = $this->source(['linksRecords']);
+        $plain = $this->source();
+        $read = function (InstalledPlugin $source) use ($as): mixed {
+            $this->held->linkRecords($source->name(), 'https://source.example/admin/{type}/{id}');
+            $this->held->hold($source->name(), self::personRecord('u1', ''));
+            $run = $this->importFrom($source, true);
+
+            return fn (): mixed => $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords', headers: $as)->assertStatus(200)->json('items.0.sourceUrl');
+        };
+        $linked = $read($linking);
+        $unlinked = $read($plain);
+
+        $this->assertSame('https://source.example/admin/people/u1', $linked());
+        $this->assertNull($unlinked(), 'A plugin that declares no address gives none.');
+        $administration = $this->app->make(PluginAdministration::class);
+        $off = $this->actors->actingAs(FakeActorContext::person(), static fn (): InstalledPlugin|Refusal => DB::transaction(static fn (): InstalledPlugin|Refusal => $administration->changeState($linking, PluginState::Off)));
+        $this->assertInstanceOf(InstalledPlugin::class, $off);
+        $this->app->forgetInstance(PluginRegistry::class);
+        $this->assertNull($linked(), 'Nor one that is off.');
     }
 
     public function test_one_person_is_refreshed_and_another_persons_id_is_refused_as_one_of_none(): void

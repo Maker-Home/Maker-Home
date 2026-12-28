@@ -13,7 +13,9 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\SessionRequests\SessionRequestEnd;
 use App\Enums\Sessions\AgeLine;
 use App\Enums\Sessions\ProgramAudience;
@@ -929,6 +931,60 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->assertSame($before, [$this->broughtSession($source, 'ev-changed')->getAttributes(), $this->broughtSession($source, 'ev-canceled')->getAttributes()], 'Nothing of either is written.');
         $this->assertSame([2, 0], [$run->refusedCount, $run->changedCount]);
         $this->assertSame([['events', 'ev-changed', SessionImport::CHANGED_HERE, null], ['events', 'ev-canceled', SessionImport::CHANGED_HERE, null]], $this->differencesOf($run));
+    }
+
+    public function test_a_line_says_its_step_and_where_it_is_done(): void
+    {
+        $source = $this->classSource();
+        $program = $this->program();
+        $start = $this->moment(5);
+        $records = [
+            self::sessionRecord('ev-draft', $start, [ImportFields::TITLE => $program->name, ImportFields::instructorField(0) => 'pe-nobody-'.$this->tail()]),
+            self::sessionRecord('ev-no-place', $start, [ImportFields::PLACE => null]),
+        ];
+        $this->held->hold($source->name(), ...$records);
+
+        $run = $this->importFrom($source);
+
+        $draft = $this->entryOf($run, 'events', 'ev-draft', SessionImport::BROUGHT_AS_DRAFT);
+        $session = $this->broughtSession($source, 'ev-draft');
+        $this->assertSame([$program->name, SessionImport::NAME_AN_INSTRUCTOR, ImportStepPlace::Here, PluginReferenceType::Session, $session->public_id], [$draft->name, $draft->step, $draft->stepAt, $draft->recordType, $draft->record?->id->value]);
+        $this->assertSame($start->getTimestamp(), $draft->at?->getTimestamp());
+        $noPlace = $this->entryOf($run, 'events', 'ev-no-place');
+        $this->assertSame(["Give it a place at {$source->name()}", ImportStepPlace::Source, null], [$noPlace->step, $noPlace->stepAt, $noPlace->record]);
+
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($session, 'Canceled here.'));
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), ...$records);
+        $again = $this->importFrom($source);
+
+        $canceled = $this->entryOf($again, 'events', 'ev-draft');
+        $this->assertSame([SessionImport::CHANGED_HERE, SessionImport::NOTHING_TO_DO, null], [$canceled->reason, $canceled->step, $canceled->stepAt]);
+        $this->assertContains(['field' => 'canceled', 'source' => 'live', 'here' => 'canceled'], $canceled->differences);
+    }
+
+    public function test_an_event_changed_here_names_its_title_its_start_and_the_session_and_lists_the_fields_that_differ(): void
+    {
+        $source = $this->sessionSource();
+        $start = $this->moment(5);
+        $this->held->hold($source->name(), self::sessionRecord('ev-changed', $start));
+        $this->importFrom($source);
+        $session = $this->broughtSession($source, 'ev-changed');
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$this->people->person()]));
+        $moved = $start->addDay();
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::sessionRecord('ev-changed', $moved));
+
+        $run = $this->importFrom($source);
+
+        $line = $this->entryOf($run, 'events', 'ev-changed');
+        $iso = static fn (CarbonImmutable $at): string => $at->utc()->format('Y-m-d\TH:i:s\Z');
+        $this->assertSame([self::titleOf('ev-changed'), $moved->getTimestamp(), PluginReferenceType::Session, $session->public_id], [$line->name, $line->at?->getTimestamp(), $line->recordType, $line->record?->id->value]);
+        $this->assertSame([
+            ['field' => 'startsAt', 'source' => $iso($moved), 'here' => $iso($start)],
+            ['field' => 'endsAt', 'source' => $iso($moved->addHours(2)), 'here' => $iso($start->addHours(2))],
+            ['field' => 'instructors', 'source' => null, 'here' => null],
+        ], $line->differences, 'Who teaches it is named alone, never by its people.');
     }
 
     public function test_a_change_saved_here_while_the_run_reads_an_event_is_left_and_counted_refused(): void

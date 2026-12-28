@@ -17,7 +17,9 @@ use App\Enums\CredentialType;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\ProgramType;
 use App\Enums\Sessions\SessionPlaceType;
@@ -36,6 +38,7 @@ use App\Models\Sessions\SessionInstructor;
 use App\Services\SessionRequests\SessionRequests;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRepository;
+use App\Services\Sessions\SessionRules;
 use App\Support\Audit\Actor;
 use App\Support\Documents\DocumentText;
 use App\Support\Hooks\HookAnnouncement;
@@ -45,6 +48,7 @@ use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSessionsRead;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\LineDetails;
 use App\Support\Imports\ProgramNameMatch;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
@@ -123,6 +127,21 @@ final readonly class SessionImport
     /** What the run lists of a class it publishes with no instructor, because people registered for it at the source. */
     public const string PUBLISHED_UNTAUGHT = 'Published with no instructor: people registered for it at the source, and none of its hosts can teach it here.';
 
+    /** Why a session the source gives no place is not placed. */
+    private const string NO_PLACE = 'It gives no place.';
+
+    /** Why a published session the source now shows to its admins alone is not changed. */
+    private const string NEVER_A_DRAFT = 'The source shows it to its admins alone, and a published session is never taken back. Cancel it here if it should not be shown.';
+
+    /** The step of a line that is information alone. */
+    public const string NOTHING_TO_DO = 'Nothing to do';
+
+    /** The step of a line that waits for the server's upgrade. */
+    public const string UNTIL_UPGRADED = 'Nothing until the server\'s upgrade finishes';
+
+    /** The step of a class with no instructor. */
+    public const string NAME_AN_INSTRUCTOR = 'Name an instructor';
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction each session is placed in. Its default connection is asked at each call.
      * @param  ImportLinks  $links  The link of each session brought.
@@ -144,6 +163,7 @@ final readonly class SessionImport
      * @param  Dispatcher  $jobs  Pushes the cancel of the registrations made here of a session the source deleted.
      * @param  HookQueue  $queue  The queue that job goes on.
      * @param  ClockInterface  $clock  When that cancel happened.
+     * @param  SessionRules  $rules  The title of a session gone from the source.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -166,6 +186,7 @@ final readonly class SessionImport
         private Dispatcher $jobs,
         private HookQueue $queue,
         private ClockInterface $clock,
+        private SessionRules $rules,
     ) {}
 
     /**
@@ -247,7 +268,7 @@ final readonly class SessionImport
             self::countAtSource($record, $tally);
             $end = ImportFields::moment($record->fields, ImportFields::ENDS_AT);
             if (! $end instanceof \DateTimeImmutable) {
-                $tally->unplaced(self::LINE_TYPE, $record->externalId, $end === false ? 'Its end is not a moment with an offset.' : 'It gives no end.');
+                $tally->unplaced(self::LINE_TYPE, $record->externalId, $end === false ? 'Its end is not a moment with an offset.' : 'It gives no end.', details: self::line($record, null, "Give it an end at {$sourceName}", ImportStepPlace::Source));
 
                 continue;
             }
@@ -304,8 +325,9 @@ final readonly class SessionImport
         }
         foreach ($this->links->notAmong($pluginId, ImportLinkType::Event, $read) as $link) {
             $externalId = $link->source_reference;
+            $named = $this->goneLine($link->localId());
             if (! $this->links->canEndGone()) {
-                $tally->difference(self::LINE_TYPE, $externalId, PeopleImport::UPGRADE_PENDING);
+                $tally->difference(self::LINE_TYPE, $externalId, PeopleImport::UPGRADE_PENDING, details: $named(self::UNTIL_UPGRADED, null));
 
                 continue;
             }
@@ -342,18 +364,18 @@ final readonly class SessionImport
             });
             if ($outcome === self::GONE_CHANGED_HERE) {
                 $tally->count(ImportOutcome::Unchanged);
-                $tally->difference(self::LINE_TYPE, $externalId, self::GONE_CHANGED_HERE);
+                $tally->difference(self::LINE_TYPE, $externalId, self::GONE_CHANGED_HERE, details: $named(self::NOTHING_TO_DO, null));
 
                 continue;
             }
             if (is_string($outcome)) {
-                $tally->refused(self::LINE_TYPE, $externalId, $outcome);
+                $tally->refused(self::LINE_TYPE, $externalId, $outcome, details: $named('Correct it here', ImportStepPlace::Here));
 
                 continue;
             }
             $tally->count($outcome);
             if ($outcome === ImportOutcome::Changed) {
-                $tally->difference(self::LINE_TYPE, $externalId, self::GONE);
+                $tally->difference(self::LINE_TYPE, $externalId, self::GONE, details: $named(self::NOTHING_TO_DO, null));
             }
         }
     }
@@ -434,6 +456,8 @@ final readonly class SessionImport
                 continue;
             }
             $reference = (string) $externalId;
+            $fields = $read->full[$reference]->fields ?? [];
+            $line = static fn (string $step, ?ImportStepPlace $stepAt): LineDetails => new LineDetails($titles[$externalId] ?? null, self::momentOf($fields), PluginReferenceType::Session, $session->id, $step, $stepAt);
             $carried = $general->tagsOf($tags[$externalId] ?? []);
             if ($general->byTitle($titles[$externalId] ?? null)) {
                 $tally->typeEventByTitle();
@@ -446,14 +470,14 @@ final readonly class SessionImport
                 $whole = count($own) === 1 ? [$own[0] => $whole[$own[0]]] : array_intersect_key($whole, array_flip($own === [] ? array_keys($whole) : $own));
             }
             if (count($whole) === 1) {
-                $tally->difference(self::LINE_TYPE, $reference, 'It now matches the program '.reset($whole).'. An event brought as an event of type Event stays one.');
+                $tally->difference(self::LINE_TYPE, $reference, 'It now matches the program '.reset($whole).'. An event brought as an event of type Event stays one.', details: $line(self::NOTHING_TO_DO, null));
             } elseif ($whole !== []) {
                 $tally->programMatch(false);
-                $tally->difference(self::LINE_TYPE, $reference, 'It matches more than one program: '.implode(', ', $whole).'.');
+                $tally->difference(self::LINE_TYPE, $reference, 'It matches more than one program: '.implode(', ', $whole).'.', details: $line('Rename all but one of the programs here', ImportStepPlace::Here));
             } elseif ($match['inParts'] !== []) {
                 $tally->programMatch(true);
                 $names = $match['inParts'];
-                $tally->difference(self::LINE_TYPE, $reference, (count($names) === 1 ? 'Its title holds the name of ' : 'Its title holds the names of ').implode(', ', $names).'; it was left an event of type Event.');
+                $tally->difference(self::LINE_TYPE, $reference, (count($names) === 1 ? 'Its title holds the name of ' : 'Its title holds the names of ').implode(', ', $names).'; it was left an event of type Event.', details: $line(self::NOTHING_TO_DO, null));
             }
         }
     }
@@ -478,12 +502,13 @@ final readonly class SessionImport
         $wanted = $this->wanted($record, $currency);
         $link = $this->links->find($pluginId, ImportLinkType::Event, $record->externalId);
         if (is_string($wanted)) {
+            $step = $wanted === self::NO_PLACE ? "Give it a place at {$sourceName}" : "Correct it at {$sourceName}";
             if ($link === null) {
-                $tally->unplaced(self::LINE_TYPE, $record->externalId, $wanted);
+                $tally->unplaced(self::LINE_TYPE, $record->externalId, $wanted, details: self::line($record, null, $step, ImportStepPlace::Source));
             } else {
                 $tally->count(ImportOutcome::Unchanged);
-                $tally->difference(self::LINE_TYPE, $record->externalId, $wanted);
-                $this->placeRegistrationsAlone($pluginId, $link, $record, $tally);
+                $tally->difference(self::LINE_TYPE, $record->externalId, $wanted, details: self::line($record, $link->localId(), $step, ImportStepPlace::Source));
+                $this->placeRegistrationsAlone($pluginId, $sourceName, $link, $record, $tally);
             }
 
             return $link !== null;
@@ -494,14 +519,19 @@ final readonly class SessionImport
             [$hosts] = $this->hostsOf($pluginId, $wanted['hosts'], null, []);
             $program = $this->programImport->programFor($pluginId, $sourceName, $record->externalId, $wanted, $hosts, $tally, $type, $untagged);
             if (is_string($program)) {
-                $tally->unplaced(self::LINE_TYPE, $record->externalId, $program);
+                [$step, $stepAt] = match ($program) {
+                    ProgramImport::SEVERAL => ['Rename all but one of the programs here', null],
+                    ProgramImport::NO_CATEGORY => ["Name a category for untagged events in the import's settings, or tag it at {$sourceName}", null],
+                    default => ["Correct it at {$sourceName}", ImportStepPlace::Source],
+                };
+                $tally->unplaced(self::LINE_TYPE, $record->externalId, $program, details: self::line($record, null, $step, $stepAt));
 
                 return false;
             }
 
-            return $this->bringSession($pluginId, $record, $wanted, $program, $tally);
+            return $this->bringSession($pluginId, $sourceName, $record, $wanted, $program, $tally);
         }
-        $this->change($pluginId, $link, $session, $record, $wanted, $untagged, $tally);
+        $this->change($pluginId, $sourceName, $link, $session, $record, $wanted, $untagged, $tally);
 
         return true;
     }
@@ -516,13 +546,14 @@ final readonly class SessionImport
      * in the same transaction ({@see ImportedRegistrations}).
      *
      * @param  int  $pluginId  The source's plugin record.
+     * @param  string  $sourceName  The source's name.
      * @param  ImportedRecord  $record  The session in full.
      * @param  Wanted  $wanted  What was read.
      * @param  ProgramDetails  $program  Its program.
      * @param  ImportTally  $tally  What the run has done.
      * @return bool Whether it was made.
      */
-    private function bringSession(int $pluginId, ImportedRecord $record, array $wanted, ProgramDetails $program, ImportTally $tally): bool
+    private function bringSession(int $pluginId, string $sourceName, ImportedRecord $record, array $wanted, ProgramDetails $program, ImportTally $tally): bool
     {
         $externalId = $record->externalId;
         [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $program, []);
@@ -544,13 +575,13 @@ final readonly class SessionImport
             );
             if ($made instanceof Refusal) {
                 $connection->rollBack();
-                $tally->unplaced(self::LINE_TYPE, $externalId, self::wordsOf($made));
+                $tally->unplaced(self::LINE_TYPE, $externalId, self::wordsOf($made), details: self::line($record, null, "Correct it at {$sourceName}", ImportStepPlace::Source));
 
                 return false;
             }
             $sessionLink = $this->links->link($pluginId, ImportLinkType::Event, $externalId, $made->id);
             $this->keepDigest($sessionLink, $made);
-            $this->registrations->place($pluginId, $made, $sessionLink, $record, $tally, $this->repository->isOver($made));
+            $this->registrations->place($pluginId, $sourceName, $made, $sessionLink, $record, $tally, $this->repository->isOver($made));
             $connection->commit();
         } catch (\Throwable $thrown) {
             $connection->rollBack();
@@ -559,7 +590,7 @@ final readonly class SessionImport
         }
         $tally->count(ImportOutcome::Made);
         foreach ([...self::differencesFromProgram($wanted, $program), ...$notes] as $note) {
-            $tally->difference(self::LINE_TYPE, $externalId, $note);
+            $tally->difference(self::LINE_TYPE, $externalId, $note, details: $this->noteLine($note, $wanted, $made->id, $program));
         }
         // Told as a class published here tells them, once it is on record; a draft, or a class over, tells nobody.
         if ($published) {
@@ -661,6 +692,7 @@ final readonly class SessionImport
      * publishes it, over or not and taught or not, as it would have been brought ({@see bringSession()}).
      *
      * @param  int  $pluginId  The source's plugin record.
+     * @param  string  $sourceName  The source's name.
      * @param  ImportLink  $link  The session's link.
      * @param  Session  $session  The linked session.
      * @param  ImportedRecord  $record  The session in full.
@@ -668,7 +700,7 @@ final readonly class SessionImport
      * @param  ?Category  $untagged  The category a session with no tag brings to its program of type event; null for none.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function change(int $pluginId, ImportLink $link, Session $session, ImportedRecord $record, array $wanted, ?Category $untagged, ImportTally $tally): void
+    private function change(int $pluginId, string $sourceName, ImportLink $link, Session $session, ImportedRecord $record, array $wanted, ?Category $untagged, ImportTally $tally): void
     {
         $externalId = $record->externalId;
         $program = $this->programs->getByKeys([$session->program_id])[$session->program_id] ?? throw new \LogicException('A session names a program that is on record.');
@@ -693,8 +725,8 @@ final readonly class SessionImport
         try {
             $session = Session::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
             if ($this->changedHere($link->refresh(), $session)) {
-                $tally->refused(self::LINE_TYPE, $externalId, self::CHANGED_HERE);
-                $this->registrations->place($pluginId, $session, $link, $record, $tally, $this->repository->isOver($session));
+                $tally->refused(self::LINE_TYPE, $externalId, self::CHANGED_HERE, details: self::wantedLine($wanted, $session->id, self::NOTHING_TO_DO, null, $this->differencesHere($session, $wanted, $people, $named)));
+                $this->registrations->place($pluginId, $sourceName, $session, $link, $record, $tally, $this->repository->isOver($session));
                 $connection->commit();
 
                 return;
@@ -729,7 +761,7 @@ final readonly class SessionImport
                 $this->keepDigest($link, $session);
                 $connection->commit();
             }
-            $this->registrations->place($pluginId, $session, $link, $record, $tally, $this->repository->isOver($session));
+            $this->registrations->place($pluginId, $sourceName, $session, $link, $record, $tally, $this->repository->isOver($session));
             $connection->commit();
         } catch (\Throwable $thrown) {
             while ($connection->transactionLevel() > $level) {
@@ -740,7 +772,7 @@ final readonly class SessionImport
         }
         if ($outcome instanceof Refusal) {
             $tally->count(ImportOutcome::Unchanged);
-            $tally->difference(self::LINE_TYPE, $externalId, 'It differs here, and is not changed: '.self::wordsOf($outcome));
+            $tally->difference(self::LINE_TYPE, $externalId, 'It differs here, and is not changed: '.self::wordsOf($outcome), details: self::wantedLine($wanted, $session->id, $outcome->message === self::NEVER_A_DRAFT ? 'Cancel it here if it should not be shown' : 'Correct it here', ImportStepPlace::Here));
 
             return;
         }
@@ -751,7 +783,7 @@ final readonly class SessionImport
             $this->tellRequests($session);
         }
         foreach ($notes as $note) {
-            $tally->difference(self::LINE_TYPE, $externalId, $note);
+            $tally->difference(self::LINE_TYPE, $externalId, $note, details: $this->noteLine($note, $wanted, $session->id, $program));
         }
     }
 
@@ -761,19 +793,20 @@ final readonly class SessionImport
      * a record of its own.
      *
      * @param  int  $pluginId  The source's plugin record.
+     * @param  string  $sourceName  The source's name.
      * @param  ImportLink  $link  The session's link.
      * @param  ImportedRecord  $record  The session in full.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function placeRegistrationsAlone(int $pluginId, ImportLink $link, ImportedRecord $record, ImportTally $tally): void
+    private function placeRegistrationsAlone(int $pluginId, string $sourceName, ImportLink $link, ImportedRecord $record, ImportTally $tally): void
     {
         if (! $this->registrations->ready()) {
             return;
         }
-        $this->connections->connection()->transaction(function () use ($pluginId, $link, $record, $tally): void {
+        $this->connections->connection()->transaction(function () use ($pluginId, $sourceName, $link, $record, $tally): void {
             $session = Session::query()->whereKey($link->localId())->lockForUpdate()->first();
             if ($session !== null) {
-                $this->registrations->place($pluginId, $session, $link, $record, $tally, $this->repository->isOver($session));
+                $this->registrations->place($pluginId, $sourceName, $session, $link, $record, $tally, $this->repository->isOver($session));
             }
         });
     }
@@ -822,7 +855,7 @@ final readonly class SessionImport
     {
         $published = $session->published_at !== null;
         if ($published && ! $wanted['published']) {
-            return new Refusal(RefusalCode::InvalidArgument, 'The source shows it to its admins alone, and a published session is never taken back. Cancel it here if it should not be shown.', 'A published session is never made a draft.');
+            return new Refusal(RefusalCode::InvalidArgument, self::NEVER_A_DRAFT, 'A published session is never made a draft.');
         }
         $over = $this->repository->isOver($session);
         $any = false;
@@ -1007,7 +1040,7 @@ final readonly class SessionImport
         }
         $place = ImportFields::text($fields, ImportFields::PLACE);
         if ($place === null) {
-            return 'It gives no place.';
+            return self::NO_PLACE;
         }
         $audience = match (ImportFields::text($fields, ImportFields::AUDIENCE) ?? ImportFields::AUDIENCE_EVERYONE) {
             ImportFields::AUDIENCE_EVERYONE => ProgramAudience::Everyone,
@@ -1110,6 +1143,172 @@ final readonly class SessionImport
         ]);
 
         return $validator->fails() ? (string) $validator->errors()->first() : null;
+    }
+
+    /**
+     * What a line about a session read says beside its reason: its title and start at the source, and the session
+     * here where there is one.
+     *
+     * @param  ImportedRecord  $record  The session as read.
+     * @param  ?int  $sessionId  The row key of the session here; null for none.
+     * @param  string  $step  What settles it.
+     * @param  ?ImportStepPlace  $stepAt  Where.
+     */
+    private static function line(ImportedRecord $record, ?int $sessionId, string $step, ?ImportStepPlace $stepAt): LineDetails
+    {
+        return new LineDetails(ImportFields::text($record->fields, ImportFields::TITLE), self::momentOf($record->fields), $sessionId === null ? null : PluginReferenceType::Session, $sessionId, $step, $stepAt);
+    }
+
+    /**
+     * What a line about a session read and understood says beside its reason, as {@see line()} does.
+     *
+     * @param  Wanted  $wanted  What was read.
+     * @param  int  $sessionId  The row key of the session here.
+     * @param  string  $step  What settles it.
+     * @param  ?ImportStepPlace  $stepAt  Where.
+     * @param  list<array{field: string, source: ?string, here: ?string}>  $differences  The fields that differ.
+     */
+    private static function wantedLine(array $wanted, int $sessionId, string $step, ?ImportStepPlace $stepAt, array $differences = []): LineDetails
+    {
+        return new LineDetails($wanted['title'], $wanted['startsAt'], PluginReferenceType::Session, $sessionId, $step, $stepAt, $differences);
+    }
+
+    /**
+     * What a line about a session gone from the source says beside its reason: its title and start here.
+     *
+     * @param  int  $sessionId  The session's row key.
+     * @return \Closure(string, ?ImportStepPlace): LineDetails
+     */
+    private function goneLine(int $sessionId): \Closure
+    {
+        $session = Session::query()->whereKey($sessionId)->first();
+        $title = $session === null ? null : ($this->rules->of([$session])[$session->id] ?? null)?->title;
+        $at = $session?->starts_at === null ? null : \DateTimeImmutable::createFromInterface($session->starts_at);
+
+        return static fn (string $step, ?ImportStepPlace $stepAt): LineDetails => new LineDetails($title, $at, $session === null ? null : PluginReferenceType::Session, $session?->id, $step, $stepAt);
+    }
+
+    /**
+     * The start a record of a session gives; null where it gives none that can be read.
+     *
+     * @param  array<string, mixed>  $fields  The record's fields.
+     */
+    private static function momentOf(array $fields): ?\DateTimeImmutable
+    {
+        $at = ImportFields::moment($fields, ImportFields::STARTS_AT);
+
+        return $at instanceof \DateTimeImmutable ? $at : null;
+    }
+
+    /**
+     * What a note about a session says beside it: the step it asks, and for a program changed here, how the
+     * program differs from what the source gives.
+     *
+     * @param  string  $note  The note.
+     * @param  Wanted  $wanted  What was read.
+     * @param  int  $sessionId  The session's row key.
+     * @param  ProgramDetails  $program  Its program.
+     */
+    private function noteLine(string $note, array $wanted, int $sessionId, ProgramDetails $program): LineDetails
+    {
+        if (in_array($note, [self::BROUGHT_AS_DRAFT, self::STILL_A_DRAFT, self::PUBLISHED_UNTAUGHT], true)) {
+            return self::wantedLine($wanted, $sessionId, self::NAME_AN_INSTRUCTOR, ImportStepPlace::Here);
+        }
+        if ($note === self::PROGRAM_CHANGED_HERE) {
+            return self::wantedLine($wanted, $sessionId, self::NOTHING_TO_DO, null, $this->programDifferences($wanted, $program));
+        }
+        if (str_starts_with($note, 'Its host ') && str_contains($note, 'is not a person here yet')) {
+            return self::wantedLine($wanted, $sessionId, "Link the host's record to a person here", null);
+        }
+        if (str_starts_with($note, 'Its host ')) {
+            return self::wantedLine($wanted, $sessionId, "Add them to the program's instructors", ImportStepPlace::Here);
+        }
+        if (str_starts_with($note, 'It has more than ')) {
+            return self::wantedLine($wanted, $sessionId, self::NOTHING_TO_DO, null);
+        }
+
+        return self::wantedLine($wanted, $sessionId, 'Change the program here if it should follow', ImportStepPlace::Here);
+    }
+
+    /**
+     * How a program of type Event changed here differs from what the source gives, each part only where it differs.
+     *
+     * @param  Wanted  $wanted  What was read.
+     * @param  ProgramDetails  $program  The program.
+     * @return list<array{field: string, source: ?string, here: ?string}>
+     */
+    private function programDifferences(array $wanted, ProgramDetails $program): array
+    {
+        $shown = static fn (?Money $price): string => $price === null ? 'none' : LedgerAmounts::words($price);
+        $seats = static fn (?int $limit): string => $limit === null ? 'no limit' : (string) $limit;
+        $first = array_values(array_filter($program->pricingLevels, static fn (PricingLevelDetails $level): bool => ! $level->retired))[0] ?? null;
+        $differences = [];
+        if ($wanted['title'] !== null && $wanted['title'] !== $program->name) {
+            $differences[] = ['field' => 'name', 'source' => $wanted['title'], 'here' => $program->name];
+        }
+        if ($wanted['description'] !== $program->description) {
+            $differences[] = ['field' => 'description', 'source' => null, 'here' => null];
+        }
+        if ($wanted['audience'] !== $program->whoCanCome->audience) {
+            $differences[] = ['field' => 'audience', 'source' => $wanted['audience']->value, 'here' => $program->whoCanCome->audience->value];
+        }
+        foreach ([['memberPrice', $wanted['memberPrice'], $first?->memberPrice], ['nonmemberPrice', $wanted['nonmemberPrice'], $first?->nonmemberPrice]] as [$field, $source, $here]) {
+            if ($source?->amount !== $here?->amount || $source?->currency !== $here?->currency) {
+                $differences[] = ['field' => $field, 'source' => $shown($source), 'here' => $shown($here)];
+            }
+        }
+        if ($wanted['seats'] !== $program->seats) {
+            $differences[] = ['field' => 'seats', 'source' => $seats($wanted['seats']), 'here' => $seats($program->seats)];
+        }
+        $tags = $wanted['tags'];
+        $categories = array_map(strval(...), Category::query()->whereKey($program->categoryKeys)->pluck('name')->all());
+        sort($tags);
+        sort($categories);
+        if ($tags !== [] && $tags !== $categories) {
+            $differences[] = ['field' => 'categories', 'source' => implode(', ', $tags), 'here' => implode(', ', $categories)];
+        }
+
+        return $differences;
+    }
+
+    /**
+     * How a session changed here differs from what the source gives, in the parts its digest covers, each only
+     * where they disagree; who teaches it is named alone, never by its people.
+     *
+     * @param  Session  $session  The session.
+     * @param  Wanted  $wanted  What was read.
+     * @param  list<Person>  $people  The people the source's hosts would make its instructors.
+     * @param  list<int>  $named  The row keys of the people who teach it here.
+     * @return list<array{field: string, source: ?string, here: ?string}>
+     */
+    private function differencesHere(Session $session, array $wanted, array $people, array $named): array
+    {
+        $moment = static fn (\DateTimeInterface $at): string => \DateTimeImmutable::createFromInterface($at)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
+        $differences = [];
+        if ($session->starts_at->getTimestamp() !== $wanted['startsAt']->getTimestamp()) {
+            $differences[] = ['field' => 'startsAt', 'source' => $moment($wanted['startsAt']), 'here' => $moment($session->starts_at)];
+        }
+        if ($session->ends_at->getTimestamp() !== $wanted['endsAt']->getTimestamp()) {
+            $differences[] = ['field' => 'endsAt', 'source' => $moment($wanted['endsAt']), 'here' => $moment($session->ends_at)];
+        }
+        if ($session->place_type !== SessionPlaceType::Elsewhere || $session->place_words !== $wanted['place']) {
+            $differences[] = ['field' => 'place', 'source' => $wanted['place'], 'here' => $session->place_words ?? $session->place_type?->value];
+        }
+        $published = $session->published_at !== null;
+        if ($published !== $wanted['published']) {
+            $differences[] = ['field' => 'published', 'source' => $wanted['published'] ? 'published' : 'draft', 'here' => $published ? 'published' : 'draft'];
+        }
+        if ($session->canceled_at !== null) {
+            $differences[] = ['field' => 'canceled', 'source' => 'live', 'here' => 'canceled'];
+        }
+        $hosts = array_map(static fn (Person $person): int => $person->id, $people);
+        sort($hosts);
+        sort($named);
+        if ($hosts !== $named) {
+            $differences[] = ['field' => 'instructors', 'source' => null, 'here' => null];
+        }
+
+        return $differences;
     }
 
     /**

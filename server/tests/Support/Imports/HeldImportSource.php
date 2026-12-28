@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support\Imports;
 
 use App\Contracts\Capabilities\ImportPage;
+use App\Contracts\Capabilities\ImportRecordLinks;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MembershipRollWriter;
@@ -17,9 +18,10 @@ use App\Support\Refusal;
 /**
  * An import source a test places as a plugin folder of its own (INT-2), so the import
  * reaches it through the registry and its guard as it reaches a real one: it reads what the test holds
- * for it by its name in {@see HeldRecords}, and writes its roll there, where its manifest declares it.
+ * for it by its name in {@see HeldRecords}, writes its roll there, and gives the address of a record by the
+ * pattern the test sets there, where its manifest declares each.
  */
-final readonly class HeldImportSource implements ImportSourceInterface, MembershipRollWriter
+final readonly class HeldImportSource implements ImportRecordLinks, ImportSourceInterface, MembershipRollWriter
 {
     /**
      * @param  PluginContext  $context  Its name.
@@ -70,5 +72,17 @@ final readonly class HeldImportSource implements ImportSourceInterface, Membersh
     public function findMembership(RollWrite $write): string|Refusal|null
     {
         return $this->held->sourceOf($this->context->name)->findMembership($write);
+    }
+
+    /**
+     * The address the test's pattern gives a record.
+     *
+     * @param  string  $type  The line's type.
+     * @param  string  $externalId  The source's id for it.
+     */
+    #[\Override]
+    public function recordUrl(string $type, string $externalId): ?string
+    {
+        return $this->held->recordUrlOf($this->context->name, $type, $externalId);
     }
 }

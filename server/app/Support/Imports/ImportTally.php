@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 use App\Enums\Imports\ImportOutcome;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Memberships\MembershipStatus;
 
 /**
  * What one run has done so far (MIG-3): how many records came to each outcome, what it
  * could not place and why, with the differences it found in records it did place and the records it was
- * refused writing, each line naming the person here it is about where there is one, how many people it
+ * refused writing, each line naming the person here it is about where there is one, and, where its writer says,
+ * the record's name and moment, the record here, the step that settles it and the fields that differ, how many people it
  * made look like someone on record, every source id it read of each type, the household the source puts
  * each person placed in, or none, or whether the record said nothing of one, the chat accounts its
  * people carried, how many access cards they named and hold (never a card's number), the groups they are in at the source, and what the comparison needs of each membership. It is kept in memory for the run and
@@ -50,7 +53,7 @@ final class ImportTally
     /** @var array<string, int> Each outcome's count, by its value. */
     private array $outcomes = [];
 
-    /** @var list<array{type: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool}> What could not be placed, and the differences. */
+    /** @var list<array{type: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool, name: ?string, at: ?\DateTimeImmutable, recordType: ?PluginReferenceType, recordId: ?int, step: ?string, stepAt: ?ImportStepPlace, differences: list<array{field: string, source: ?string, here: ?string}>}> What could not be placed, and the differences. */
     private array $unplaced = [];
 
     /** How many people made look like someone already on record. */
@@ -157,10 +160,11 @@ final class ImportTally
      * @param  bool  $linkable  Whether it is a person's record that was read and matched nobody, so an
      *                          admin may link it to a person by hand.
      * @param  ?int  $personId  The row key of the person here it is about; null for none.
+     * @param  ?LineDetails  $details  What the line says beside its reason; null for nothing more.
      */
-    public function unplaced(string $type, string $reference, string $reason, bool $linkable = false, ?int $personId = null): void
+    public function unplaced(string $type, string $reference, string $reason, bool $linkable = false, ?int $personId = null, ?LineDetails $details = null): void
     {
-        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => true, 'linkable' => $linkable];
+        $this->unplaced[] = self::entry($type, $reference, $reason, $personId, true, $linkable, $details);
         $this->count(ImportOutcome::Unplaced);
     }
 
@@ -170,17 +174,19 @@ final class ImportTally
      * @param  string  $type  Its type at the source.
      * @param  string  $reference  The source's reference for it.
      * @param  string  $reason  Why, for an admin.
+     * @param  ?int  $personId  The row key of the person here it is about; null for none.
+     * @param  ?LineDetails  $details  What the line says beside its reason; null for nothing more.
      */
-    public function refused(string $type, string $reference, string $reason): void
+    public function refused(string $type, string $reference, string $reason, ?int $personId = null, ?LineDetails $details = null): void
     {
-        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => null, 'notPlaced' => false, 'linkable' => false];
+        $this->unplaced[] = self::entry($type, $reference, $reason, $personId, false, false, $details);
         $this->count(ImportOutcome::Refused);
     }
 
     /**
      * What could not be placed, with the differences and the refusals listed, in the order it was met.
      *
-     * @return list<array{type: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool}>
+     * @return list<array{type: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool, name: ?string, at: ?\DateTimeImmutable, recordType: ?PluginReferenceType, recordId: ?int, step: ?string, stepAt: ?ImportStepPlace, differences: list<array{field: string, source: ?string, here: ?string}>}>
      */
     public function unplacedRecords(): array
     {
@@ -217,10 +223,11 @@ final class ImportTally
      * @param  string  $reference  The source's reference for it.
      * @param  string  $reason  What differs, for an admin; it names nobody.
      * @param  ?int  $personId  The row key of the person here it is about, whose name an admin reads beside it; null for none.
+     * @param  ?LineDetails  $details  What the line says beside its reason; null for nothing more.
      */
-    public function difference(string $type, string $reference, string $reason, ?int $personId = null): void
+    public function difference(string $type, string $reference, string $reason, ?int $personId = null, ?LineDetails $details = null): void
     {
-        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false, 'linkable' => false];
+        $this->unplaced[] = self::entry($type, $reference, $reason, $personId, false, false, $details);
     }
 
     /**
@@ -230,15 +237,40 @@ final class ImportTally
      * @param  string  $type  Its type at the source.
      * @param  string  $reference  The source's reference for it.
      * @param  string  $reason  What differs, for an admin; it names nobody.
+     * @param  ?LineDetails  $details  What the line says beside its reason; null for nothing more.
      */
-    public function differenceOnce(string $type, string $reference, string $reason): void
+    public function differenceOnce(string $type, string $reference, string $reason, ?LineDetails $details = null): void
     {
         foreach ($this->unplaced as $entry) {
             if (! $entry['notPlaced'] && $entry['type'] === $type && $entry['reference'] === $reference && $entry['reason'] === $reason) {
                 return;
             }
         }
-        $this->difference($type, $reference, $reason);
+        $this->difference($type, $reference, $reason, null, $details);
+    }
+
+    /**
+     * One line as the tally keeps it, with at most {@see LineDetails::MOST_DIFFERENCES} fields that differ.
+     *
+     * @return array{type: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool, name: ?string, at: ?\DateTimeImmutable, recordType: ?PluginReferenceType, recordId: ?int, step: ?string, stepAt: ?ImportStepPlace, differences: list<array{field: string, source: ?string, here: ?string}>}
+     */
+    private static function entry(string $type, string $reference, string $reason, ?int $personId, bool $notPlaced, bool $linkable, ?LineDetails $details): array
+    {
+        return [
+            'type' => $type,
+            'reference' => $reference,
+            'reason' => $reason,
+            'personId' => $personId,
+            'notPlaced' => $notPlaced,
+            'linkable' => $linkable,
+            'name' => $details?->name,
+            'at' => $details?->at,
+            'recordType' => $details?->recordType,
+            'recordId' => $details?->recordType === PluginReferenceType::Person ? null : $details?->recordId,
+            'step' => $details?->step,
+            'stepAt' => $details?->stepAt,
+            'differences' => array_slice($details->differences ?? [], 0, LineDetails::MOST_DIFFERENCES),
+        ];
     }
 
     /**

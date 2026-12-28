@@ -256,10 +256,18 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_run_shows_its_comparison_and_the_records_it_could_not_place(): void
     {
-        $this->holding(PermissionKey::SystemImportRunView);
+        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::MembersPersonView);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
             self::line(['reason' => 'Two people here hold its address.']),
+            self::line([
+                'type' => 'invoices', 'sourceReference' => '50117', 'reason' => 'The source changed it after it was brought, so it is left as it was imported.',
+                'name' => 'INV-0042', 'at' => '2030-03-04T05:00:00Z', 'recordType' => 'invoice', 'record' => ['id' => 'InvoiceA', 'etag' => '"r00000000000000000000000000000000"', 'name' => 'INV-0042'], 'person' => self::linkedPerson(),
+                'differences' => [['field' => 'total', 'source' => '$40.00', 'here' => '$35.00'], ['field' => 'dueOn', 'source' => '2030-03-10T05:00:00Z', 'here' => '2030-03-12T05:00:00Z'], ['field' => 'payer', 'source' => null, 'here' => null]],
+                'step' => 'Correct it here if it should follow', 'stepAt' => 'here', 'sourceUrl' => 'https://source.example.org/admin/invoices/details/?documentId=50117',
+            ]),
+            self::line(['sourceReference' => 'source-4715', 'reason' => 'This person came from two of the source\'s records.', 'recordType' => 'person', 'person' => self::linkedPerson(), 'step' => 'Nothing to do']),
+            self::line(['type' => 'events', 'sourceReference' => '6021', 'reason' => 'It gives no place.', 'name' => 'Open shop night', 'at' => '2030-03-06T23:00:00Z', 'step' => 'Give it a place at Sample source', 'stepAt' => 'source', 'sourceUrl' => 'https://source.example.org/admin/events/6021']),
         ], 'previousCursor' => null, 'nextCursor' => 'nextUnplaced']);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
@@ -269,7 +277,22 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('data-testid="dryRun"', false)->assertSee('A dry run changes nothing')->assertSee('<title>A full run', false);
         $response->assertSeeInOrder(['Type', 'Full'])->assertDontSee('Changes since');
         $response->assertSeeInOrder(['Members on the first plan, current', '120', '118', '-2', 'Members on the second plan, lapsed', '7', '7', 'None']);
-        $response->assertSeeInOrder(['source-4711', 'Person', 'Two people here hold its address.']);
+        $response->assertSeeInOrder(['Record', 'Type', 'Reason', 'What to do', 'Source', 'source-4711', 'Person', 'Two people here hold its address.']);
+        $html = (string) $response->getContent();
+        $this->assertSame(2, substr_count(self::rowOf($html, 'source-4711'), '—'), 'A line with nothing beside its reason has a dash for its step and its source.');
+        $invoice = self::rowOf($html, 'INV-0042');
+        $this->assertStringContainsString('<a href="http://localhost/admin/invoices/InvoiceA" data-testid="unplacedRecordLink">INV-0042</a>', $invoice);
+        $this->assertStringContainsString('datetime="2030-03-04T05:00:00Z"', $invoice);
+        $this->assertStringNotContainsString('50117</code>', $invoice, 'A named record is not drawn by its reference.');
+        $this->assertMatchesRegularExpression('#<dt>Total</dt>\s*<dd>Sample source: \$40\.00\. Here: \$35\.00\.</dd>\s*<dt>Due</dt>\s*<dd>Sample source: <time datetime="2030-03-10T05:00:00Z".*?</time>\. Here: <time datetime="2030-03-12T05:00:00Z".*?</time>\.</dd>\s*<dt>Payer</dt>\s*<dd>differs</dd>#s', $invoice);
+        $this->assertStringContainsString('<a href="http://localhost/admin/invoices/InvoiceA" data-testid="unplacedStepHere">Correct it here if it should follow</a>', $invoice);
+        $this->assertStringContainsString('<a href="https://source.example.org/admin/invoices/details/?documentId=50117" target="_blank" rel="noopener noreferrer" data-testid="unplacedAtSource">Open in Sample source</a>', $invoice);
+        $person = self::rowOf($html, 'source\'s records');
+        $this->assertStringContainsString('href="http://localhost/admin/people/'.self::LINKED_ID.'">Linked Sample</a>', $person);
+        $this->assertStringContainsString('Nothing to do', $person);
+        $event = self::rowOf($html, 'Open shop night');
+        $this->assertStringContainsString('Event', $event);
+        $this->assertStringContainsString('<a href="https://source.example.org/admin/events/6021" target="_blank" rel="noopener noreferrer" data-testid="unplacedStepAtSource">Give it a place at Sample source</a>', $event);
         $response->assertSee('data-label="Sample source"', false)->assertSee('data-label="Difference"', false);
         $response->assertSee('href="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'?cursor=nextUnplaced"', false);
         $response->assertSeeInOrder(['People who may be duplicates', '1']);
@@ -282,9 +305,9 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
-            self::line(['sourceReference' => 'source-4711', 'reason' => 'Nobody here holds its address.', 'linkable' => true]),
-            self::line(['sourceReference' => 'source-4712', 'reason' => 'Its name differs from the one here.', 'personId' => self::LINKED_ID]),
-            self::line(['sourceReference' => 'source-4713', 'reason' => 'Nobody here holds its address.', 'personId' => self::LINKED_ID, 'settled' => true]),
+            self::line(['sourceReference' => 'source-4711', 'reason' => 'Nobody here holds its address.', 'linkable' => true, 'step' => 'Link it to a person here']),
+            self::line(['sourceReference' => 'source-4712', 'reason' => 'Its name differs from the one here.', 'person' => self::linkedPerson()]),
+            self::line(['sourceReference' => 'source-4713', 'reason' => 'Nobody here holds its address.', 'person' => self::linkedPerson(), 'settled' => true]),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
@@ -299,6 +322,9 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $response->assertSee('action="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID.'"', false)->assertSee('name="_method" value="DELETE"', false);
         $response->assertSee('Their details stay as they are now, and later imports no longer update them.', false);
         $response->assertSeeInOrder(['source-4712', 'Its name differs from the one here.', 'source-4713', 'Linked by an admin']);
+        $linkable = self::rowOf($html, 'source-4711');
+        $this->assertStringContainsString('data-testid="findPersonToLink"', $linkable);
+        $this->assertStringNotContainsString('Link it to a person here', $linkable, 'A line the API says can be linked is offered the link in place of its step.');
     }
 
     public function test_a_conflict_the_run_left_is_listed_in_its_words_and_offered_nothing(): void
@@ -306,14 +332,15 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
-            self::line(['type' => 'memberships', 'sourceReference' => 'source-4724', 'reason' => 'The source no longer gives it, but this system bills it, so the import leaves it.', 'personId' => self::LINKED_ID]),
+            self::line(['type' => 'memberships', 'sourceReference' => 'source-4724', 'reason' => 'The source no longer gives it, but this system bills it, so the import leaves it.', 'name' => 'Family', 'recordType' => 'membership', 'record' => ['id' => 'Membersh', 'etag' => '"r00000000000000000000000000000000"', 'name' => 'Family'], 'person' => self::linkedPerson(), 'step' => 'End it here if it should end', 'stepAt' => 'here']),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSeeInOrder(['source-4724', 'Membership', 'The source no longer gives it, but this system bills it, so the import leaves it.']);
+        $response->assertSeeInOrder(['Family', 'for', 'Linked Sample', 'Membership', 'The source no longer gives it, but this system bills it, so the import leaves it.']);
+        $response->assertSee('<a href="http://localhost/admin/memberships/Membersh" data-testid="unplacedStepHere">End it here if it should end</a>', false);
         $this->assertDoesNotMatchRegularExpression('/data-testid="(findPersonToLink|unlinkForm)"/', (string) $response->getContent(), 'A conflict is settled where the record is, not from its line.');
     }
 
@@ -323,7 +350,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
             self::line(['linkable' => true]),
-            self::line(['sourceReference' => 'source-4713', 'personId' => self::LINKED_ID, 'settled' => true]),
+            self::line(['sourceReference' => 'source-4713', 'person' => self::linkedPerson(), 'settled' => true]),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->getContent();
@@ -341,7 +368,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
             $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
                 self::line(['linkable' => true]),
-                self::line(['sourceReference' => 'source-4713', 'personId' => self::LINKED_ID, 'settled' => true]),
+                self::line(['sourceReference' => 'source-4713', 'person' => self::linkedPerson(), 'settled' => true]),
             ], 'previousCursor' => null, 'nextCursor' => null]);
         });
         $this->assertControlsDisabledNotLeftOut('/admin/plugins/'.self::SOURCE_ID, [PermissionKey::SystemImportRunView], function (): void {
@@ -491,7 +518,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->api->respond('DELETE', '/api/v1/people/'.self::LINKED_ID.'/importLinks/'.self::SOURCE_ID, 409, self::refusal('runInProgress', 'A run from this source is still going.'));
         $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
-            self::line(['sourceReference' => 'source-4713', 'personId' => self::LINKED_ID, 'settled' => true]),
+            self::line(['sourceReference' => 'source-4713', 'person' => self::linkedPerson(), 'settled' => true]),
             self::line(['sourceReference' => 'source-4711']),
         ], 'previousCursor' => null, 'nextCursor' => null]);
         $page = 'http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID;
@@ -573,10 +600,43 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'type' => 'people',
             'sourceReference' => 'source-4711',
             'reason' => 'Nobody here holds its address.',
-            'personId' => null,
+            'name' => null,
+            'at' => null,
+            'recordType' => null,
+            'record' => null,
+            'person' => null,
+            'differences' => [],
+            'step' => null,
+            'stepAt' => null,
+            'sourceUrl' => null,
             'settled' => false,
             'linkable' => false,
         ], ...$overrides];
+    }
+
+    /**
+     * The row of the records' table that holds a text.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $text  The text, as the page writes it.
+     */
+    private static function rowOf(string $html, string $text): string
+    {
+        preg_match_all('#<tr>.*?</tr>#s', $html, $rows);
+        $found = array_values(array_filter($rows[0], static fn (string $row): bool => str_contains($row, $text)));
+        self::assertCount(1, $found, "One row holds {$text}.");
+
+        return $found[0];
+    }
+
+    /**
+     * The person a line names, as a mention of a person is given.
+     *
+     * @return array<string, mixed>
+     */
+    private static function linkedPerson(): array
+    {
+        return ['id' => self::LINKED_ID, 'etag' => '"rfeb9b13ebc05dcdd51c89fc7556ffd2c"', 'name' => 'Linked Sample'];
     }
 
     /**

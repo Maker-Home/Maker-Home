@@ -20,7 +20,7 @@ use Tests\Support\Integrations\FakeImportSourcePlugin;
  * that stops answering part way, to refuse some reads alone, as one busy for a moment, to throw, as one
  * that breaks, to give one page for ever, as one whose pages never end, to take time over each read
  * of invoices, payments or sessions in full, as one whose documents are each asked for by id, or to take time over
- * every read, as one on a slow connection. Every request a
+ * every read, as one on a slow connection, and can be given the pattern of the addresses of its records. Every request a
  * source is asked is kept, with whether a transaction was open on the test's connection when it was.
  */
 final class HeldRecords
@@ -54,6 +54,34 @@ final class HeldRecords
 
     /** @var array<string, list<array{0: ImportRequest, 1: int}>> Every request each source was asked, with the transaction level then, by plugin name. */
     private array $requests = [];
+
+    /** @var array<string, string> The pattern of the address of each source's records, `{type}` and `{id}` filled in, by plugin name. */
+    private array $recordUrls = [];
+
+    /**
+     * Give a plugin the pattern of the addresses of its records.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @param  string  $pattern  The address, with `{type}` and `{id}` where the line's type and the record's id go.
+     */
+    public function linkRecords(string $plugin, string $pattern): void
+    {
+        $this->recordUrls[$plugin] = $pattern;
+    }
+
+    /**
+     * The address a plugin's pattern gives a record; null where it has none.
+     *
+     * @param  string  $plugin  The plugin's name.
+     * @param  string  $type  The line's type.
+     * @param  string  $externalId  The record's id.
+     */
+    public function recordUrlOf(string $plugin, string $type, string $externalId): ?string
+    {
+        $pattern = $this->recordUrls[$plugin] ?? null;
+
+        return $pattern === null ? null : str_replace(['{type}', '{id}'], [rawurlencode($type), rawurlencode($externalId)], $pattern);
+    }
 
     /**
      * Hold records for a plugin.

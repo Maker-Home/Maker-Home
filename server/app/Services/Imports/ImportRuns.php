@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
+use App\Contracts\Capabilities\ImportRecordLinks;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\SettingsReader;
@@ -12,11 +13,14 @@ use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Imports\ImportRunType;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\WorkingTable;
 use App\Http\Resources\Imports\ImportComparisonRow;
+use App\Http\Resources\Reference;
 use App\Jobs\Imports\RunImport;
 use App\Models\Imports\ImportLink;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -25,6 +29,7 @@ use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Integrations\PluginCellReferences;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Neighbors;
@@ -99,6 +104,7 @@ final readonly class ImportRuns
      * @param  ImportLinkColumns  $columns  Whether a link's end can be read yet.
      * @param  KeyColumns  $keyColumns  Whether a run keeps the integration key that started it yet.
      * @param  IntegrationKeyService  $keys  The public id of the integration key that started a run.
+     * @param  PluginCellReferences  $references  The names here of the records a run's lines are about.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -114,6 +120,7 @@ final readonly class ImportRuns
         private ImportLinkColumns $columns,
         private KeyColumns $keyColumns,
         private IntegrationKeyService $keys,
+        private PluginCellReferences $references,
     ) {}
 
     /**
@@ -340,9 +347,20 @@ final readonly class ImportRuns
     {
         return $this->connections->connection()->transaction(function () use ($run, $tally, $comparison, $failure): ImportRunRecord {
             $now = $this->moment();
-            // A dry run's people were undone with its work, so a line names only a person who is stored.
+            // A dry run's people and records were undone with its work, so a line names only a person or a record that is stored.
             $named = array_values(array_unique(array_filter(array_map(static fn (array $one): ?int => $one['personId'], $tally->unplacedRecords()), static fn (?int $id): bool => $id !== null)));
             $stored = array_fill_keys(Person::query()->whereKey($named)->pluck('id')->all(), true);
+            $records = [];
+            foreach ($tally->unplacedRecords() as $one) {
+                if ($one['recordType'] !== null && $one['recordId'] !== null) {
+                    $records[$one['recordType']->value][$one['recordId']] = $one['recordId'];
+                }
+            }
+            $storedRecords = [];
+            foreach ($records as $type => $keys) {
+                $model = PluginReferenceType::from($type)->model();
+                $storedRecords[$type] = array_fill_keys(array_map(static fn (mixed $key): int => is_numeric($key) ? (int) $key : 0, $model::query()->whereKey(array_values($keys))->pluck('id')->all()), true);
+            }
             $unplaced = array_map(static fn (array $one): array => [
                 'import_run_id' => $run->id,
                 'type' => $one['type'],
@@ -351,6 +369,13 @@ final readonly class ImportRuns
                 'not_placed' => $one['notPlaced'],
                 'linkable' => $one['linkable'],
                 'person_id' => $one['personId'] !== null && isset($stored[$one['personId']]) ? $one['personId'] : null,
+                'name' => $one['name'],
+                'at' => $one['at'] === null ? null : CarbonImmutable::instance($one['at'])->utc()->format(self::MOMENT_FORMAT),
+                'record_type' => self::storedType($one, $stored, $storedRecords),
+                'record_id' => $one['recordType'] !== null && $one['recordId'] !== null && isset($storedRecords[$one['recordType']->value][$one['recordId']]) ? $one['recordId'] : null,
+                'step' => $one['step'],
+                'step_at' => $one['stepAt']?->value,
+                'differences' => $one['differences'] === [] ? null : json_encode($one['differences'], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
                 'created_at' => $now,
                 'updated_at' => $now,
             ], $tally->unplacedRecords());
@@ -387,6 +412,24 @@ final readonly class ImportRuns
 
             return $this->find($run->publicId->value) ?? throw new \LogicException('A run just ended is gone.');
         });
+    }
+
+    /**
+     * The type of the record here a line names as it is stored: none where that record, or the person a line about a
+     * person names, is not stored, since a dry run undid it.
+     *
+     * @param  array{personId: ?int, recordType: ?PluginReferenceType, recordId: ?int}  $line  The line as the tally keeps it.
+     * @param  array<int, true>  $people  The people named who are stored, by row key.
+     * @param  array<string, array<int, true>>  $records  The records named that are stored, by type, then row key.
+     */
+    private static function storedType(array $line, array $people, array $records): ?string
+    {
+        $type = $line['recordType'];
+        if ($type === PluginReferenceType::Person) {
+            return $line['personId'] !== null && isset($people[$line['personId']]) ? $type->value : null;
+        }
+
+        return $type !== null && $line['recordId'] !== null && isset($records[$type->value][$line['recordId']]) ? $type->value : null;
     }
 
     /**
@@ -564,19 +607,21 @@ final readonly class ImportRuns
      *
      * @param  ImportRunRecord  $run  The run.
      * @param  PageRequest  $page  The page asked for.
+     * @param  ?ImportRecordLinks  $links  The run's source, guarded, where it is on and gives the address of a
+     *                                     record; null where it gives none.
      * @return Page<UnplacedEntry>|Refusal A refusal with code `invalidArgument` for a cursor this list did not give.
      */
-    public function unplacedPage(ImportRunRecord $run, PageRequest $page): Page|Refusal
+    public function unplacedPage(ImportRunRecord $run, PageRequest $page, ?ImportRecordLinks $links = null): Page|Refusal
     {
         $query = $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $run->id)->orderBy('id');
         $found = $this->pager->page($query, $page);
         if ($found instanceof Refusal) {
             return $found;
         }
-        /** @var list<object{type: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, person_id: int|string|null}> $rows */
+        /** @var list<object{type: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, person_id: int|string|null, name?: ?string, at?: ?string, record_type?: ?string, record_id?: int|string|null, step?: ?string, step_at?: ?string, differences?: ?string}> $rows */
         $rows = $found->items;
 
-        return $found->withItems($this->entriesOf($run, $rows));
+        return $found->withItems($this->entriesOf($run, $rows, $links));
     }
 
     /**
@@ -590,9 +635,9 @@ final readonly class ImportRuns
         $waiting = 0;
         $this->store->table(WorkingTable::ImportUnplacedRecords)->where('import_run_id', $run->id)->orderBy('id')
             ->chunk(self::CHUNK, function (iterable $rows) use ($run, &$waiting): void {
-                /** @var list<object{type: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, person_id: int|string|null}> $listed */
+                /** @var list<object{type: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, person_id: int|string|null, name?: ?string, at?: ?string, record_type?: ?string, record_id?: int|string|null, step?: ?string, step_at?: ?string, differences?: ?string}> $listed */
                 $listed = [...$rows];
-                foreach ($this->entriesOf($run, $listed) as $entry) {
+                foreach ($this->entriesOf($run, $listed, null) as $entry) {
                     $waiting += $entry->linkable ? 1 : 0;
                 }
             });
@@ -643,15 +688,30 @@ final readonly class ImportRuns
     }
 
     /**
-     * The entries of some of a run's records it could not place, each with whether it is settled since.
+     * The entries of some of a run's records it could not place, each with whether it is settled since, the
+     * person and the record here it names as they stand now, its differences, and its address at the source,
+     * which the source gives through its guard: a refusal or a fault there reads as none.
      *
      * @param  ImportRunRecord  $run  The run.
-     * @param  list<object{type: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, person_id: int|string|null}>  $rows  Their rows.
+     * @param  list<object{type: string, source_reference: string, reason: string, not_placed: bool, linkable: ?bool, person_id: int|string|null, name?: ?string, at?: ?string, record_type?: ?string, record_id?: int|string|null, step?: ?string, step_at?: ?string, differences?: ?string}>  $rows  Their rows.
+     * @param  ?ImportRecordLinks  $links  The source that gives the address of a record; null for none.
      * @return list<UnplacedEntry>
      */
-    private function entriesOf(ImportRunRecord $run, array $rows): array
+    private function entriesOf(ImportRunRecord $run, array $rows, ?ImportRecordLinks $links): array
     {
         $people = Person::query()->whereIn('id', array_values(array_filter(array_map(static fn (object $row): ?int => $row->person_id === null ? null : (int) $row->person_id, $rows))))->get()->keyBy('id');
+        $keys = [];
+        foreach ($rows as $row) {
+            // Not there before the migration that names each line's record has run.
+            $type = isset($row->record_type) ? PluginReferenceType::tryFrom($row->record_type) : null;
+            if ($type !== null && isset($row->record_id)) {
+                $keys[$type->value][] = (int) $row->record_id;
+            }
+        }
+        $records = [];
+        foreach ($keys as $type => $wanted) {
+            $records[$type] = $this->references->byKeys(PluginReferenceType::from($type), $wanted);
+        }
         $references = array_map(static fn (object $row): string => $row->source_reference, $rows);
         $linked = array_fill_keys($this->columns->live(ImportLink::query())->where('plugin_id', $run->pluginId)->where('type', ImportLinkType::Person->value)
             ->whereIn('source_reference', $references)->pluck('source_reference')->all(), true);
@@ -661,10 +721,51 @@ final readonly class ImportRuns
             $person = $row->person_id === null ? null : $people[(int) $row->person_id] ?? null;
             $linkable = $row->not_placed && $row->type === ImportType::People->value && ($row->linkable ?? true);
             $settled = $linkable && isset($linked[$row->source_reference]);
-            $entries[] = new UnplacedEntry($row->type, $row->source_reference, $row->reason, $person?->publicId(), $settled, $linkable && ! $settled);
+            $recordType = isset($row->record_type) ? PluginReferenceType::tryFrom($row->record_type) : null;
+            $record = $recordType === null || ! isset($row->record_id) ? null : $records[$recordType->value][(int) $row->record_id] ?? null;
+            $entries[] = new UnplacedEntry(
+                $row->type,
+                $row->source_reference,
+                $row->reason,
+                $person === null ? null : Reference::of($person),
+                $settled,
+                $linkable && ! $settled,
+                $row->name ?? null,
+                isset($row->at) ? self::day($row->at) : null,
+                $recordType,
+                $record,
+                self::differencesOf($row->differences ?? null),
+                $row->step ?? null,
+                isset($row->step_at) ? ImportStepPlace::tryFrom($row->step_at) : null,
+                $links?->recordUrl($row->type, $row->source_reference),
+            );
         }
 
         return $entries;
+    }
+
+    /**
+     * A line's differences as stored, read back.
+     *
+     * @param  ?string  $stored  The stored list, as JSON; null for none.
+     * @return list<array{field: string, source: ?string, here: ?string}>
+     */
+    private static function differencesOf(?string $stored): array
+    {
+        if ($stored === null) {
+            return [];
+        }
+        $list = json_decode($stored, true, 4, JSON_THROW_ON_ERROR);
+        $differences = [];
+        foreach (is_array($list) ? $list : [] as $one) {
+            if (is_array($one) && is_string($one['field'] ?? null)) {
+                $source = $one['source'] ?? null;
+                $here = $one['here'] ?? null;
+                $differences[] = ['field' => $one['field'], 'source' => is_string($source) ? $source : null, 'here' => is_string($here) ? $here : null];
+            }
+        }
+
+        return $differences;
     }
 
     /**

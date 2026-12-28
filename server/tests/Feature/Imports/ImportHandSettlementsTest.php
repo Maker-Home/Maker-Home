@@ -145,7 +145,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $next = $this->importFrom($source);
         $this->assertSame([0, 1], [$next->madeCount, $next->unplacedCount], 'The record matches nobody and makes nobody.');
         $this->callOperation('GET', '/api/v1/importRuns/'.$next->publicId->value.'/unplacedRecords', headers: $as)->assertStatus(200)
-            ->assertJsonPath('items.0.linkable', true)->assertJsonPath('items.0.reason', 'Its link to a person here was undone manually, so it matches nobody and waits to be linked manually again.');
+            ->assertJsonPath('items.0.linkable', true)->assertJsonPath('items.0.reason', 'Its link to a person here was undone, so it matches nobody.')->assertJsonPath('items.0.step', 'Link it to a person here');
         $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'u1'], $as)->assertStatus(201);
         $this->assertSame([$right->id, null], [$this->link($source, 'u1')->person_id, $this->link($source, 'u1')->end_type], 'Its one row now leads to the right person.');
     }

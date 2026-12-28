@@ -36,6 +36,7 @@ final class MentionWalkTest extends HolderWorldTestCase
     private const array NOT_ASKED = [
         'readPersonImportRefresh' => 'The sample set imports nothing from the old system, so no person has an import to refresh.',
         'readImportRun' => 'The sample set runs no import, so there is no import run to read.',
+        'listUnplacedRecords' => 'The sample set runs no import, so there is no import run whose lines to list.',
         'readSignatureRequest' => 'A signature request is read by its link\'s secret, which the world does not keep.',
         'readDocumentVersion' => 'The world chooses no version of a document for everyone to read.',
         'readMembershipInvitation' => 'An invitation is read by the token of its emailed link alone, which the world does not keep.',

@@ -10,9 +10,11 @@ use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\People\HouseholdRepository;
 use App\Enums\Imports\ImportLinkType;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PaymentAbility;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Memberships\MembershipWriter;
@@ -39,6 +41,7 @@ use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportOutlines;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\ImportTimeLimit;
+use App\Support\Imports\LineDetails;
 use App\Support\Imports\RecordRefused;
 use App\Support\Imports\RunOutOfTime;
 use App\Support\Memberships\MembershipDetails;
@@ -91,6 +94,15 @@ final readonly class ImportedTerms
 
     /** How many terms before the next term an earlier one's day may be and still end the day before it. */
     private const int CHAIN_TERMS = 2;
+
+    /** Why an invoice paid in part gives no term. */
+    private const string PAID_IN_PART = 'It is paid in part, so it gives no term.';
+
+    /** Why an invoice not paid gives no term. */
+    private const string NOT_PAID = 'It is not paid, so it gives no term.';
+
+    /** Why an invoice whose term is not one of its plan's gives no term. */
+    private const string NOT_ONE_TERM = 'Its membership term is not one term of the plan, so it gives no term.';
 
     /**
      * @param  ConnectionResolverInterface  $connections  Each membership's transaction. Its default connection is asked at each call.
@@ -164,9 +176,10 @@ final readonly class ImportedTerms
      *                                                                                      as for a refresh of one person.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
      * @param  ImportTally  $tally  What the run has done.
+     * @param  string  $sourceName  The source's name, which a step done there names.
      * @return list<array{measure: string, source: int, here: int}> The comparison's lines; none for a refresh.
      */
-    public function placeAll(int $pluginId, array $records, ImportedMoneyFigures $money, ?ImportOutlines $outlines, ?array $providerPayments, bool $wholeRun, ImportTally $tally): array
+    public function placeAll(int $pluginId, array $records, ImportedMoneyFigures $money, ?ImportOutlines $outlines, ?array $providerPayments, bool $wholeRun, ImportTally $tally, string $sourceName): array
     {
         $source = PluginRecord::query()->whereKey($pluginId)->value('public_id');
         if (! is_string($source)) {
@@ -196,7 +209,7 @@ final readonly class ImportedTerms
                 continue;
             }
             if ($money->readsInvoices && ! ($outlines?->payerWaits($imported->personReference, $waiting) ?? false)) {
-                $this->fromInvoices($source, $membership, $payer, $plan, $imported, $money, $tally, $figures);
+                $this->fromInvoices($source, $sourceName, $membership, $payer, $plan, $imported, $money, $tally, $figures);
             }
         }
         if (! $wholeRun) {
@@ -307,6 +320,7 @@ final readonly class ImportedTerms
      * Rebuild a membership's terms from its payer's invoices, listing each that gives none.
      *
      * @param  string  $source  The public id of the source's plugin record.
+     * @param  string  $sourceName  The source's name.
      * @param  Membership  $membership  The membership.
      * @param  Person  $payer  Who pays for it.
      * @param  Plan  $plan  Its plan now.
@@ -315,7 +329,7 @@ final readonly class ImportedTerms
      * @param  ImportTally  $tally  What the run has done.
      * @param  array<string, int>  $figures  The comparison's counts; added to.
      */
-    private function fromInvoices(string $source, Membership $membership, Person $payer, Plan $plan, ImportedMembership $imported, ImportedMoneyFigures $money, ImportTally $tally, array &$figures): void
+    private function fromInvoices(string $source, string $sourceName, Membership $membership, Person $payer, Plan $plan, ImportedMembership $imported, ImportedMoneyFigures $money, ImportTally $tally, array &$figures): void
     {
         $prefix = MoneyImport::invoiceKey($source, '');
         $voided = array_fill_keys($money->voidedInvoices, true);
@@ -323,7 +337,10 @@ final readonly class ImportedTerms
         $invoices = Invoice::query()->where('payer_person_id', $payer->id)->where('brought_by_import', true)
             ->where('origin_key', 'like', addcslashes($prefix, '\\%_').'%')
             ->whereIn('type', [LedgerInvoiceType::Joining->value, LedgerInvoiceType::Renewal->value])->orderBy('id')->get();
+        $byReference = [];
+        $line = static fn (Invoice $invoice, string $step, ?ImportStepPlace $stepAt): LineDetails => new LineDetails(null, $invoice->raised_at->toDateTimeImmutable(), PluginReferenceType::Invoice, $invoice->id, $step, $stepAt);
         foreach ($invoices as $invoice) {
+            $byReference[substr((string) $invoice->origin_key, strlen($prefix))] = $invoice;
             $lines = $this->reader->linesOf($invoice);
             $terms = array_values(array_filter($lines, static fn (InvoiceLine $line): bool => $line->type === InvoiceLineType::MembershipTerm));
             if (count($terms) !== 1) {
@@ -333,7 +350,13 @@ final readonly class ImportedTerms
             $reference = substr((string) $invoice->origin_key, strlen($prefix));
             $why = $this->whyNoTerm($terms[0], $lines, $plan, isset($voided[$reference]));
             if ($why !== null) {
-                $tally->difference(ImportType::Invoices->value, $reference, $why, $payer->id);
+                [$step, $stepAt] = match ($why) {
+                    self::PAID_IN_PART => ['Nothing until it is paid in full', null],
+                    self::NOT_PAID => ['Nothing until it is paid', null],
+                    self::NOT_ONE_TERM => ["Correct the plan's term here, or the invoice at {$sourceName}", ImportStepPlace::Here],
+                    default => [SessionImport::NOTHING_TO_DO, null],
+                };
+                $tally->difference(ImportType::Invoices->value, $reference, $why, $payer->id, $line($invoice, $step, $stepAt));
 
                 continue;
             }
@@ -341,10 +364,10 @@ final readonly class ImportedTerms
         }
         $derived = self::derive($dated, (string) $imported->paidThrough, self::months($plan->term), $this->dayOfMonth($membership, PeriodSource::Invoices, (string) $imported->paidThrough));
         foreach ($derived['after'] as $reference) {
-            $tally->difference(ImportType::Invoices->value, $reference, 'It is dated after the last paid day the source gives, so it gives no term.', $payer->id);
+            $tally->difference(ImportType::Invoices->value, $reference, 'It is dated after the last paid day the source gives, so it gives no term.', $payer->id, isset($byReference[$reference]) ? $line($byReference[$reference], SessionImport::NOTHING_TO_DO, null) : null);
         }
         foreach ($derived['overlaps'] as $reference) {
-            $tally->difference(ImportType::Invoices->value, $reference, 'It is dated inside a term placed already, so it gives no term of its own.', $payer->id);
+            $tally->difference(ImportType::Invoices->value, $reference, 'It is dated inside a term placed already, so it gives no term of its own.', $payer->id, isset($byReference[$reference]) ? $line($byReference[$reference], SessionImport::NOTHING_TO_DO, null) : null);
         }
         if ($derived['apart']) {
             $figures['invoicesApart']++;
@@ -374,10 +397,10 @@ final readonly class ImportedTerms
             $paid += $line->paid;
         }
         if ($owed > 0) {
-            return $paid > 0 ? 'It is paid in part, so it gives no term.' : 'It is not paid, so it gives no term.';
+            return $paid > 0 ? self::PAID_IN_PART : self::NOT_PAID;
         }
         if ($term->amount !== $plan->price_amount) {
-            return 'Its membership term is not one term of the plan, so it gives no term.';
+            return self::NOT_ONE_TERM;
         }
 
         return null;
@@ -408,7 +431,7 @@ final readonly class ImportedTerms
             $read = 'its payment plugin is not in use.';
         }
         if (is_string($read)) {
-            $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: '.$read, false, $payer->id);
+            $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: '.$read, false, $payer->id, new LineDetails(step: "Correct the subscription on the person's page", stepAt: ImportStepPlace::Here));
 
             return;
         }
@@ -418,7 +441,7 @@ final readonly class ImportedTerms
         }
         if ($dated === []) {
             // The terms recorded before are left as they are: nothing the company says moves them.
-            $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: there are no payments of it in the company\'s record.', false, $payer->id);
+            $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: there are no payments of it in the company\'s record.', false, $payer->id, new LineDetails(step: "Correct the subscription on the person's page", stepAt: ImportStepPlace::Here));
 
             return;
         }
@@ -426,7 +449,7 @@ final readonly class ImportedTerms
         $derived = self::derive($dated, (string) $imported->paidThrough, $subscription->interval_months ?? self::months($plan->term), $this->dayOfMonth($membership, PeriodSource::ProviderPayments, (string) $imported->paidThrough));
         $outside = count($derived['after']) + count($derived['overlaps']);
         if ($outside > 0) {
-            $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, $outside.' of its payments at the payment company fall after the last paid day or inside a term placed already, so they give no term of their own.', $payer->id);
+            $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, $outside.' of its payments at the payment company fall after the last paid day or inside a term placed already, so they give no term of their own.', $payer->id, new LineDetails(step: SessionImport::NOTHING_TO_DO));
         }
         if ($derived['apart']) {
             $figures['companyApart']++;
@@ -589,13 +612,25 @@ final readonly class ImportedTerms
                 return $moved;
             });
         } catch (RecordRefused $refused) {
-            $tally->refused(ImportType::Memberships->value, $imported->externalId, $refused->refusal->message);
+            $tally->refused(ImportType::Memberships->value, $imported->externalId, $refused->refusal->message, $payer->id, $this->membershipLine($membership, 'Correct it here'));
 
             return;
         }
         if ($moved) {
-            $tally->difference(ImportType::Memberships->value, $imported->externalId, 'A term worked out before no longer begins where the source now says, so it is left as it was: correct it here manually.', $payer->id);
+            $tally->difference(ImportType::Memberships->value, $imported->externalId, 'A term worked out before no longer begins where the source now says, so it is left as it was.', $payer->id, $this->membershipLine($membership, 'Correct the term here'));
         }
+    }
+
+    /**
+     * What a line about a membership whose terms were written says beside its reason: its plan's name and the
+     * membership, with a step done on its page.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $step  What settles it.
+     */
+    private function membershipLine(Membership $membership, string $step): LineDetails
+    {
+        return new LineDetails($this->plans->now($membership)->name, null, PluginReferenceType::Membership, $membership->id, $step, ImportStepPlace::Here);
     }
 
     /**

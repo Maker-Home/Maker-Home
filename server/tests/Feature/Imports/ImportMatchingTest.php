@@ -7,6 +7,7 @@ namespace Tests\Feature\Imports;
 use App\Contracts\People\ContactDetailsOwnership;
 use App\Contracts\People\PersonRepository;
 use App\Contracts\People\SignInAddressRepository;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Integrations\PluginState;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
@@ -42,6 +43,26 @@ final class ImportMatchingTest extends ImportsTestCase
         $this->assertSame($people, $this->rows('people'), 'Nobody is made beside the child either.');
         $this->assertSame('Child Sample', $this->stored(Person::class)->whereKey($child->id)->sole()->display_name);
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'p1')->first());
+    }
+
+    public function test_a_record_that_leads_to_nobody_is_named_as_the_source_names_it_and_one_that_leads_to_a_person_names_the_person(): void
+    {
+        $source = $this->source();
+        $email = 'parent-'.$this->tail().'@example.org';
+        $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Child Sample', email: $email));
+        $parent = self::personRecord('p1', 'Parent Sample', [ImportFields::EMAIL => $email]);
+        $this->held->hold($source->name(), $parent, self::personRecord('g1', 'Gone Sample'));
+        $this->importFrom($source);
+        $gone = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'g1')->sole()->localId())->sole();
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $parent);
+
+        $run = $this->importFrom($source);
+
+        $nobody = $this->entryOf($run, 'people', 'p1');
+        $this->assertSame(['Parent Sample', null, null, 'Link it to a person here', null], [$nobody->name, $nobody->person, $nobody->recordType, $nobody->step, $nobody->stepAt]);
+        $left = $this->entryOf($run, 'people', 'g1');
+        $this->assertSame([null, $gone->public_id, PluginReferenceType::Person, null, 'Nothing to do'], [$left->name, $left->person?->id->value, $left->recordType, $left->record, $left->step], 'A person here is named by the person alone.');
     }
 
     public function test_a_sign_in_address_matches_whatever_the_name_and_the_day_of_birth(): void

@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\ImportType;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
@@ -20,6 +21,7 @@ use App\Support\Agreements\RecordSignatureRequest;
 use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\LineDetails;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -63,11 +65,12 @@ final readonly class ImportedSignatures
      * Record what the source's people's records say they signed.
      *
      * @param  int  $pluginId  The source's plugin record.
+     * @param  string  $sourceName  The source's name, where a day is corrected.
      * @param  list<ImportedRecord>  $people  The records of people read.
      * @param  list<ImportedRecord>  $memberships  The records of memberships read, which give the first day each person became a member.
      * @param  ImportTally  $tally  What the run has done.
      */
-    public function placeAll(int $pluginId, array $people, array $memberships, ImportTally $tally): void
+    public function placeAll(int $pluginId, string $sourceName, array $people, array $memberships, ImportTally $tally): void
     {
         $joined = self::joinedOn($memberships);
         $today = $this->days->today();
@@ -89,7 +92,7 @@ final readonly class ImportedSignatures
                 if (! array_key_exists($agreementId, $found)) {
                     $found[$agreementId] = $this->agreements->find($agreementId);
                     if ($found[$agreementId] === null) {
-                        $tally->differenceOnce(ImportType::People->value, '', "The source's settings name {$agreementId} as an agreement here, and no agreement in use has that id, so no signature of it is brought.");
+                        $tally->differenceOnce(ImportType::People->value, '', "The source's settings name {$agreementId} as an agreement here, and no agreement in use has that id, so no signature of it is brought.", new LineDetails(step: "Correct the agreement's id in the import's settings"));
                     }
                 }
                 $agreement = $found[$agreementId];
@@ -98,7 +101,7 @@ final readonly class ImportedSignatures
                 }
                 $day = $signedOn ?? $joined[$imported->externalId] ?? $today;
                 if (ImportFields::day(['day' => $day], 'day') === false || $day > $today) {
-                    $tally->unplaced(ImportType::People->value, $imported->externalId, "The day its signature of {$this->titleOf($agreement)} was given is not a day up to today, so the signature is not brought.", false, $person->id);
+                    $tally->unplaced(ImportType::People->value, $imported->externalId, "The day its signature of {$this->titleOf($agreement)} was given is not a day up to today, so the signature is not brought.", false, $person->id, PeopleImport::personLine("Correct it at {$sourceName}", ImportStepPlace::Source));
 
                     continue;
                 }
@@ -130,7 +133,7 @@ final readonly class ImportedSignatures
             }
             $signed = $this->signatures->recordSignature(new RecordSignatureRequest($this->versionOn($agreement, $day), $person, $name, AgreementSigningPlace::Imported, null, $this->days->startOf($day)));
             if ($signed instanceof Refusal) {
-                $tally->unplaced(ImportType::People->value, $reference, "Its signature of {$this->titleOf($agreement)} is not brought: {$signed->message}", false, $person->id);
+                $tally->unplaced(ImportType::People->value, $reference, "Its signature of {$this->titleOf($agreement)} is not brought: {$signed->message}", false, $person->id, PeopleImport::personLine('Correct it here', ImportStepPlace::Here));
 
                 return null;
             }

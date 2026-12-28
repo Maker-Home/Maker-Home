@@ -16,6 +16,7 @@ use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\LineDetails;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
@@ -94,7 +95,7 @@ final readonly class ImportedOrientation
                 $tally->count(ImportOutcome::Made);
             }
             foreach ($refusals as $name => $refusal) {
-                $tally->differenceOnce(ImportType::People->value, '', sprintf(self::NOT_GRANTED, $name, $refusal->message));
+                $tally->differenceOnce(ImportType::People->value, '', sprintf(self::NOT_GRANTED, $name, $refusal->message), new LineDetails(step: "Correct the orientation's settings here"));
             }
         }
     }

@@ -102,6 +102,21 @@ final class AccountApiTest extends TestCase
         $this->assertSame([['includeVoided' => 'true', '$count' => 'true'], ['includeVoided' => 'true', 'contactId' => '4', '$count' => 'true'], ['includeVoided' => 'true', '$skip' => '0', '$top' => '100']], $queries);
     }
 
+    public function test_the_account_gives_its_primary_domain(): void
+    {
+        $this->assertSame(RecordedAccount::DOMAIN, $this->api->primaryDomainName(RecordedAccount::KEY, null));
+    }
+
+    public function test_the_time_zone_the_currency_and_the_domain_of_one_key_take_one_request_of_the_account(): void
+    {
+        $this->assertSame(RecordedAccount::UTC_OFFSET_MINUTES, $this->api->utcOffsetMinutes(RecordedAccount::KEY, null));
+        $this->assertSame('USD', $this->api->currencyCode(RecordedAccount::KEY, null));
+        $this->assertSame(RecordedAccount::DOMAIN, $this->api->primaryDomainName(RecordedAccount::KEY, null));
+
+        $account = array_filter($this->account->requests(), static fn (Request $request): bool => str_ends_with((string) parse_url($request->url(), PHP_URL_PATH), '/accounts/'.RecordedAccount::ACCOUNT_ID));
+        $this->assertCount(1, $account);
+    }
+
     public function test_the_levels_are_read_to_their_end_and_held_to_their_count(): void
     {
         for ($id = 1; $id <= 150; $id++) {
@@ -159,7 +174,8 @@ final class AccountApiTest extends TestCase
         $this->api->paceTo(0);
         $this->pause->waits = [];
         $this->clock->advance(5_000_000);
-        $this->assertIsInt($this->api->utcOffsetMinutes(RecordedAccount::KEY, null));
+        // The account record is held once read, so the next request of another type is the list of contact fields.
+        $this->assertIsArray($this->api->contactFields(RecordedAccount::KEY, null));
         $this->assertSame([AccountApi::OTHER_GAP_MICROSECONDS - 5_000_000], $this->pause->waits, 'Below one, the documented limits stand alone.');
     }
 

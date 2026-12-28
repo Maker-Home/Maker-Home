@@ -141,7 +141,8 @@ final class ImportedTermsTest extends ImportsTestCase
         $newest = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Invoices->value)->where('starts_on', $first1)->sole();
         $this->assertSame($first1, $memberships->getPaidThrough($newest), 'A term the source no longer gives is corrected, never below its own first day, and never edited.');
         $this->assertSame($end1, $newest->paid_through);
-        $this->assertContains(['memberships', 'd1:level', 'A term worked out before no longer begins where the source now says, so it is left as it was: correct it here manually.', $membership->person_id], $this->differencesOf($moved));
+        $this->assertContains(['memberships', 'd1:level', 'A term worked out before no longer begins where the source now says, so it is left as it was.', $membership->person_id], $this->differencesOf($moved));
+        $this->assertSame(['Correct the term here', 'here'], $this->stepOf($moved, 'memberships', 'd1:level'));
     }
 
     public function test_the_newest_term_meets_the_span_the_import_saw_itself(): void

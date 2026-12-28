@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Integrations;
 
 use App\Contracts\Capabilities\ImportPage;
+use App\Contracts\Capabilities\ImportRecordLinks;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\Capabilities\ImportSourceInterface;
 use App\Contracts\Capabilities\MembershipRollWriter;
@@ -36,8 +37,11 @@ use App\Support\Refusal;
  * once: one about a person names them by their id alone, and one that the source cannot be reached or
  * has no key to write is recorded once while the same words hold.
  */
-final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
+final readonly class GuardedImportSourcePlugin implements ImportRecordLinks, ImportSourceInterface
 {
+    /** The longest address of a record the plugin may give. */
+    public const int RECORD_URL_MAX_LENGTH = 500;
+
     /** The action of a write of the roll, as its faults name it. */
     public const string WRITE_ACTION = 'importSourceInterface.writeMembership';
 
@@ -86,6 +90,31 @@ final readonly class GuardedImportSourcePlugin implements ImportSourceInterface
         }
 
         return $this->guard->call($this->plugin, 'importSourceInterface.fetch', fn (): ImportPage|Refusal => $this->inner->fetch($request), static fn (mixed $result): bool => $result instanceof ImportPage);
+    }
+
+    /**
+     * The address of a record in the source's admin screens, guarded: an answer that is not a full `https` address
+     * of at most {@see RECORD_URL_MAX_LENGTH} characters is nonsense, recorded as the plugin's fault, and a refusal
+     * or a fault reads as none, since a missing address stops nothing.
+     *
+     * @param  string  $type  The line's type.
+     * @param  string  $externalId  The source's id for the record.
+     * @return ?string The address; null for none.
+     *
+     * @throws \LogicException When the plugin does not declare that it gives addresses.
+     */
+    #[\Override]
+    public function recordUrl(string $type, string $externalId): ?string
+    {
+        $inner = $this->demand(ImportSourceAbility::LinksRecords, ImportRecordLinks::class);
+        $result = $this->guard->call(
+            $this->plugin,
+            'importSourceInterface.recordUrl',
+            static fn (): ?string => $inner->recordUrl($type, $externalId),
+            static fn (mixed $result): bool => $result === null || (is_string($result) && strlen($result) <= self::RECORD_URL_MAX_LENGTH && str_starts_with($result, 'https://') && filter_var($result, FILTER_VALIDATE_URL) !== false),
+        );
+
+        return is_string($result) ? $result : null;
     }
 
     /**

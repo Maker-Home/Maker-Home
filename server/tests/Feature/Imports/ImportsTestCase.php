@@ -350,6 +350,43 @@ abstract class ImportsTestCase extends ApiTestCase
     }
 
     /**
+     * The first line a run listed of a record, as the run's list reads it.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @param  string  $type  The line's type.
+     * @param  string  $reference  The source's id for the record.
+     * @param  ?string  $reason  The line's reason, where the run lists the record more than once; null for its first line.
+     */
+    protected function entryOf(ImportRunRecord $run, string $type, string $reference, ?string $reason = null): UnplacedEntry
+    {
+        $page = $this->runs()->unplacedPage($run, new PageRequest(null, PageRequest::MAXIMUM_LIMIT));
+        $this->assertNotInstanceOf(Refusal::class, $page);
+        foreach ($page->items as $entry) {
+            if ($entry->type === $type && $entry->sourceReference === $reference && ($reason === null || $entry->reason === $reason)) {
+                return $entry;
+            }
+        }
+        $this->fail("The run lists no {$type} {$reference}.");
+    }
+
+    /**
+     * The step of the first line a run listed of a record, and where it is done.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @param  string  $type  The line's type.
+     * @param  string  $reference  The source's id for the record.
+     * @return array{0: ?string, 1: ?string} The step and where it is done.
+     */
+    protected function stepOf(ImportRunRecord $run, string $type, string $reference): array
+    {
+        $line = DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('type', $type)->where('source_reference', $reference)->orderBy('id')->first(['step', 'step_at']);
+        $this->assertNotNull($line, "The run lists {$type} {$reference}.");
+        /** @var object{step: ?string, step_at: ?string} $line */
+
+        return [$line->step, $line->step_at];
+    }
+
+    /**
      * A run's differences of its sessions alone, as {@see differencesOf()} gives them, without the lines of the
      * programs it made.
      *

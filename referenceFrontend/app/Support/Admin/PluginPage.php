@@ -183,9 +183,9 @@ final class PluginPage
     }
 
     /**
-     * The route of the admin page of a record a cell of a plugin's table names, and the parameter that
-     * takes its id; null for a type this frontend does not know, or a person, whom the kit's person link
-     * draws.
+     * The route of the admin page of a record a cell of a plugin's table or a line of an import run names,
+     * and the parameter that takes its id; null for a type this frontend does not know, or a person, whom the
+     * kit's person link draws.
      *
      * @param  PluginReferenceType|string|null  $type  The record's type, as the API gave it.
      * @return ?array{0: string, 1: string}
@@ -200,6 +200,9 @@ final class PluginPage
             PluginReferenceType::Tool => ['admin.tools.show', 'placeId'],
             PluginReferenceType::Area => ['admin.areas.show', 'placeId'],
             PluginReferenceType::Role => ['admin.roles.show', 'roleId'],
+            PluginReferenceType::Invoice => ['admin.invoices.show', 'invoiceId'],
+            PluginReferenceType::Payment => ['admin.payments.show', 'paymentId'],
+            PluginReferenceType::Membership => ['admin.memberships.show', 'membershipId'],
             default => null,
         };
     }

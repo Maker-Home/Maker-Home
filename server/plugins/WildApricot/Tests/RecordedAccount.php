@@ -18,8 +18,8 @@ use Plugins\WildApricot\AccountApi;
  * API where the account was not asked.
  * - The token address answers a token for the key it holds, with the account's number and its view
  *   scopes (the account's answers).
- * - The account itself answers its time zone, as an offset from universal time in minutes, and its
- *   currency, by its code (the vendor's description).
+ * - The account itself answers its time zone, as an offset from universal time in minutes, its
+ *   currency, by its code, and its primary domain (the vendor's description).
  * - The list of membership levels answers its count with `$count`, and otherwise the levels paged by
  *   `$skip` and `$top`, at most a hundred a page, each with its fee, its type, its bundle limit and its
  *   renewal period (the vendor's description).
@@ -119,6 +119,9 @@ final class RecordedAccount
 
     /** The life of a token, in seconds (the account's answers). */
     public const int TOKEN_SECONDS = 1800;
+
+    /** The account's primary domain, a sample of the shape the vendor describes. */
+    public const string DOMAIN = 'sample-space.example.org';
 
     /** The account's offset from universal time, in minutes, a sample of the shape the vendor describes. */
     public const int UTC_OFFSET_MINUTES = -300;
@@ -581,7 +584,7 @@ final class RecordedAccount
         $account = '/v2.3/accounts/'.self::ACCOUNT_ID;
         $signed = $request->method() === 'GET' && $request->hasHeader('Authorization', 'Bearer recorded-token-'.$this->tokensIssued);
         if ($signed && $path === $account) {
-            return Factory::response(['Id' => self::ACCOUNT_ID, 'Url' => 'https://api.wildapricot.org/v2.3'.$account, 'Name' => 'Sample account', 'Currency' => ['Code' => 'USD', 'Name' => 'US Dollar', 'Symbol' => '$'], 'TimeZone' => ['ZoneId' => 'Sample Standard Time', 'Name' => '(UTC-05:00) Sample', 'UtcOffset' => self::UTC_OFFSET_MINUTES]]);
+            return Factory::response(['Id' => self::ACCOUNT_ID, 'Url' => 'https://api.wildapricot.org/v2.3'.$account, 'Name' => 'Sample account', 'PrimaryDomainName' => self::DOMAIN, 'Currency' => ['Code' => 'USD', 'Name' => 'US Dollar', 'Symbol' => '$'], 'TimeZone' => ['ZoneId' => 'Sample Standard Time', 'Name' => '(UTC-05:00) Sample', 'UtcOffset' => self::UTC_OFFSET_MINUTES]]);
         }
         if ($signed && $path === $account.'/membergroups') {
             return Factory::response($this->groups);

@@ -124,7 +124,7 @@ final class ImportedRecordsTest extends TestCase
         $tally->read(ImportType::People, 'a');
 
         $this->assertSame([2, 0, 0, 1, 1], array_map($tally->counted(...), [ImportOutcome::Made, ImportOutcome::Changed, ImportOutcome::Unchanged, ImportOutcome::Unplaced, ImportOutcome::Refused]));
-        $this->assertSame([['type' => 'people', 'reference' => 'x', 'reason' => 'Why.', 'personId' => null, 'notPlaced' => true, 'linkable' => false]], $tally->unplacedRecords());
+        $this->assertSame([['type' => 'people', 'reference' => 'x', 'reason' => 'Why.', 'personId' => null, 'notPlaced' => true, 'linkable' => false, 'name' => null, 'at' => null, 'recordType' => null, 'recordId' => null, 'step' => null, 'stepAt' => null, 'differences' => []]], $tally->unplacedRecords());
         $this->assertSame(['h' => [['externalId' => 'a', 'personId' => 1, 'payer' => true], ['externalId' => 'b', 'personId' => 2, 'payer' => false]]], $tally->households());
         $this->assertSame(['a'], $tally->readOf(ImportType::People));
         $this->assertSame([], $tally->readOf(ImportType::Memberships));
@@ -142,8 +142,8 @@ final class ImportedRecordsTest extends TestCase
 
         $this->assertSame([0, 1], [$tally->counted(ImportOutcome::Unplaced), $tally->counted(ImportOutcome::Refused)], 'A refusal listed is counted once, as refused.');
         $this->assertSame([
-            ['type' => 'people', 'reference' => 'y', 'reason' => 'What differs.', 'personId' => 4, 'notPlaced' => false, 'linkable' => false],
-            ['type' => 'memberships', 'reference' => 'z', 'reason' => 'Refused so.', 'personId' => null, 'notPlaced' => false, 'linkable' => false],
+            ['type' => 'people', 'reference' => 'y', 'reason' => 'What differs.', 'personId' => 4, 'notPlaced' => false, 'linkable' => false, 'name' => null, 'at' => null, 'recordType' => null, 'recordId' => null, 'step' => null, 'stepAt' => null, 'differences' => []],
+            ['type' => 'memberships', 'reference' => 'z', 'reason' => 'Refused so.', 'personId' => null, 'notPlaced' => false, 'linkable' => false, 'name' => null, 'at' => null, 'recordType' => null, 'recordId' => null, 'step' => null, 'stepAt' => null, 'differences' => []],
         ], $tally->unplacedRecords());
         $this->assertSame([], $tally->households(), 'A person in no household names none.');
         $this->assertSame([['externalId' => 'c', 'personId' => 3, 'householdRef' => null, 'payer' => false, 'given' => false, 'since' => $since]], $tally->placedPeople());

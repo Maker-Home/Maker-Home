@@ -9,6 +9,8 @@ use App\Contracts\SettingsReader;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
+use App\Enums\Imports\ImportStepPlace;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Memberships\PlanTerm;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Models\Imports\ImportLink;
@@ -17,6 +19,8 @@ use App\Services\Memberships\PlanService;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\LineDetails;
+use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
 use App\Support\Money\Currencies;
@@ -135,15 +139,16 @@ final readonly class PlanImport
         }
         if ($wholeSource && $records !== []) {
             foreach ($this->links->notAmong($pluginId, ImportLinkType::Plan, $given) as $gone) {
+                $line = static fn (string $step, ?ImportStepPlace $stepAt = null): LineDetails => new LineDetails(recordType: PluginReferenceType::Plan, recordId: $gone->localId(), step: $step, stepAt: $stepAt);
                 if (! $this->links->canEndGone()) {
-                    $tally->difference(ImportTally::PLAN_TYPE, $gone->source_reference, PeopleImport::UPGRADE_PENDING);
+                    $tally->difference(ImportTally::PLAN_TYPE, $gone->source_reference, PeopleImport::UPGRADE_PENDING, details: $line(SessionImport::UNTIL_UPGRADED));
 
                     continue;
                 }
                 // A plan has no retired state and is never deleted (MEM-3): the plan made stays, and its link alone ends.
                 $this->connections->connection()->transaction(fn (): ImportLink => $this->links->end($gone, ImportLinkEnd::Gone));
                 $tally->count(ImportOutcome::Unchanged);
-                $tally->difference(ImportTally::PLAN_TYPE, $gone->source_reference, 'The source no longer gives this plan; the plan made from it stays, not offered to the public. Name another plan for a record of the source that still names it, in the plan map.');
+                $tally->difference(ImportTally::PLAN_TYPE, $gone->source_reference, 'The source no longer gives this plan; the plan made from it stays, not offered to the public.', details: $line('Name another plan in the plan map for a record that still names it'));
             }
         }
 
@@ -185,7 +190,14 @@ final readonly class PlanImport
         $differs = ($name !== null && $name !== $plan->name)
             || (is_int($price) && ($price !== $plan->price_amount || ($currency !== null && $currency !== $plan->price_currency)));
         if ($differs) {
-            $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "Its name or price at the source now differs from the plan made from it, {$plan->name}. The import changes nothing of a plan once it is made: change it here if it should follow.");
+            $differences = [];
+            if ($name !== null && $name !== $plan->name) {
+                $differences[] = ['field' => 'name', 'source' => $name, 'here' => $plan->name];
+            }
+            if (is_int($price) && ($price !== $plan->price_amount || ($currency !== null && $currency !== $plan->price_currency))) {
+                $differences[] = ['field' => 'price', 'source' => LedgerAmounts::words(new Money($price, $currency ?? $plan->price_currency)), 'here' => LedgerAmounts::words(new Money($plan->price_amount, $plan->price_currency))];
+            }
+            $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "Its name or price at the source now differs from the plan made from it, {$plan->name}. The import changes nothing of a plan once it is made.", details: new LineDetails($name, null, PluginReferenceType::Plan, $plan->id, 'Change the plan here if it should follow', ImportStepPlace::Here, $differences));
         }
     }
 
@@ -220,7 +232,7 @@ final readonly class PlanImport
             ? ' Its term is read as yearly because the source gave no count of years; confirm that the plan renews yearly.'
             : '';
         $term = $details->term === PlanTerm::Monthly ? 'month' : 'year';
-        $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "A plan named {$made->name} was made from this plan and linked to it: ".self::priceWords($details->price)." a {$term}, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does.{$assumed} Set its grace, check its price, narrow what it grants where it should give less, and offer it when it is right. To set it aside, name another plan for this plan of the source in the plan map.");
+        $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "A plan named {$made->name} was made from this plan and linked to it: ".self::priceWords($details->price)." a {$term}, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does.{$assumed}", details: new LineDetails(self::nameOf($record), null, PluginReferenceType::Plan, $made->id, 'Set its grace, check its price, narrow what it grants, and offer it when it is right; to set it aside, name another plan in the plan map', ImportStepPlace::Here));
 
         return $made;
     }

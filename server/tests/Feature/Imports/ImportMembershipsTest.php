@@ -7,13 +7,16 @@ namespace Tests\Feature\Imports;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Memberships\MembershipStatuses;
 use App\Enums\Imports\ImportLinkType;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PeriodSource;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
+use App\Models\People\Person;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\System\SystemSettings;
@@ -115,6 +118,9 @@ final class ImportMembershipsTest extends ImportsTestCase
         $lines = $this->comparison($run);
         $this->assertContains(["memberships on {$new->name}", 1, 0], $lines);
         $this->assertContains(["memberships on {$old->name}", 0, 1], $lines);
+        $membership = $this->linkedMembership($source->recordId, 'c1');
+        $line = $this->entryOf($run, ImportType::Memberships->value, 'c1');
+        $this->assertSame([$new->name, PluginReferenceType::Membership, $membership->public_id, $old->name, $this->stored(Person::class)->whereKey($membership->person_id)->sole()->public_id, ImportStepPlace::Here], [$line->name, $line->recordType, $line->record?->id->value, $line->record?->name, $line->person?->id->value, $line->stepAt], 'Its line names the plan at the source, the membership here by the plan it is on, and its holder.');
     }
 
     public function test_a_last_paid_day_the_source_moves_earlier_is_recorded_as_a_correction_and_a_later_one_as_a_span(): void
@@ -190,6 +196,7 @@ final class ImportMembershipsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame($spans, $this->rows('membership_periods'), 'No span with no end is written for a field the record does not carry.');
-        $this->assertEquals([new UnplacedEntry(ImportType::Memberships->value, 'n1:one', 'It does not carry its last paid day, so nothing of it is written. Look at whether the field map names that field.')], $this->notPlacedOf($run));
+        $this->assertEquals([new UnplacedEntry(ImportType::Memberships->value, 'n1:one', 'It does not carry its last paid day, so nothing of it is written.')], $this->notPlacedOf($run));
+        $this->assertSame(['Name the last paid day in the field map', null], $this->stepOf($run, ImportType::Memberships->value, 'n1:one'));
     }
 }

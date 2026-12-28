@@ -10,6 +10,8 @@ use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
+use App\Enums\Imports\ImportStepPlace;
+use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Sessions\AgeLine;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\ProgramType;
@@ -26,6 +28,7 @@ use App\Services\Programs\ProgramInstructors;
 use App\Services\Programs\Programs;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\ImportTally;
+use App\Support\Imports\LineDetails;
 use App\Support\Imports\ProgramNameMatch;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
@@ -68,7 +71,7 @@ final readonly class ProgramImport
     public const string NO_CATEGORY = 'It has no tag, and an event here names at least one category.';
 
     /** What the run lists of a title whose events are classes of the program a person made, beside one the import made. */
-    public const string MADE_BY_PERSON = 'A program of this name was made by a person, so the events of this title are classes of that one. Retire the program the import made.';
+    public const string MADE_BY_PERSON = 'A program of this name was made by a person, so the events of this title are classes of that one.';
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a program is made in. Its default connection is asked at each call.
@@ -164,7 +167,9 @@ final readonly class ProgramImport
         if (count($ownIds) !== 1) {
             return null;
         }
-        $tally->differenceOnce(ImportTally::PROGRAM_TYPE, ProgramNameMatch::normalized($title), self::MADE_BY_PERSON);
+        $made = array_values(array_diff(array_map(strval(...), array_keys($whole)), $ownIds));
+        $madeKey = count($made) === 1 ? Program::query()->where('public_id', $made[0])->value('id') : null;
+        $tally->differenceOnce(ImportTally::PROGRAM_TYPE, ProgramNameMatch::normalized($title), self::MADE_BY_PERSON, new LineDetails($title, null, is_int($madeKey) ? PluginReferenceType::Program : null, is_int($madeKey) ? $madeKey : null, 'Retire the program the import made', ImportStepPlace::Here));
 
         return $this->repository->find($ownIds[0]);
     }
@@ -309,9 +314,9 @@ final readonly class ProgramImport
             1 => '1 instructor',
             default => "{$added} instructors",
         }.($added > 0 ? ', their certification in '.($teachersArea === null ? 'no area' : "the area {$teachersArea}") : '');
-        $tally->difference(ImportTally::PROGRAM_TYPE, $externalId, "A program named {$name} was made from this event and linked to its title: a member's price of {$shown($wanted['memberPrice'])} and a nonmember's price of {$shown($wanted['nonmemberPrice'])}, {$seats}, {$who}, categories {$named}, {$teachers}, and it grants {$grants}. Check its prices and seats, the ages it takes, what it grants, and who teaches it.");
+        $tally->difference(ImportTally::PROGRAM_TYPE, $externalId, "A program named {$name} was made from this event and linked to its title: a member's price of {$shown($wanted['memberPrice'])} and a nonmember's price of {$shown($wanted['nonmemberPrice'])}, {$seats}, {$who}, categories {$named}, {$teachers}, and it grants {$grants}.", details: new LineDetails($name, null, PluginReferenceType::Program, $program->id, 'Check its prices and seats, the ages it takes, what it grants, and who teaches it', ImportStepPlace::Here));
         foreach ([...$grantNotes, ...$categoryNotes, ...$notes] as $note) {
-            $tally->difference(ImportTally::PROGRAM_TYPE, $externalId, $note);
+            $tally->difference(ImportTally::PROGRAM_TYPE, $externalId, $note, details: new LineDetails($name, null, PluginReferenceType::Program, $program->id, SessionImport::NOTHING_TO_DO));
         }
 
         return $this->repository->find($program->public_id) ?? throw new \LogicException('A program made is on record.');

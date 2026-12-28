@@ -34,6 +34,7 @@ final readonly class ImportedInvoice
      * @param  list<PricedLine>  $lines  Its lines, in order.
      * @param  ?string  $voidedOn  The day the source voided it, `Y-m-d`; null while it stands.
      * @param  ?int  $totalAtSource  What the source says it comes to, in minor units; null when it does not say.
+     * @param  ?string  $number  The number the source names it by to people; null where it gives none.
      */
     public function __construct(
         public string $externalId,
@@ -46,6 +47,7 @@ final readonly class ImportedInvoice
         public array $lines,
         public ?string $voidedOn = null,
         public ?int $totalAtSource = null,
+        public ?string $number = null,
     ) {}
 
     /**
@@ -187,7 +189,7 @@ final readonly class ImportedInvoice
             return new ImportRowProblem('It has no line.');
         }
 
-        return new self($record->externalId, $person, $type, $raisedOn, $due, $code, $paid, $lines, $voidedOn, $total);
+        return new self($record->externalId, $person, $type, $raisedOn, $due, $code, $paid, $lines, $voidedOn, $total, ImportFields::text($fields, ImportFields::NUMBER));
     }
 
     /**

@@ -9,17 +9,29 @@
     ($realRunKey), so a second press is answered with the run the first started. Then why it failed, and the
     sections: the run's facts, its type and, for an incremental run, the moment it read changes since; for a
     full run alone, its comparison with the outside system ($comparison, every page of the run's include), which stacks into one block a line on a phone,
-    since an incremental run compares nothing; and the records it could not place, a page at a time, each
-    linked by hand from its row as the API says it can be. A run under way shows what was read when the page
+    since an incremental run compares nothing; and the records it could not place, a page at a time. Each
+    names its record, linked to its page here where it has one, a person by the kit's person link, the
+    source's name for it where none is here, and its source reference where it has no name; under it the
+    moment that tells it apart. Then its type, its reason with the fields that differ, and what to do: the
+    linking by hand from its row as the API says it can be, or else the step, linked to the page here or
+    to the record at the source where it is done there; and the record at the source, opening in a new
+    tab, labelled by the plugin's name, or "Open at the source" where the person may not read the plugin.
+    A dash stands where there is nothing. A run under way shows what was read when the page
     was drawn. Undo the link acts in place and redraws the records with the run's facts
     (ShowImportRun::RECORDS). What was done is said by the page's notice; a refusal of a record's form is
     drawn in its row ($rowRefusal, for $refusedFor), any other by the page's notice.
 --}}
 @php
     use App\ApiClient\ImportRunType;
+    use App\ApiClient\ImportStepPlace;
+    use App\ApiClient\PluginReferenceType;
     use App\Http\Controllers\Admin\Imports\ShowImportRun;
     use App\Support\Admin\IntegrationWords;
+    use App\Support\Admin\PluginPage;
     $source = $sourceName ?? 'that system';
+    $currentPerson = app(\App\Services\Admin\CurrentPerson::class);
+    // A value that differs is drawn as a moment where it is one, as the API writes a moment, and as text otherwise.
+    $momentOf = static fn (?string $value): ?\DateTimeImmutable => $value !== null && preg_match('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d+)?(Z|[+-]\d{2}:\d{2})$/', $value) === 1 ? new \DateTimeImmutable($value) : null;
     $title = ShowImportRun::title($run);
     $full = $run->type === ImportRunType::Full;
     $sections = [ShowImportRun::DETAILS => 'The run', ...($full ? ['runComparison' => 'Compared with '.($sourceName ?? 'the source')] : []), ShowImportRun::LIST => 'Records that need a look'];
@@ -121,13 +133,71 @@
             @elseif ($unplaced === [])
                 <div class="card-body"><x-empty testid="noUnplaced">Nothing needs a look. Every record was matched.</x-empty></div>
             @else
-                <x-table label="The records that need a look" :headings="['Reference', 'Type', 'Reason', 'What to do']" actions data-testid="unplaced">
+                <x-table label="The records that need a look" :headings="['Record', 'Type', 'Reason', 'What to do', 'Source']" data-testid="unplaced">
                     @foreach ($unplaced as $record)
+                        @php
+                            $route = $record->record !== null ? PluginPage::recordRoute($record->recordType) : null;
+                            $recordPage = $route !== null ? route($route[0], [$route[1] => $record->record->id]) : null;
+                            $isPerson = $record->recordType === PluginReferenceType::Person && $record->person !== null;
+                            $personPage = $record->person !== null && $currentPerson->mayOpenPersonUnread($record->person->id) ? route('admin.people.show', ['personId' => $record->person->id]) : null;
+                            $stepPage = $record->record !== null ? $recordPage : $personPage;
+                        @endphp
                         <tr>
-                            <td><code>{{ $record->sourceReference }}</code></td>
+                            <td data-testid="unplacedRecord">
+                                @if ($isPerson)
+                                    <x-person-link :person="$record->person" />
+                                @elseif ($record->record !== null || $record->name !== null)
+                                    @if ($recordPage !== null)
+                                        <a href="{{ $recordPage }}" data-testid="unplacedRecordLink">{{ $record->record->name }}</a>
+                                    @else
+                                        {{ $record->record->name ?? $record->name }}
+                                    @endif
+                                    @if ($record->person !== null && in_array($record->type, ['memberships', 'registrations'], true))
+                                        for <x-person-link :person="$record->person" />
+                                    @endif
+                                @else
+                                    <code>{{ $record->sourceReference }}</code>
+                                @endif
+                                @if ($record->at !== null)
+                                    <div class="text-secondary small"><x-moment :at="$record->at" :day="in_array($record->type, ['invoices', 'payments'], true)" /></div>
+                                @endif
+                            </td>
                             <td>{{ IntegrationWords::importType($record->type) }}</td>
-                            <td>{{ $record->reason }}</td>
-                            <td>@include('admin.imports.unplacedActions', ['run' => $run, 'record' => $record, 'cursor' => $cursor, 'refusal' => $refusedFor === $record->sourceReference ? $rowRefusal : null])</td>
+                            <td>
+                                {{ $record->reason }}
+                                @if ($record->differences !== [])
+                                    <dl class="small mt-1 mb-0" data-testid="unplacedDifferences">
+                                        @foreach ($record->differences as $difference)
+                                            <dt>{{ IntegrationWords::differenceField($difference->field) }}</dt>
+                                            @if ($difference->source === null && $difference->here === null)
+                                                <dd>differs</dd>
+                                            @else
+                                                <dd>{{ $sourceName ?? 'The source' }}: @if ($momentOf($difference->source) !== null)<x-moment :at="$momentOf($difference->source)" />@else{{ $difference->source ?? '—' }}@endif. Here: @if ($momentOf($difference->here) !== null)<x-moment :at="$momentOf($difference->here)" />@else{{ $difference->here ?? '—' }}@endif.</dd>
+                                            @endif
+                                        @endforeach
+                                    </dl>
+                                @endif
+                            </td>
+                            <td>
+                                @if ($record->settled || $record->linkable)
+                                    @include('admin.imports.unplacedActions', ['run' => $run, 'record' => $record, 'cursor' => $cursor, 'refusal' => $refusedFor === $record->sourceReference ? $rowRefusal : null])
+                                @elseif ($record->step === null)
+                                    <span class="text-secondary">—</span>
+                                @elseif ($record->stepAt === ImportStepPlace::Here && $stepPage !== null)
+                                    <a href="{{ $stepPage }}" data-testid="unplacedStepHere">{{ $record->step }}</a>
+                                @elseif ($record->stepAt === ImportStepPlace::Source && $record->sourceUrl !== null)
+                                    <x-external-link :title="$record->step" :address="$record->sourceUrl" testid="unplacedStepAtSource" />
+                                @else
+                                    {{ $record->step }}
+                                @endif
+                            </td>
+                            <td>
+                                @if ($record->sourceUrl !== null)
+                                    <x-external-link :title="$sourceName === null ? 'Open at the source' : 'Open in '.$sourceName" :address="$record->sourceUrl" testid="unplacedAtSource" />
+                                @else
+                                    <span class="text-secondary">—</span>
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </x-table>

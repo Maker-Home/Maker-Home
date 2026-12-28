@@ -411,10 +411,35 @@ final readonly class IntegrationWords
             'memberships' => 'Membership',
             'invoices' => 'Invoice',
             'payments' => 'Payment',
+            'refunds' => 'Refund',
+            'events' => 'Event',
+            'registrations' => 'Registration',
             'groups' => 'Group',
             'plans' => 'Plan',
             'programs' => 'Program',
+            'legacySubscriptions' => 'Legacy subscription',
             default => Words::of($type),
+        };
+    }
+
+    /**
+     * A field that differs between a record here and the source, as a line of an import run names it, in the
+     * record's own words: `startsAt` reads "Start", and a field with no words of its own reads as its name in
+     * sentence case.
+     *
+     * @param  string  $field  The field as the API wrote it.
+     */
+    public static function differenceField(string $field): string
+    {
+        return match ($field) {
+            'startsAt' => 'Start',
+            'endsAt' => 'End',
+            'dueOn' => 'Due',
+            'receivedOn' => 'Received',
+            'legalName' => 'Legal name',
+            'memberPrice' => "Member's price",
+            'nonmemberPrice' => "Nonmember's price",
+            default => Words::of($field),
         };
     }
 
