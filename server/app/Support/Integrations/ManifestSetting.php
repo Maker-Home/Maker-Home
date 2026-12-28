@@ -11,7 +11,8 @@ use App\Enums\Integrations\PluginSettingType;
  * One setting a plugin's manifest declares (INT-6, INT-17). One marked as needed must be set
  * before the plugin is put in use. A setting of type `choice` names the plugin's list it is picked from; one
  * of type `choiceMap` names the core's list it is keyed by and the fields each entry holds, each itself a
- * `choice` or a `boolean`.
+ * `choice` or a `boolean`. A plain setting that is not a secret may declare a default, which the core hands the
+ * plugin where nothing is saved and a screen shows as the field's placeholder.
  */
 final readonly class ManifestSetting
 {
@@ -24,6 +25,7 @@ final readonly class ManifestSetting
      * @param  ?string  $list  For a choice, the plugin's own name of the list it is picked from; null otherwise.
      * @param  ?ChoiceMapEntries  $entries  For a choice map, the core's list it is keyed by; null otherwise.
      * @param  list<ManifestSetting>  $fields  For a choice map, what each entry holds; empty otherwise.
+     * @param  string|int|float|bool|null  $default  The value it has where nothing is saved, of its type; null for none.
      */
     public function __construct(
         public string $key,
@@ -34,6 +36,7 @@ final readonly class ManifestSetting
         public ?string $list = null,
         public ?ChoiceMapEntries $entries = null,
         public array $fields = [],
+        public string|int|float|bool|null $default = null,
     ) {}
 
     /**

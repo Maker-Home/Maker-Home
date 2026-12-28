@@ -8,9 +8,9 @@
   "abilities": ["downloads", "lists", "removes"],
   "settings": [
     {"key": "folder", "type": "text", "secret": false, "description": "The absolute path of the folder backups are written to, on another disk or a network drive, outside the application's own folders. In the containers it is the backups volume, /var/lib/makerhome/backups, the one path every server service sees. The operator places an empty file named .mh-backup-folder in it once, on the drive itself, and a folder without that file is refused, since the drive may not be mounted. The server's account must be able to write it."},
-    {"key": "keepDaily", "type": "integer", "secret": false, "description": "The last backup of each day is kept for this many days that have one. Left empty, 7."},
-    {"key": "keepWeekly", "type": "integer", "secret": false, "description": "The last backup of each week, Monday to Sunday, is kept for this many weeks that have one. Left empty, 12."},
-    {"key": "keepMonthly", "type": "integer", "secret": false, "description": "The last backup of each month is kept for this many months that have one. Left empty, 6. The newest backup of each type is always kept, and 0 switches a rule off."}
+    {"key": "keepDaily", "type": "integer", "secret": false, "default": 7, "description": "The last backup of each day is kept for this many days that have one."},
+    {"key": "keepWeekly", "type": "integer", "secret": false, "default": 12, "description": "The last backup of each week, Monday to Sunday, is kept for this many weeks that have one."},
+    {"key": "keepMonthly", "type": "integer", "secret": false, "default": 6, "description": "The last backup of each month is kept for this many months that have one. The newest backup of each type is always kept, and 0 switches a rule off."}
   ],
   "leastAuthority": "Write, read and remove files in the one folder, as the server's own account.",
   "services": ["App\\Support\\Backups\\ApplicationFolders", "Psr\\Clock\\ClockInterface"],

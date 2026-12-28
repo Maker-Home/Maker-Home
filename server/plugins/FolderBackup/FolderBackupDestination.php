@@ -53,15 +53,6 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
     /** The setting of how many months the last backup of each is kept. */
     public const string KEEP_MONTHLY_SETTING = 'keepMonthly';
 
-    /** The days kept where the setting is empty. */
-    public const int DEFAULT_KEEP_DAILY = 7;
-
-    /** The weeks kept where the setting is empty. */
-    public const int DEFAULT_KEEP_WEEKLY = 12;
-
-    /** The months kept where the setting is empty. */
-    public const int DEFAULT_KEEP_MONTHLY = 6;
-
     /** The file the operator places in the folder, on the drive itself, once. */
     public const string MARKER = '.mh-backup-folder';
 
@@ -246,9 +237,9 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
             return;
         }
         $policy = new BackupRetention(
-            $this->keep(self::KEEP_DAILY_SETTING, self::DEFAULT_KEEP_DAILY),
-            $this->keep(self::KEEP_WEEKLY_SETTING, self::DEFAULT_KEEP_WEEKLY),
-            $this->keep(self::KEEP_MONTHLY_SETTING, self::DEFAULT_KEEP_MONTHLY),
+            $this->keep(self::KEEP_DAILY_SETTING),
+            $this->keep(self::KEEP_WEEKLY_SETTING),
+            $this->keep(self::KEEP_MONTHLY_SETTING),
             $this->context->timeZone,
         );
         foreach ($policy->toRemove($held) as $backup) {
@@ -257,16 +248,14 @@ final readonly class FolderBackupDestination implements BackupDestinationInterfa
     }
 
     /**
-     * One of the three numbers of the retention policy, its default where the setting is empty or below 0.
+     * One of the three numbers of the retention policy, as set or as the manifest's default; a value
+     * below 0 reads as 0.
      *
      * @param  string  $setting  The setting.
-     * @param  int  $default  Its default.
      */
-    private function keep(string $setting, int $default): int
+    private function keep(string $setting): int
     {
-        $set = $this->context->settings->integer($setting);
-
-        return $set === null || $set < 0 ? $default : $set;
+        return max(0, $this->context->settings->integer($setting) ?? 0);
     }
 
     /**

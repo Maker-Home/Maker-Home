@@ -64,6 +64,15 @@ final class ContractValuesTest extends TestCase
         $this->assertStringNotContainsString('secret-value', print_r($settings, true));
     }
 
+    public function test_plugin_settings_answer_the_manifests_default_where_nothing_is_saved(): void
+    {
+        $settings = new PluginSettings(['count' => 3, 'on' => false], ['count' => 7, 'rate' => 1.5, 'on' => true, 'name' => 'Front desk', 'sandbox' => false]);
+
+        $this->assertSame([3, false], [$settings->integer('count'), $settings->boolean('on')], 'A saved value stands over the default.');
+        $this->assertSame([1.5, 'Front desk', false], [$settings->number('rate'), $settings->text('name'), $settings->boolean('sandbox')], 'An unsaved value reads as its default.');
+        $this->assertFalse($settings->has('rate'), 'A default is not a saved value.');
+    }
+
     public function test_a_setting_type_accepts_only_its_own_values(): void
     {
         $this->assertTrue(PluginSettingType::Number->accepts(2));

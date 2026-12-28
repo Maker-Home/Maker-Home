@@ -97,7 +97,7 @@ final readonly class PluginManifest
         'contractVersion' => ['required' => false, 'summary' => 'The version of that capability\'s interface it was built for, given with the capability and never without it.'],
         'class' => ['required' => true, 'summary' => 'Its main class, which implements the capability\'s interface, by its fully qualified name.'],
         'abilities' => ['required' => false, 'summary' => 'The optional abilities it declares: those of its capability, those any plugin may declare and, for one that receives calls, those of the receiver. None where it is left out.'],
-        'settings' => ['required' => false, 'summary' => 'The settings and secrets it needs, each with its key, its type, whether it is a secret, whether it must be set before the plugin is used, and its description.'],
+        'settings' => ['required' => false, 'summary' => 'The settings and secrets it needs, each with its key, its type, whether it is a secret, whether it must be set before the plugin is used, its description and, for a plain setting that is not a secret, the default the core hands the plugin where nothing is saved.'],
         'leastAuthority' => ['required' => false, 'summary' => 'The least authority its key needs at the outside system, which a plugin that takes a secret states.'],
         'services' => ['required' => false, 'summary' => 'The core services its classes take beside their context, each from the fixed list of services a manifest may name.'],
         'webhook' => ['required' => false, 'summary' => 'For a plugin that receives calls: the receiver\'s version it was built for as contractVersion, the headers of a call it needs after the door as headers, and as resendDays the longest, in whole days, its sender may send a call again. Left out or null for a plugin that receives none.'],
@@ -488,11 +488,59 @@ final readonly class PluginManifest
             if ($type->picks() && $secret) {
                 throw new ManifestRefused("The manifest of {$folder} marks a pick, {$key}, as a secret.");
             }
+            $default = self::settingDefault($item, $key, $type, $secret, $folder);
             $keys[] = $key;
-            $settings[] = new ManifestSetting($key, $type, $secret, $description, $needed, $list, $entries, $fields);
+            $settings[] = new ManifestSetting($key, $type, $secret, $description, $needed, $list, $entries, $fields, $default);
         }
 
         return $settings;
+    }
+
+    /**
+     * The defaults its settings declare, by key: what the core hands the plugin where nothing is saved (INT-2).
+     *
+     * @return array<string, string|int|float|bool>
+     */
+    public function defaults(): array
+    {
+        $defaults = [];
+        foreach ($this->settings as $setting) {
+            if ($setting->default !== null) {
+                $defaults[$setting->key] = $setting->default;
+            }
+        }
+
+        return $defaults;
+    }
+
+    /**
+     * The default a setting declares: a plain value of its type, never on a secret or a pick (INT-2).
+     *
+     * @param  array<array-key, mixed>  $item  The setting as decoded.
+     * @param  string  $key  Its key, for the message.
+     * @param  PluginSettingType  $type  Its type.
+     * @param  bool  $secret  Whether it is a secret.
+     * @param  string  $folder  The folder, for the message.
+     *
+     * @throws ManifestRefused When it gives a default on a secret or a pick, or one not of its type.
+     */
+    private static function settingDefault(array $item, string $key, PluginSettingType $type, bool $secret, string $folder): string|int|float|bool|null
+    {
+        $default = $item['default'] ?? null;
+        if ($default === null) {
+            return null;
+        }
+        if ($secret) {
+            throw new ManifestRefused("The manifest of {$folder} gives a default to a secret, {$key}.");
+        }
+        if ($type->picks()) {
+            throw new ManifestRefused("The manifest of {$folder} gives a default to a pick, {$key}.");
+        }
+        if (is_array($default) || ! $type->accepts($default)) {
+            throw new ManifestRefused("The manifest of {$folder} gives a setting, {$key}, a default that is not of its type.");
+        }
+
+        return $default;
     }
 
     /**

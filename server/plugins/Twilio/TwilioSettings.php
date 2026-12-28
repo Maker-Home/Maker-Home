@@ -32,9 +32,6 @@ final readonly class TwilioSettings
     /** What a signing key's id looks like. */
     private const string SIGNING_KEY_ID = '/^[A-Za-z0-9_-]{1,100}$/';
 
-    /** The seconds a text may wait at Twilio when the setting is empty. */
-    public const int DEFAULT_VALIDITY_SECONDS = 14_400;
-
     /** The fewest seconds Twilio takes as a text's validity. */
     public const int FEWEST_VALIDITY_SECONDS = 1;
 
@@ -70,7 +67,7 @@ final readonly class TwilioSettings
      */
     public static function read(PluginSettings $settings): self
     {
-        $validity = $settings->integer('validitySeconds') ?? ($settings->has('validitySeconds') ? 0 : self::DEFAULT_VALIDITY_SECONDS);
+        $validity = $settings->integer('validitySeconds') ?? 0;
 
         return new self(
             self::filled($settings->text('accountSid')),

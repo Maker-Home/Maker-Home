@@ -3,13 +3,14 @@
     $settings, drawn with $settingValues, or what was sent where $typed, and the server's refusal of its
     field from $refused (HW-17). A setting used only with some choices of another is drawn disabled while
     that other holds another choice, and is then not sent; a hardware setting chooses among
-    $hardwareChoices; a secret says whether one is set ($secretsSet) and is never drawn back. The group is
-    drawn disabled with the kit's sentence where $settingsOpen is false, on a piece that is not $retired;
-    $idPrefix starts each field's id.
+    $hardwareChoices; a secret says whether one is set ($secretsSet), behind a masked placeholder where it
+    is, and is never drawn back. The group is drawn disabled with the kit's sentence where $settingsOpen is
+    false, on a piece that is not $retired; $idPrefix starts each field's id.
 --}}
 @use('App\Support\Admin\HardwareSettingFields')
 @use('App\Support\Admin\HardwareWords')
 @use('App\Support\Kit\NoPermission')
+@use('App\Support\Kit\SavedSecret')
 <fieldset @disabled(! $settingsOpen) data-testid="hardwareSettingsGroup">
     @php($nowValues = $typed ? array_map(static fn (string $name): string => (string) old(HardwareSettingFields::FIELD.'.'.$name, ''), array_combine(array_keys($settingValues), array_keys($settingValues))) : $settingValues)
     @foreach ($settings as $setting)
@@ -40,7 +41,7 @@
                 @endforeach
             </x-field>
         @elseif ($setting['type'] === 'secret')
-            <x-field :field="$field" :id="$idPrefix.$setting['name']" :label="$setting['label']" type="password" width="long" :hint="trim($setting['description'].' '.HardwareWords::SECRET_KEPT)" autocomplete="new-password" data-mh-device-secret
+            <x-field :field="$field" :id="$idPrefix.$setting['name']" :label="$setting['label']" type="password" width="long" :hint="trim($setting['description'].' '.HardwareWords::SECRET_KEPT)" autocomplete="new-password" :placeholder="SavedSecret::placeholder($secretsSet[$setting['name']] ?? false)" data-mh-device-secret
                      :maxlength="$setting['maxLength']" :error="$refused?->fields[$field] ?? null" :testid="$idPrefix.$setting['name']">
                 <x-slot:suffix><span class="input-group-text" data-testid="{{ $idPrefix.$setting['name'].'Set' }}">{{ ($secretsSet[$setting['name']] ?? false) ? 'Set' : 'Not set' }}</span></x-slot:suffix>
             </x-field>

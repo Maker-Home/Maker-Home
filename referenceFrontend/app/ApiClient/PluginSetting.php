@@ -21,6 +21,7 @@ final readonly class PluginSetting
      * @param  bool  $secret  Whether it is a secret.
      * @param  bool  $hasValue  Whether it has a value.
      * @param  string|int|float|bool|null  $value  Its value; always null for a secret, which is never shown again, and for a pick or a map of picks.
+     * @param  string|int|float|bool|null  $default  The value it has where nothing is saved, as the manifest declares it; null for none. A screen shows it as the field's placeholder.
      * @param  bool  $changeable  Whether it may be changed on this site; false for the setting of a plugin's dev mode on a development site, which keeps it on. A screen does not offer it.
      * @param  string|null  $list  For a choice (INT-17), the plugin's list it is picked from, as `listPluginSettingChoices` takes it; null otherwise.
      * @param  PluginSettingChoice|null  $choice  For a choice, what it is picked as; null otherwise or while unset.
@@ -35,6 +36,7 @@ final readonly class PluginSetting
         public bool $secret,
         public bool $hasValue,
         public string|int|float|bool|null $value,
+        public string|int|float|bool|null $default,
         public bool $changeable,
         public ?string $list,
         public ?PluginSettingChoice $choice,
@@ -59,6 +61,7 @@ final readonly class PluginSetting
             secret: Decode::asBool(Decode::field($data, 'secret')),
             hasValue: Decode::asBool(Decode::field($data, 'hasValue')),
             value: (Decode::field($data, 'value')) === null ? null : Decode::asScalar(Decode::field($data, 'value')),
+            default: (Decode::field($data, 'default')) === null ? null : Decode::asScalar(Decode::field($data, 'default')),
             changeable: Decode::asBool(Decode::field($data, 'changeable')),
             list: (Decode::field($data, 'list')) === null ? null : Decode::asString(Decode::field($data, 'list')),
             choice: (Decode::field($data, 'choice')) === null ? null : PluginSettingChoice::fromArray(Decode::asObject(Decode::field($data, 'choice'))),
@@ -82,6 +85,7 @@ final readonly class PluginSetting
         $fields['secret'] = $this->secret;
         $fields['hasValue'] = $this->hasValue;
         $fields['value'] = $this->value;
+        $fields['default'] = $this->default;
         $fields['changeable'] = $this->changeable;
         $fields['list'] = $this->list;
         $fields['choice'] = $this->choice === null ? null : $this->choice->toArray();

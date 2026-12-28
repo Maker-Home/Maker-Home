@@ -61,7 +61,7 @@ final class TestPluginFolders
                 ['key' => 'signingSecret', 'type' => 'text', 'secret' => true, 'description' => 'The secret calls are signed with.'],
                 ['key' => 'fromName', 'type' => 'text', 'secret' => false, 'description' => 'Who messages come from.'],
                 ['key' => 'endpoint', 'type' => 'url', 'secret' => false, 'description' => 'Where it sends.'],
-                ['key' => 'retries', 'type' => 'integer', 'secret' => false, 'description' => 'How often it tries.'],
+                ['key' => 'retries', 'type' => 'integer', 'secret' => false, 'default' => 5, 'description' => 'How often it tries.'],
             ],
             'leastAuthority' => 'A key that can only send.',
             'services' => [ClockInterface::class],

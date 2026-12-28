@@ -39,7 +39,8 @@ final readonly class PluginSettingValues
     }
 
     /**
-     * A plugin's settings as saved, secrets decrypted, for the plugin alone.
+     * A plugin's settings as saved, secrets decrypted, for the plugin alone, with the defaults its manifest
+     * declares.
      *
      * @throws \RuntimeException When a secret does not decrypt.
      */
@@ -55,7 +56,7 @@ final readonly class PluginSettingValues
             $values[$plugin->manifest->devModeSetting] = $plugin->devModeValue;
         }
 
-        return new PluginSettings($values);
+        return new PluginSettings($values, $plugin->manifest->defaults());
     }
 
     /**

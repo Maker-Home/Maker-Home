@@ -15,7 +15,7 @@ use App\Support\Integrations\PluginSettingView;
  * what it is, as the manifest says, so a screen can draw the field from them; a secret's value is always
  * null.
  */
-#[Example(['key' => 'fromName', 'type' => 'text', 'description' => 'The name receipts are sent from.', 'secret' => false, 'hasValue' => true, 'value' => 'Sample Workshop', 'changeable' => true, 'list' => null])]
+#[Example(['key' => 'fromName', 'type' => 'text', 'description' => 'The name receipts are sent from.', 'secret' => false, 'hasValue' => true, 'value' => 'Sample Workshop', 'default' => null, 'changeable' => true, 'list' => null])]
 final readonly class PluginSetting
 {
     /**
@@ -25,6 +25,7 @@ final readonly class PluginSetting
      * @param  bool  $secret  Whether it is a secret.
      * @param  bool  $hasValue  Whether it has a value.
      * @param  string|int|float|bool|null  $value  Its value; always null for a secret, which is never shown again, and for a pick or a map of picks.
+     * @param  string|int|float|bool|null  $default  The value it has where nothing is saved, as the manifest declares it; null for none. A screen shows it as the field's placeholder.
      * @param  bool  $changeable  Whether it may be changed on this site; false for the setting of a plugin's dev mode on a development site, which keeps it on. A screen does not offer it.
      * @param  ?string  $list  For a choice (INT-17), the plugin's list it is picked from, as `listPluginSettingChoices` takes it; null otherwise.
      * @param  ?PluginSettingChoice  $choice  For a choice, what it is picked as; null otherwise or while unset.
@@ -38,6 +39,7 @@ final readonly class PluginSetting
         public bool $secret,
         public bool $hasValue,
         public string|int|float|bool|null $value,
+        public string|int|float|bool|null $default,
         public bool $changeable,
         public ?string $list = null,
         public ?PluginSettingChoice $choice = null,
@@ -56,13 +58,13 @@ final readonly class PluginSetting
     {
         $plain = is_array($view->value) ? null : $view->value;
         if ($declared === null || ! $declared->type->picks()) {
-            return new self($view->key, $view->type, $view->description, $view->secret, $view->hasValue, $view->secret ? null : $plain, $view->changeable);
+            return new self($view->key, $view->type, $view->description, $view->secret, $view->hasValue, $view->secret ? null : $plain, $declared?->default, $view->changeable);
         }
         $kept = is_array($view->value) ? $view->value : [];
         if ($declared->type === PluginSettingType::Choice) {
             $choice = SettingChoice::fromKept($kept);
 
-            return new self($view->key, $view->type, $view->description, false, $view->hasValue, null, $view->changeable, $declared->list, $choice === null ? null : PluginSettingChoice::of($choice));
+            return new self($view->key, $view->type, $view->description, false, $view->hasValue, null, null, $view->changeable, $declared->list, $choice === null ? null : PluginSettingChoice::of($choice));
         }
         $entries = [];
         foreach ($entryNames + array_fill_keys(array_map(strval(...), array_keys($kept)), '') as $key => $name) {
@@ -78,6 +80,6 @@ final readonly class PluginSetting
             $entries[] = new PluginSettingEntry((string) $key, $name === '' ? (string) $key : $name, $picks);
         }
 
-        return new self($view->key, $view->type, $view->description, false, $view->hasValue, null, $view->changeable, null, null, array_map(PluginSettingField::of(...), $declared->fields), $entries);
+        return new self($view->key, $view->type, $view->description, false, $view->hasValue, null, null, $view->changeable, null, null, array_map(PluginSettingField::of(...), $declared->fields), $entries);
     }
 }

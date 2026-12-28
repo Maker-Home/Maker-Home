@@ -6,7 +6,8 @@
     shaped by the setting's declared type ($type, $rowsShape, $itemsShape, $pluginChoices,
     $destinationChoices, $current) and its entries to change ($entries), each group disabled with the kit's
     words where the person may not make its call ($setOpen, $patchOpen). A secret's field is always drawn
-    empty, and what was typed into one is never put back. Every address that comes back to the page keeps
+    empty, behind a masked placeholder where a value is saved, and what was typed into one is never put
+    back; a plain field shows the setting's default as its placeholder. Every address that comes back to the page keeps
     the place it was opened from ($kept).
 --}}
 @use('App\ApiClient\SettingType')
@@ -16,6 +17,7 @@
 @use('App\Support\Admin\RecordTags')
 @use('App\Support\Admin\SettingWords')
 @use('App\Support\Kit\NoPermission')
+@use('App\Support\Kit\SavedSecret')
 @php
     $form = ChangeSetting::FORM;
     $refused = $faults->refusalFor($form);
@@ -36,6 +38,12 @@
     $valueError = $refused?->fields['value'] ?? null;
     $valueNow = $setting->secret ? '' : old('value', $current);
     $valueFill = $setting->secret ? 'new-password' : 'off';
+    $secretMask = $setting->secret ? SavedSecret::placeholder($setting->hasValue) : null;
+    $placeholder = match (true) {
+        $setting->secret => $secretMask,
+        is_string($setting->default) && $setting->default !== '', is_int($setting->default), is_float($setting->default) => (string) $setting->default,
+        default => null,
+    };
     $hint = SettingWords::hint($settingKey);
 @endphp
 <x-layouts.admin :title="$name">
@@ -171,7 +179,7 @@
                                     <div class="form-hint">Save replaces the whole value with these values, in this order. A row left empty is left out.</div>
                                 </div>
                             @elseif ($type === SettingType::Structured)
-                                <x-field id="value" field="value" label="The whole value" type="textarea" rows="8" :value="$valueNow" :error="$valueError" :required="! $setting->secret"
+                                <x-field id="value" field="value" label="The whole value" type="textarea" rows="8" :value="$valueNow" :error="$valueError" :required="! $setting->secret" :placeholder="$secretMask"
                                          hint='Write the whole value in JSON, such as {"name": "value"} or ["one", "two"]. It replaces the current value.' class="font-monospace" spellcheck="false" :autocomplete="$valueFill" />
                             @elseif ($type === SettingType::Text && ! $setting->secret && ($pluginChoices ?? $destinationChoices) !== null)
                                 <x-field id="value" field="value" :label="$pluginChoices !== null ? 'Plugin' : 'Destination'" type="select" width="long" :options="$pluginChoices ?? $destinationChoices"
@@ -180,14 +188,14 @@
                                 <x-field id="value" field="value" label="New value" type="textarea" rows="8" :value="$valueNow" :error="$valueError" required
                                          hint="Headings, lists, emphasis and links are drawn as written in the editor." data-mh-document-editor data-mh-document-files="[]" testid="settingMarkdown" />
                             @elseif ($type === SettingType::Text && SettingWords::severalLines($settingKey))
-                                <x-field id="value" field="value" label="New value" type="textarea" rows="6" :value="$valueNow" :error="$valueError" :required="! $setting->secret"
+                                <x-field id="value" field="value" label="New value" type="textarea" rows="6" :value="$valueNow" :error="$valueError" :required="! $setting->secret" :placeholder="$secretMask"
                                          hint="Plain text. Each line you write is shown as its own line." :autocomplete="$valueFill" />
                             @else
                                 <x-field id="value" field="value" label="New value" :type="$type === SettingType::Integer ? 'number' : 'text'" :width="$type === SettingType::Integer ? 'short' : 'full'" :value="$valueNow" :error="$valueError" :required="! $setting->secret"
-                                         :hint="$unit" :step="$type === SettingType::Integer ? '1' : null" :autocomplete="$valueFill" spellcheck="false" />
+                                         :hint="$unit" :step="$type === SettingType::Integer ? '1' : null" :autocomplete="$valueFill" :placeholder="$placeholder" spellcheck="false" />
                             @endif
                             @if ($setting->secret)
-                                <p class="form-hint" data-testid="secretHint">This value is hidden: once saved it is never shown again. Leave the field empty to keep the current value. Resetting to the default removes it.</p>
+                                <p class="form-hint" data-testid="secretHint">{{ SavedSecret::hint($setting->hasValue) }}</p>
                                 @if ($setting->hasValue && $type === SettingType::Text)
                                     <x-field id="clear" field="clear" label="Clear the value and save it as empty" type="checkbox" />
                                 @endif

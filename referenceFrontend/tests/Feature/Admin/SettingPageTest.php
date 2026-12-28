@@ -195,6 +195,7 @@ final class SettingPageTest extends SystemScreenTestCase
         $notSet = InPlace::part((string) $this->get('/admin/settings/signIn.tokenSeconds')->assertOk()->getContent(), ShowSetting::HEAD);
 
         $this->assertMatchesRegularExpression('#data-testid="settingDefault">\s*<span>26 hours</span>#', $html);
+        $this->assertStringContainsString('placeholder="26"', $html, 'The field shows the default as its placeholder.');
         $head = InPlace::part($html, ShowSetting::HEAD);
         $this->assertMatchesRegularExpression('#data-testid="unsetValues">\s*<dt[^>]*>Now</dt>\s*<dd[^>]*>\s*<span>2 days \(48 hours\)</span>\s*</dd>\s*<dt[^>]*>The default</dt>\s*<dd[^>]*>\s*<span>26 hours</span>#', $head);
         $this->assertStringContainsString('The current value is removed and the setting uses its default.', $head);
@@ -456,14 +457,16 @@ final class SettingPageTest extends SystemScreenTestCase
         $this->signInHolding(...self::ADMIN);
         $this->organizationIn();
         $this->respond('GET', '/api/v1/settings/mailApiKey', 200, self::setting('mailApiKey', null, secret: true));
-        $this->respond('GET', '/api/v1/settings/plugins.mail.port', 200, self::setting('plugins.mail.port', null, secret: true, type: 'integer'));
+        $this->respond('GET', '/api/v1/settings/plugins.mail.port', 200, self::setting('plugins.mail.port', null, secret: true, hasValue: false, type: 'integer'));
 
         $text = $this->get('/admin/settings/mailApiKey')->assertOk();
         $number = $this->get('/admin/settings/plugins.mail.port')->assertOk();
         $this->patch('/admin/settings/mailApiKey', self::sentAsDrawn((string) $text->getContent()))->assertRedirect('http://localhost/admin/settings/mailApiKey');
         $again = $this->get('/admin/settings/mailApiKey')->assertOk();
 
-        $text->assertSee('>Not shown</span>', false)->assertSee('Secret, set')->assertSee('Leave the field empty to keep the current value.');
+        $text->assertSee('>Not shown</span>', false)->assertSee('Secret, set')->assertSee('Saved. Type a new one to replace it, or leave it to keep it.');
+        $text->assertSee('value="" autocomplete="new-password" placeholder="••••••••"', false);
+        $number->assertSee('Not set yet.')->assertSee('value="" step="1" autocomplete="new-password" spellcheck="false"', false);
         $text->assertSee('type="checkbox" class="form-check-input" id="clear" name="clear" value="1"', false)->assertDontSee('name="drawnValue"', false);
         $text->assertDontSee('data-testid="secretConfirm"', false);
         $number->assertSee('type="number"', false)->assertSee('name="type" value="integer"', false)->assertSee('autocomplete="new-password"', false)->assertDontSee('name="clear"', false);

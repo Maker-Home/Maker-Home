@@ -3,8 +3,9 @@
     its description and a label made from its key (INT-17). $changeable are the settings the form offers, and
     $refusal the form's own refusal, whose fields are drawn beside theirs. Each field carries the value it was
     drawn with, so only what the person changes is sent, a yes or no as three plain choices: not set, yes, no. A
-    key, a secret setting, is never drawn back: its field is always empty and kept out of the browser's password
-    store, and it is removed only by its tick. A setting picked from the plugin's own list is the kit's combobox
+    key, a secret setting, is never drawn back: its field is always empty, behind a masked placeholder where one
+    is saved, and kept out of the browser's password store, and it is removed only by its tick. A default the
+    manifest declares is drawn as the field's placeholder, and as the words of a yes or no's empty choice. A setting picked from the plugin's own list is the kit's combobox
     holding a value, which searches the list as a person types, writes the pick's id and its name, and empties
     on Clear; it is drawn disabled with the kit's words for a person who may not read the plugin's lists, and
     with script off its Search sends the form there by POST. A map of picks is a table, one row for each entry
@@ -15,6 +16,7 @@
     use App\ApiClient\PluginSettingType;
     use App\Http\Controllers\Admin\Plugins\ChangePluginSettings;
     use App\Support\Admin\Words;
+    use App\Support\Kit\SavedSecret;
 @endphp
     @foreach ($changeable as $setting)
         @php
@@ -27,7 +29,7 @@
         <div data-testid="pluginSetting" data-key="{{ $setting->key }}">
             @if ($setting->secret)
                 <x-field :field="$fieldName" :id="$fieldId" :label="$label" type="password" width="long" value="" autocomplete="new-password" :error="$fault"
-                         :hint="$setting->description.' '.($setting->hasValue ? 'Saved. It is never shown again. Type a new one to replace it, or leave this empty to keep it.' : 'Not set yet. Once saved, it is never shown again.')" />
+                         :placeholder="SavedSecret::placeholder($setting->hasValue)" :hint="$setting->description.' '.SavedSecret::hint($setting->hasValue)" />
                 @if ($setting->hasValue)
                     <div class="mb-3">
                         <x-field :field="'clear.'.$setting->key" :id="$fieldId.'-clear'" label="Remove the saved value" type="checkbox" />
@@ -89,13 +91,13 @@
             @elseif ($type === PluginSettingType::Boolean)
                 @php($chosen = old($fieldName, ChangePluginSettings::shown($setting->value)))
                 <input type="hidden" name="drawn[{{ $setting->key }}]" value="{{ ChangePluginSettings::shown($setting->value) }}">
-                <x-choices class="mb-3" :name="'settings['.$setting->key.']'" :id="$fieldId" :label="$label" :choices="['' => 'Not set', '1' => 'Yes', '0' => 'No']" :value="is_string($chosen) ? $chosen : ''" :hint="$setting->description" :error="$fault" />
+                <x-choices class="mb-3" :name="'settings['.$setting->key.']'" :id="$fieldId" :label="$label" :choices="['' => match ($setting->default) { true => 'Default (Yes)', false => 'Default (No)', default => 'Not set' }, '1' => 'Yes', '0' => 'No']" :value="is_string($chosen) ? $chosen : ''" :hint="$setting->description" :error="$fault" />
             @else
                 <input type="hidden" name="drawn[{{ $setting->key }}]" value="{{ ChangePluginSettings::shown($setting->value) }}">
                 <x-field :field="$fieldName" :id="$fieldId" :label="$label" :type="match ($type) { PluginSettingType::Integer, PluginSettingType::Number => 'number', PluginSettingType::Url => 'url', default => 'text' }" :width="match ($type) { PluginSettingType::Integer, PluginSettingType::Number => 'short', PluginSettingType::Url => 'long', default => 'full' }"
                          :step="match ($type) { PluginSettingType::Integer => '1', PluginSettingType::Number => 'any', default => null }"
                          :value="old($fieldName, ChangePluginSettings::shown($setting->value))" autocomplete="off" spellcheck="false" :error="$fault"
-                         :hint="$setting->description.($setting->hasValue ? '' : ' Not set yet.')" />
+                         :placeholder="$setting->default === null ? null : ChangePluginSettings::shown($setting->default)" :hint="$setting->description.($setting->hasValue || $setting->default !== null ? '' : ' Not set yet.')" />
             @endif
         </div>
     @endforeach

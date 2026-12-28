@@ -58,6 +58,11 @@ final class PluginManifestTest extends TestCase
             'asking back without a webhook' => [['abilities' => ['verifiesWithSender'], 'webhook' => null], 'ability its contracts do not name'],
             'a setting of no type' => [['settings' => [['key' => 'x', 'type' => 'colour']]], 'of a type there is not'],
             'a setting needed by a word' => [['settings' => [['key' => 'x', 'type' => 'text', 'needed' => 'yes']]], 'of a type there is not'],
+            'a default on a secret' => [['settings' => [['key' => 'x', 'type' => 'text', 'secret' => true, 'default' => 'word']]], 'gives a default to a secret, x'],
+            'a default on a choice' => [['settings' => [['key' => 'x', 'type' => 'choice', 'list' => 'channels', 'default' => 'one']]], 'gives a default to a pick, x'],
+            'a default on a choice map' => [['settings' => [['key' => 'x', 'type' => 'choiceMap', 'entries' => 'taxes', 'fields' => [['key' => 'y', 'type' => 'boolean']], 'default' => true]]], 'gives a default to a pick, x'],
+            'a default of another type' => [['settings' => [['key' => 'x', 'type' => 'integer', 'default' => '7']]], 'a default that is not of its type'],
+            'a default that is not whole' => [['settings' => [['key' => 'x', 'type' => 'integer', 'default' => 7.5]]], 'a default that is not of its type'],
             'a setting given twice' => [['settings' => [['key' => 'x', 'type' => 'text'], ['key' => 'x', 'type' => 'text']]], 'given twice'],
             'a hook there is not' => [['listensTo' => ['person.teleported']], 'hook there is not'],
             'a hook nothing would hand it' => [['listensTo' => ['person.updated']], 'nothing yet hands a hook to a plugin'],
@@ -105,6 +110,24 @@ final class PluginManifestTest extends TestCase
         $manifest = PluginManifest::read((string) json_encode([...TestPluginFolders::scriptedManifest('Mail'), 'settings' => $settings]), 'Mail');
 
         $this->assertSame(['fromName'], array_values(array_map(static fn (ManifestSetting $setting): string => $setting->key, array_filter($manifest->settings, static fn (ManifestSetting $setting): bool => $setting->needed))));
+    }
+
+    public function test_a_default_of_the_settings_type_is_read_and_listed_by_key(): void
+    {
+        $manifest = PluginManifest::read((string) json_encode([
+            ...TestPluginFolders::scriptedManifest('Mail'),
+            'settings' => [
+                ['key' => 'keepDays', 'type' => 'integer', 'default' => 7],
+                ['key' => 'ratio', 'type' => 'number', 'default' => 1.5],
+                ['key' => 'sandbox', 'type' => 'boolean', 'default' => false],
+                ['key' => 'fromName', 'type' => 'text'],
+            ],
+            'leastAuthority' => null,
+        ]), 'Mail');
+
+        $this->assertSame(7, $manifest->setting('keepDays')?->default);
+        $this->assertNull($manifest->setting('fromName')?->default, 'A setting has no default unless its manifest gives one.');
+        $this->assertSame(['keepDays' => 7, 'ratio' => 1.5, 'sandbox' => false], $manifest->defaults());
     }
 
     public function test_text_that_is_not_json_is_refused(): void

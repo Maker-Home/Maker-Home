@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\IncomingWebhook;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\PluginSettings;
 use App\Support\Integrations\MemoryPluginCache;
+use App\Support\Integrations\PluginManifest;
 use Plugins\Twilio\CallSignature;
 use Plugins\Twilio\KeptCall;
 use Plugins\Twilio\TwilioApi;
@@ -85,7 +86,7 @@ final class TwilioHarness
     }
 
     /**
-     * The plugin, with the settings changed as given: a null value is a setting left unset.
+     * The plugin, with the settings changed as given and its manifest's defaults: a null value is a setting left unset.
      *
      * @param  array<string, string|int|null>  $changes  The settings to change.
      * @param  \DateTimeImmutable  $now  The time its clock shows.
@@ -95,7 +96,7 @@ final class TwilioHarness
         $settings = array_filter([...self::settings(), ...$changes], static fn (string|int|null $value): bool => $value !== null);
 
         return new TwilioPlugin(
-            new PluginContext('Twilio', new PluginSettings($settings), $this->store, $this->cache),
+            new PluginContext('Twilio', new PluginSettings($settings, PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'Twilio')->defaults()), $this->store, $this->cache),
             new TwilioApi($this->twilio->http),
             $this->reports,
             $this->replies,

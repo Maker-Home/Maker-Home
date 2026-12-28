@@ -118,8 +118,10 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         $this->assertFileDoesNotExist($this->folder.'/'.$database3.'.meta.json', 'A backup removed goes with its description.');
     }
 
-    public function test_the_defaults_hold_where_its_settings_are_empty(): void
+    public function test_the_manifest_defaults_hold_where_its_settings_are_empty(): void
     {
+        $defaults = PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'FolderBackup')->defaults();
+        $this->assertSame([FolderBackupDestination::KEEP_DAILY_SETTING => 7, FolderBackupDestination::KEEP_WEEKLY_SETTING => 12, FolderBackupDestination::KEEP_MONTHLY_SETTING => 6], $defaults);
         $noon = (new \DateTimeImmutable('today noon'));
         $settings = [FolderBackupDestination::KEEP_WEEKLY_SETTING => 0, FolderBackupDestination::KEEP_MONTHLY_SETTING => 0];
         foreach (range(8, 0) as $daysAgo) {
@@ -129,7 +131,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
         $listed = $this->destination()->list();
 
         $this->assertIsArray($listed);
-        $this->assertCount(FolderBackupDestination::DEFAULT_KEEP_DAILY, $listed, 'A week of days with the setting empty.');
+        $this->assertCount(7, $listed, 'A week of days with the setting empty.');
     }
 
     public function test_whether_a_backup_is_whole_is_kept_in_its_description(): void
@@ -269,7 +271,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
     }
 
     /**
-     * A destination writing to a folder, as the registry would make it.
+     * A destination writing to a folder, as the registry would make it, with its manifest's defaults.
      *
      * @param  string  $folder  The folder setting.
      * @param  ?StoppedClock  $clock  The clock; the time now when none.
@@ -278,7 +280,7 @@ final class FolderBackupDestinationTest extends BackupDestinationInterfaceConfor
     private function destinationWriting(string $folder, ?StoppedClock $clock = null, array $keep = []): FolderBackupDestination
     {
         return new FolderBackupDestination(
-            new PluginContext('FolderBackup', new PluginSettings([FolderBackupDestination::FOLDER_SETTING => $folder, ...$keep]), new MemoryPluginStore),
+            new PluginContext('FolderBackup', new PluginSettings([FolderBackupDestination::FOLDER_SETTING => $folder, ...$keep], PluginManifest::read((string) file_get_contents(dirname(__DIR__).'/manifest.json'), 'FolderBackup')->defaults()), new MemoryPluginStore),
             new ApplicationFolders([$this->application]),
             $clock ?? new StoppedClock(new \DateTimeImmutable),
         );

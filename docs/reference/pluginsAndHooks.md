@@ -108,7 +108,7 @@ A volunteer wants to add a payment plugin for another company.
 
 1. They read the payment interface on the Plugin interfaces page (INT-19).
 2. They copy the fake payment plugin into a new folder under the server's plugins folder (INT-5).
-3. They fill in the manifest: the name, the capability and its version, the settings, the webhook it receives, the least authority its key needs at the company (INT-2, INT-6).
+3. They fill in the manifest: the name, the capability and its version, the settings, each with the default the core applies where nothing is saved where it has one, the webhook it receives, the least authority its key needs at the company (INT-2, INT-6).
 4. They implement the interface against the company's sandbox, declaring only the abilities the company's API can honour, and may describe the plugin's page, its sections and its actions, as data (INT-4, INT-6).
 5. They run the conformance suite until it passes (INT-5).
 6. A system admin enables the plugin, enters its keys with a reauthentication, and names it in the payment settings (INT-15, PAY-4).
