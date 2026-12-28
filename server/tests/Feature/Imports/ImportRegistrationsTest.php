@@ -228,7 +228,7 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, [...self::registration(0, 're-1', $reference), ...self::registration(1, 're-2', $other)]));
         $this->importFrom($source);
         $registration = $this->broughtRegistration($source, 're-1');
-        $this->assertInstanceOf(CheckIn::class, $this->app->make(CheckIns::class)->checkIn($this->broughtSession($source, 'ev-1'), $registration, false, true, ActedBy::system(), null, true));
+        $this->checkedInHere($source, $registration);
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-2', $other)));
 
@@ -267,7 +267,7 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference)));
         $this->importFrom($source);
         $registration = $this->broughtRegistration($source, 're-1');
-        $this->assertInstanceOf(CheckIn::class, $this->app->make(CheckIns::class)->checkIn($this->broughtSession($source, 'ev-1'), $registration, false, true, ActedBy::system(), null, true));
+        $this->checkedInHere($source, $registration);
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference, canceled: true)));
 
@@ -487,6 +487,21 @@ final class ImportRegistrationsTest extends ImportsTestCase
     private function registrationLink(InstalledPlugin $source, string $externalId): ?ImportLink
     {
         return $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Registration->value)->where('source_reference', $externalId)->first();
+    }
+
+    /**
+     * Check the person in here, as a check-in that waits on nothing. The service writes the moment of the
+     * check-in only once the person is current in every document the session asks signed, which is the
+     * agreements part's rule and not this test's point, so the test states the check-in outright.
+     *
+     * @param  InstalledPlugin  $source  The source.
+     * @param  Registration  $registration  The registration the import brought.
+     */
+    private function checkedInHere(InstalledPlugin $source, Registration $registration): void
+    {
+        $checkIn = $this->app->make(CheckIns::class)->checkIn($this->broughtSession($source, 'ev-1'), $registration, false, true, ActedBy::system(), null, true);
+        $this->assertInstanceOf(CheckIn::class, $checkIn);
+        $checkIn->forceFill(['checked_in_at' => $checkIn->arrived_at])->save();
     }
 
     /**
