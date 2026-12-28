@@ -5764,17 +5764,6 @@
                 "row": "imports",
                 "column": "create"
             },
-            "system.importRun.settleGoneRecord": {
-                "area": "system",
-                "group": "imports",
-                "resource": "importRun",
-                "action": "settleGoneRecord",
-                "verb": "settleGoneRecord",
-                "words": "Settle a record the source no longer gives",
-                "meaning": "Settle a record the source no longer gives",
-                "row": "imports",
-                "tick": "settleGoneRecord"
-            },
             "system.importRun.view": {
                 "area": "system",
                 "group": "imports",
@@ -7575,16 +7564,7 @@
                 "area": "system",
                 "group": "imports",
                 "cells": [],
-                "ticks": [
-                    {
-                        "name": "settleGoneRecord",
-                        "label": "Settle gone record",
-                        "permissions": [
-                            "system.importRun.settleGoneRecord"
-                        ],
-                        "sentence": "Marks as dealt with a record the old member system no longer gives. Its link ends."
-                    }
-                ]
+                "ticks": []
             },
             {
                 "name": "importLinks",
@@ -7802,10 +7782,6 @@
             {
                 "name": "repost",
                 "label": "Repost"
-            },
-            {
-                "name": "settleGoneRecord",
-                "label": "Settle gone record"
             },
             {
                 "name": "confirm",
@@ -120656,7 +120632,7 @@
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
-                            "maximum": 536,
+                            "maximum": 535,
                             "default": 50
                         }
                     },
@@ -133370,157 +133346,6 @@
                 }
             }
         },
-        "/api/v1/importRuns/settleGoneRecord": {
-            "post": {
-                "tags": [
-                    "imports"
-                ],
-                "summary": "Settle a record linked here that is gone from the source, with a standing reauthentication",
-                "description": "The import ends nothing by itself, so an admin says the record is dealt with. Its link ends as settled, and it is listed and counted no more; for a membership the source bills, a last day can be given, and each of its spans that reads later is corrected to it, in the caller's name. A person's record also takes the person out of a household the source brought, their place ending today, which is refused for the household's payer until someone else pays for it. Only a record that the newest finished run of the whole source listed as gone is settled.",
-                "operationId": "settleGoneImportRecord",
-                "x-permission": "system.importRun.settleGoneRecord",
-                "x-rateLimitClass": "admin",
-                "x-reauthentication": "recent",
-                "x-scopes": [
-                    "everything",
-                    "systemChange"
-                ],
-                "x-ifMatch": {
-                    "none": "safeToRepeat"
-                },
-                "security": [
-                    {
-                        "personToken": []
-                    },
-                    {
-                        "personToken": [],
-                        "integrationKey": []
-                    },
-                    {
-                        "integrationKey": []
-                    }
-                ],
-                "parameters": [
-                    {
-                        "$ref": "#/components/parameters/callerAddress"
-                    },
-                    {
-                        "$ref": "#/components/parameters/callerKey"
-                    }
-                ],
-                "requestBody": {
-                    "required": true,
-                    "content": {
-                        "application/json": {
-                            "schema": {
-                                "$ref": "#/components/schemas/settleGoneImportRecordRequest"
-                            }
-                        }
-                    }
-                },
-                "responses": {
-                    "204": {
-                        "description": "Done. No content.",
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        }
-                    },
-                    "400": {
-                        "$ref": "#/components/responses/invalidArgument"
-                    },
-                    "401": {
-                        "$ref": "#/components/responses/noCredential"
-                    },
-                    "403": {
-                        "description": "The caller may not use the operation, or may not be given a record it names, whether or not that record exists (SEC-10).",
-                        "x-refusalCodes": [
-                            "permissionMissing",
-                            "scopeExcludes",
-                            "secondFactorNeeded",
-                            "reauthenticationNeeded",
-                            "addressBlocked",
-                            "addressNotAllowed"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "409": {
-                        "description": "Conflict.",
-                        "x-refusalCodes": [
-                            "runInProgress",
-                            "stillDependedOn"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "413": {
-                        "$ref": "#/components/responses/requestTooLarge"
-                    },
-                    "422": {
-                        "description": "Refused by a rule.",
-                        "x-refusalCodes": [
-                            "unknownReference",
-                            "inChargeElsewhere"
-                        ],
-                        "headers": {
-                            "Cache-Control": {
-                                "$ref": "#/components/headers/noStore"
-                            },
-                            "MH-Request-Id": {
-                                "$ref": "#/components/headers/requestId"
-                            }
-                        },
-                        "content": {
-                            "application/json": {
-                                "schema": {
-                                    "$ref": "#/components/schemas/refusal"
-                                }
-                            }
-                        }
-                    },
-                    "429": {
-                        "$ref": "#/components/responses/overLimit"
-                    },
-                    "500": {
-                        "$ref": "#/components/responses/unexpected"
-                    },
-                    "503": {
-                        "$ref": "#/components/responses/unavailable"
-                    }
-                }
-            }
-        },
         "/api/v1/importRuns/{importRunId}": {
             "parameters": [
                 {
@@ -133928,7 +133753,7 @@
                     "imports"
                 ],
                 "summary": "List the records an import run could not place, in the order the run met them, each with the source's reference for it and why",
-                "description": "Only a line of the newest finished run of the whole source is linked by hand or settled, and whether a line has been settled since is worked out as it is read. A run's lines go with the run, which is removed once it is older than the setting that keeps runs, the source's latest finished run excepted.",
+                "description": "Only a line of the newest finished run of the whole source is linked by hand, and whether a line has been linked since is worked out as it is read. A run's lines go with the run, which is removed once it is older than the setting that keeps runs, the source's latest finished run excepted.",
                 "operationId": "listUnplacedRecords",
                 "x-permission": "system.importRun.view",
                 "x-rateLimitClass": "admin",
@@ -146109,7 +145934,9 @@
                                         "id": "Kq7m8sHd",
                                         "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
                                         "name": "Example Name"
-                                    }
+                                    },
+                                    "voidedAt": null,
+                                    "voidReason": null
                                 }
                             ],
                             "nextCursor": null,
@@ -148625,7 +148452,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 536,
+                        "maxItems": 535,
                         "description": "The permissions it holds, as a role does, in the catalogue's order; none for a certification that holds nothing. Only a system admin sets them."
                     },
                     "permissionsWithin": {
@@ -149173,7 +149000,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 536,
+                        "maxItems": 535,
                         "description": "The permissions the certification gives its holder, in the catalogue's order; empty for one that gives none. Given only to a caller who may see the holder's roles.",
                         "x-shownWith": [
                             "system.role.view",
@@ -149185,7 +149012,7 @@
                         "items": {
                             "$ref": "#/components/schemas/carriedPermission"
                         },
-                        "maxItems": 536,
+                        "maxItems": 535,
                         "description": "The same permissions as `carries`, in the catalogue's order, each with its summary, the permission's short words for a member; empty for a certification that gives none. Given only to a caller who may see the holder's roles: the holder sees their own, a guardian none.",
                         "x-shownWith": [
                             "system.role.view",
@@ -157409,7 +157236,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 536,
+                        "maxItems": 535,
                         "description": "The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker."
                     },
                     "heartbeatIntervalSeconds": {
@@ -157532,7 +157359,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 536,
+                        "maxItems": 535,
                         "description": "The permissions they hold apart from any one record, in the catalogue's order: what their roles give, for every record or within a limit, whether or not the roles count now, and what they hold by their standing. Nothing a relationship to one record gives, and no role or limit named. For a personal token its person narrowed, only those of the areas it was given, and what only a role gives only where the admin work was given it.",
                         "x-visibility": "private"
                     },
@@ -163665,27 +163492,6 @@
                     }
                 ]
             },
-            "importLineType": {
-                "type": "string",
-                "enum": [
-                    "people",
-                    "households",
-                    "memberships",
-                    "events"
-                ],
-                "description": "The type of source record a line of what a run could not place is about, as the line names it.\n\n- `people`: A person's record.\n- `households`: A household, which the source calls a bundle or a group.\n- `memberships`: A membership's record.\n- `events`: A session's record."
-            },
-            "importLinkEnd": {
-                "type": "string",
-                "enum": [
-                    "undone",
-                    "leftHousehold",
-                    "settled",
-                    "movedPlan",
-                    "notInForce"
-                ],
-                "description": "Why a link from a source's record ended. An ended link leads nowhere: its record matches nobody and places nothing through it.\n\n- `undone`: An admin undid a link made by mistake; the record waits to be linked again by hand.\n- `leftHousehold`: A member's link to a household's membership, ended when they left the household.\n- `settled`: An admin settled a record gone from the source.\n- `movedPlan`: A membership record's link, ended by the run that ended its membership because its person moved to another plan at the source.\n- `notInForce`: A membership record's link, ended by the run that ended its membership because the source switched the record off, so it is not in force there."
-            },
             "importRun": {
                 "type": "object",
                 "additionalProperties": false,
@@ -164014,7 +163820,6 @@
                     "mayStartRuns",
                     "mayLinkRecords",
                     "mayUnlinkRecords",
-                    "maySettleGoneRecords",
                     "mayRefreshPeople",
                     "waitingForAPerson"
                 ],
@@ -164025,7 +163830,6 @@
                         "mayStartRuns": true,
                         "mayLinkRecords": true,
                         "mayUnlinkRecords": true,
-                        "maySettleGoneRecords": true,
                         "mayRefreshPeople": true,
                         "waitingForAPerson": 2
                     }
@@ -164047,17 +163851,13 @@
                         "type": "boolean",
                         "description": "Whether the caller may undo such a link (`removeImportLink`)."
                     },
-                    "maySettleGoneRecords": {
-                        "type": "boolean",
-                        "description": "Whether the caller may settle a record gone from the source (`settleGoneImportRecord`)."
-                    },
                     "mayRefreshPeople": {
                         "type": "boolean",
                         "description": "Whether the caller may bring one person up to date from the source (`refreshPersonFromImport`)."
                     },
                     "waitingForAPerson": {
                         "type": "integer",
-                        "description": "How many records the newest finished run of the whole source left waiting for a person: one it could not place that nobody has linked since, and one gone from the source that nobody has settled. Worked out as it is read."
+                        "description": "How many records the newest finished run of the whole source left waiting for a person: a person's record it could not place that nobody has linked since. Worked out as it is read."
                     }
                 }
             },
@@ -164641,7 +164441,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 536,
+                        "maxItems": 535,
                         "description": "What it was given."
                     },
                     "expiresAt": {
@@ -164709,7 +164509,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 536,
+                        "maxItems": 535,
                         "description": "The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker (PRM-12). Empty where the key is not working. Derived."
                     },
                     "outlivesMaker": {
@@ -168116,7 +167916,9 @@
                     "awaitingDecision",
                     "broughtByImport",
                     "purchase",
-                    "chargeId"
+                    "chargeId",
+                    "voidedAt",
+                    "voidReason"
                 ],
                 "description": "A payment, as the API gives it: who paid, how, how much, when it was received, and the receipt's facts; then what its refunds gave back, what is left of it as credit, and whether it waits for the treasurer's decision.",
                 "examples": [
@@ -168177,7 +167979,9 @@
                             "id": "Kq7m8sHd",
                             "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
                             "name": "Example Name"
-                        }
+                        },
+                        "voidedAt": null,
+                        "voidReason": null
                     }
                 ],
                 "properties": {
@@ -168335,6 +168139,23 @@
                         "description": "The integration key that recorded it by hand, where a key did; null where a person or the system did.",
                         "x-visibility": "admin",
                         "x-references": "integrationKey"
+                    },
+                    "voidedAt": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "date-time",
+                        "description": "When it was voided, after which it pays nothing and leaves no credit; null where it stands.",
+                        "x-visibility": "money"
+                    },
+                    "voidReason": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Why it was voided; null where it stands.",
+                        "x-visibility": "money"
                     },
                     "included": {
                         "$ref": "#/components/schemas/ledgerPaymentIncluded",
@@ -168610,7 +168431,9 @@
                                     "id": "Kq7m8sHd",
                                     "etag": "\"r5c0e7a9b3d1f4e2a6b8c0d2e4f6a8b1c\"",
                                     "name": "Example Name"
-                                }
+                                },
+                                "voidedAt": null,
+                                "voidReason": null
                             }
                         ],
                         "nextCursor": null,
@@ -184015,7 +183838,6 @@
                                     "mayStartRuns": true,
                                     "mayLinkRecords": true,
                                     "mayUnlinkRecords": true,
-                                    "maySettleGoneRecords": true,
                                     "mayRefreshPeople": true,
                                     "waitingForAPerson": 2
                                 },
@@ -184282,7 +184104,6 @@
                                         "mayStartRuns": true,
                                         "mayLinkRecords": true,
                                         "mayUnlinkRecords": true,
-                                        "maySettleGoneRecords": true,
                                         "mayRefreshPeople": true,
                                         "waitingForAPerson": 2
                                     },
@@ -185274,7 +185095,6 @@
                                             "mayStartRuns": true,
                                             "mayLinkRecords": true,
                                             "mayUnlinkRecords": true,
-                                            "maySettleGoneRecords": true,
                                             "mayRefreshPeople": true,
                                             "waitingForAPerson": 2
                                         },
@@ -185786,7 +185606,6 @@
                             "mayStartRuns": true,
                             "mayLinkRecords": true,
                             "mayUnlinkRecords": true,
-                            "maySettleGoneRecords": true,
                             "mayRefreshPeople": true,
                             "waitingForAPerson": 2
                         },
@@ -201940,7 +201759,7 @@
                         "items": {
                             "$ref": "#/components/schemas/permissionKey"
                         },
-                        "maxItems": 536,
+                        "maxItems": 535,
                         "description": "The permissions it holds, each for every record."
                     },
                     "needsCertifications": {
@@ -212078,49 +211897,6 @@
                     }
                 }
             },
-            "settleGoneImportRecordRequest": {
-                "type": "object",
-                "additionalProperties": false,
-                "required": [
-                    "pluginId",
-                    "type",
-                    "sourceReference"
-                ],
-                "examples": [
-                    {
-                        "pluginId": "Pm3xR7cV",
-                        "type": "people",
-                        "sourceReference": "SRC-55102"
-                    }
-                ],
-                "properties": {
-                    "pluginId": {
-                        "type": "string",
-                        "pattern": "^[A-Za-z0-9]{8}$",
-                        "minLength": 1,
-                        "description": "The import source."
-                    },
-                    "type": {
-                        "$ref": "#/components/schemas/importLineType",
-                        "description": "The type of record, as the run's line names it."
-                    },
-                    "sourceReference": {
-                        "type": "string",
-                        "minLength": 1,
-                        "maxLength": 200,
-                        "description": "The source's own id for the record, as the run listed it."
-                    },
-                    "endsOn": {
-                        "type": [
-                            "string",
-                            "null"
-                        ],
-                        "format": "date",
-                        "minLength": 1,
-                        "description": "For a membership the import source bills, its last day: each of its spans that reads later is corrected to it. The membership then stands as any whose paid days have run out: in grace, and so still a member, for its plan's grace days after that day, then lapsed; it does not read ended. Left out, nothing of the membership changes."
-                    }
-                }
-            },
             "settleRefundByHandRequest": {
                 "type": "object",
                 "additionalProperties": false,
@@ -218242,9 +218018,7 @@
                     "reason",
                     "personId",
                     "settled",
-                    "linkable",
-                    "gone",
-                    "linkEnd"
+                    "linkable"
                 ],
                 "description": "A record an import run could not place, or a difference it listed beside one placed, as the API gives it.",
                 "examples": [
@@ -218255,9 +218029,7 @@
                         "reason": "No person here has this email address.",
                         "personId": null,
                         "settled": false,
-                        "linkable": false,
-                        "gone": false,
-                        "linkEnd": null
+                        "linkable": false
                     }
                 ],
                 "properties": {
@@ -218290,26 +218062,11 @@
                     },
                     "settled": {
                         "type": "boolean",
-                        "description": "Whether an admin has since settled it: a person's record not placed linked to a person by hand, or a record gone from the source settled with settleGoneImportRecord, and by no other end of its link. Derived."
+                        "description": "Whether an admin has since linked it: a person's record not placed linked to a person by hand. Derived."
                     },
                     "linkable": {
                         "type": "boolean",
                         "description": "Whether linkImportedRecord takes it now: a person's record the run read and could match to nobody, not linked since. Only a line of the newest finished run of the whole source is linked. Derived."
-                    },
-                    "gone": {
-                        "type": "boolean",
-                        "description": "Whether it is a record linked here that is gone from the source, which settleGoneImportRecord settles. Only a line of the newest finished run of the whole source is settled. Derived."
-                    },
-                    "linkEnd": {
-                        "oneOf": [
-                            {
-                                "$ref": "#/components/schemas/importLinkEnd"
-                            },
-                            {
-                                "type": "null"
-                            }
-                        ],
-                        "description": "For a record gone from the source, how its link has ended since the run, if it has: settled is the one end that makes the line settled. Null for none, and on every other line. Derived."
                     }
                 }
             },
@@ -218363,9 +218120,7 @@
                                 "reason": "No person here has this email address.",
                                 "personId": null,
                                 "settled": false,
-                                "linkable": false,
-                                "gone": false,
-                                "linkEnd": null
+                                "linkable": false
                             }
                         ],
                         "nextCursor": null,

@@ -49,7 +49,7 @@ One name per thing, used the same way in documents, screens, the API and code. A
 | **event** | A program of type Event: Open Make Night, a meetup, a workday. It has no instructor list, no pay arrangement and no certification, and a session of it may name hosts. The word alone always means the program. |
 | **first-party frontend** | A frontend that shows the sign-in form itself and passes what a person types to the server (API-13): a registered client whose integration key holds the mark that lets it do so, a **marked key** (API-17). The reference frontend is one. |
 | **free month** | A month of a membership for which no dues are charged (PAY-73). |
-| **full import run** | An import run that reads the whole source, lists what is here that the source no longer gives, and ends with the comparison (MIG-6). |
+| **full import run** | An import run that reads the whole source, ends here what the source no longer gives, a conflict excepted, and ends with the comparison (MIG-6). |
 | **guardian** | The adult on record for a person under 18, who signs each of the child's agreements beside them (AGR-8) and whose presence a "with a guardian" line asks for. |
 | **guest** | A person whom a registered person brings to a session that allows it: counted, taking a seat, not named and with no record (EVT-4). The word is used for nothing else. |
 | **hand-over** | An admin passing their device to a person so that person can fill in their own details. A future feature (API-20, SEC-33, ADM-10). |

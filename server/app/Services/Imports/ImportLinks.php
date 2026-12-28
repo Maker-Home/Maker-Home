@@ -137,9 +137,9 @@ final readonly class ImportLinks
     }
 
     /**
-     * Whether a link can be linked, undone or settled by hand: not while the migration that adds a link's
-     * end is pending, nor the one that keeps the person of a membership record's link, without which an
-     * undoing or a settlement could not find the membership links that follow the person.
+     * Whether a link can be linked or undone by hand: not while the migration that adds a link's end is
+     * pending, nor the one that keeps the person of a membership record's link, without which an undoing
+     * could not find the membership links that follow the person.
      */
     public function canSettleByHand(): bool
     {
@@ -156,12 +156,23 @@ final readonly class ImportLinks
     }
 
     /**
-     * Whether a link can end because the source switched its membership record off, which it cannot
-     * while the migration that allows that end is pending.
+     * Whether a link can end because the source stopped giving its record, which it cannot while the
+     * migration that allows that end is pending.
      */
-    public function canEndNotInForce(): bool
+    public function canEndGone(): bool
     {
-        return $this->columns->endsAs(ImportLinkEnd::NotInForce);
+        return $this->columns->endsAs(ImportLinkEnd::Gone);
+    }
+
+    /**
+     * Whether a link can end for a reason, which it cannot while the migration that allows that end is
+     * pending.
+     *
+     * @param  ImportLinkEnd  $why  The end.
+     */
+    public function canEndAs(ImportLinkEnd $why): bool
+    {
+        return $this->columns->endsAs($why);
     }
 
     /**

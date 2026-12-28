@@ -748,7 +748,6 @@ final class OperationReauthentications
         'readSettingNeighbors' => Reauthentication::None,
         'listImportRuns' => Reauthentication::None,
         'startImportRun' => Reauthentication::None,
-        'settleGoneImportRecord' => Reauthentication::Recent,
         'readImportRun' => Reauthentication::None,
         'listImportRunComparisonRows' => Reauthentication::None,
         'readImportRunNeighbors' => Reauthentication::None,

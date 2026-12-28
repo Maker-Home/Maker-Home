@@ -55,7 +55,7 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemImportRunView);
         $this->api->respond('GET', '/api/v1/plugins', 200, ['items' => [PluginAnswers::without('Plug0009', 'Sample source', 'importSourceInterface', [
-            PluginAnswers::section('importRuns', ['pluginId' => 'Plug0009', 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'maySettleGoneRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
+            PluginAnswers::section('importRuns', ['pluginId' => 'Plug0009', 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
         ])], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins');

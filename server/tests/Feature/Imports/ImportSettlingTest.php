@@ -9,11 +9,13 @@ use App\Contracts\People\PersonRepository;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Person;
+use App\Services\Imports\PeopleImport;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\UnplacedEntry;
@@ -34,7 +36,7 @@ final class ImportSettlingTest extends ImportsTestCase
     public function test_a_record_not_placed_is_linked_to_a_person_by_hand_and_the_run_says_it_is_settled(): void
     {
         $source = $this->source();
-        [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::SystemImportRunView]);
+        [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunView]);
         $email = 'unconfirmed-'.$this->tail().'@example.org';
         $person = $this->app->make(PersonRepository::class)->create(new NewPerson(legalName: 'Sedge Sample', email: $email));
         $this->permissions->authorize($adminId, $person->public_id);
@@ -63,8 +65,8 @@ final class ImportSettlingTest extends ImportsTestCase
     public function test_linking_by_hand_refuses_what_it_declares_and_another_persons_id_as_one_of_none(): void
     {
         $source = $this->source();
-        [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
-        [, $otherAdmin] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
+        [$adminId, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate]);
+        [, $otherAdmin] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate]);
         $first = $this->people->person();
         $second = $this->people->person();
         $this->permissions->authorize($adminId, $first->public_id, $second->public_id);
@@ -124,29 +126,52 @@ final class ImportSettlingTest extends ImportsTestCase
         $this->assertSame([['people', 'd1', 'It was created here and looks like someone already on record.', null]], $this->differencesOf($dry), 'A dry run lists it and names nobody it would make, since nobody is kept.');
     }
 
-    public function test_a_record_the_source_no_longer_gives_is_listed_by_its_person_and_nothing_is_ended(): void
+    public function test_a_person_and_their_membership_the_source_no_longer_gives_are_ended_by_the_run_and_listed_by_the_person(): void
     {
         $source = $this->source();
         $plan = $this->memberships->plan();
         $this->mapPlans($source, ['one' => $plan]);
-        $this->held->hold($source->name(), self::personRecord('g1', 'Gale Sample'), self::personRecord('g2', 'Gust Sample'), self::membershipRecord('g1:one', 'g1', 'one', $this->day(-10), $this->day(20)));
+        $kept = [self::personRecord('g2', 'Gust Sample'), self::membershipRecord('g2:one', 'g2', 'one', $this->day(-10), $this->day(20))];
+        $this->held->hold($source->name(), self::personRecord('g1', 'Gale Sample'), self::membershipRecord('g1:one', 'g1', 'one', $this->day(-10), $this->day(20)), ...$kept);
         $this->importFrom($source);
         $gale = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'g1')->sole()->localId())->sole();
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::personRecord('g2', 'Gust Sample'));
+        $this->held->hold($source->name(), ...$kept);
 
         $run = $this->importFrom($source);
 
-        $gone = 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.';
-        $this->assertSame([['people', 'g1', $gone, $gale->id], ['memberships', 'g1:one', $gone, $gale->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'g1', PeopleImport::GONE, $gale->id], ['memberships', 'g1:one', 'The source no longer gives it, so it was ended.', $gale->id]], $this->differencesOf($run));
         $membership = $this->stored(Membership::class)->where('person_id', $gale->id)->sole();
         $memberships = $this->app->make(MembershipRepository::class);
         $ends = array_map(static fn (MembershipPeriod $period): ?string => $memberships->getPaidThrough($period), $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->get()->all());
-        $this->assertSame([$this->day(20)], array_values($ends), 'Nothing is ended.');
+        $this->assertSame([$this->day(-1)], array_values($ends), 'Its spans end on the day before the run.');
+        $this->assertSame($this->day(-1), $membership->ends_on, 'It reads ended, never in grace.');
+        $links = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->whereIn('source_reference', ['g1', 'g1:one'])->orderBy('id')->get();
+        $this->assertSame([ImportLinkEnd::Gone, ImportLinkEnd::Gone], [$links[0]->end_type, $links[1]->end_type]);
+        $this->assertNotNull($this->stored(Person::class)->whereKey($gale->id)->first(), 'The person stays.');
 
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('g3', 'Gill Sample'), self::membershipRecord('g3:one', 'g3', 'one', $this->day(-10), $this->day(20)));
         $this->held->refuse($source->name(), new Refusal(RefusalCode::Unavailable, 'Down.', 'Down.'));
         $failed = $this->importFrom($source);
         $this->assertSame([], $this->unplacedOf($failed), 'A read that failed lists nothing.');
+        $this->assertSame(2, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->whereIn('source_reference', ['g2', 'g2:one'])->whereNull('ended_at')->count(), 'And ends nothing.');
+    }
+
+    public function test_a_whole_read_that_gives_no_membership_record_ends_no_membership_and_lists_nothing(): void
+    {
+        $source = $this->source();
+        $plan = $this->memberships->plan();
+        $this->mapPlans($source, ['one' => $plan]);
+        $this->held->hold($source->name(), self::personRecord('e1', 'Elm Sample'), self::membershipRecord('e1:one', 'e1', 'one', $this->day(-10), $this->day(20)));
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('e1', 'Elm Sample'));
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'e1:one')->sole()->ended_at, 'An empty list is more likely a fault at the source than a source that emptied itself.');
+        $this->assertSame([], $this->differencesOf($run));
     }
 
     public function test_a_membership_whose_standing_differs_from_the_sources_is_listed_by_its_holder(): void

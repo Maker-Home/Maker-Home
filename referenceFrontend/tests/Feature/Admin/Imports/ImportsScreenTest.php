@@ -6,7 +6,6 @@ namespace Tests\Feature\Admin\Imports;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Imports\ShowImportRun;
-use App\Http\Middleware\RespondToModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Testing\TestResponse;
@@ -41,7 +40,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_runs_are_on_the_sources_page_after_its_settings_and_facts_for_a_person_who_may_see_both(): void
     {
-        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source([], [
             PluginAnswers::section('facts', ['lines' => [['label' => 'Waiting for a person', 'value' => '2 records', 'at' => null, 'tone' => 'warning']]]),
             self::runsSection(true),
@@ -116,7 +115,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_plain_form_starts_only_a_dry_run_whatever_it_sends(): void
     {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('POST', '/api/v1/importRuns', 202, self::importRun(['state' => 'waiting', 'finishedAt' => null, 'comparison' => []]));
 
         $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs', ['pluginId' => self::SOURCE_ID])
@@ -133,7 +132,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_finished_dry_run_offers_the_real_run_behind_a_confirm_that_names_the_source(): void
     {
-        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source());
@@ -149,7 +148,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_real_run_is_offered_on_no_other_run_and_to_nobody_who_may_not_run_imports(): void
     {
-        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['dryRun' => false]));
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->assertDontSee('data-testid="realRunForm"', false);
@@ -191,7 +190,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_confirmed_real_run_is_sent_as_one_that_writes_and_a_refusal_goes_back_to_the_run(): void
     {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('POST', '/api/v1/importRuns', 202, self::importRun(['id' => 'Impo0002', 'dryRun' => false, 'state' => 'waiting', 'finishedAt' => null, 'comparison' => []]));
 
         $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/real', ['pluginId' => self::SOURCE_ID])
@@ -207,7 +206,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_each_form_that_starts_a_run_sends_the_key_its_page_drew_and_keeps_it_after_an_unsure_refusal_and_a_cancelled_dialog(): void
     {
-        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->always('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source([], [self::runsSection(true)]));
         $this->api->always('GET', '/api/v1/plugins/'.self::SOURCE_ID.'/faults', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $this->api->always('GET', '/api/v1/importRuns', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
@@ -280,14 +279,12 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_each_line_is_offered_only_the_settling_the_api_says_it_takes(): void
     {
-        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
             self::line(['sourceReference' => 'source-4711', 'reason' => 'Nobody here holds its address.', 'linkable' => true]),
             self::line(['sourceReference' => 'source-4712', 'reason' => 'Its name differs from the one here.', 'personId' => self::LINKED_ID]),
             self::line(['sourceReference' => 'source-4713', 'reason' => 'Nobody here holds its address.', 'personId' => self::LINKED_ID, 'settled' => true]),
-            self::line(['type' => 'memberships', 'sourceReference' => 'source-4714', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true]),
-            self::line(['type' => 'people', 'sourceReference' => 'source-4715', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'settled' => true]),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
@@ -301,45 +298,38 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
         $this->assertSame(1, substr_count($html, 'data-testid="unlinkForm"'), 'Only the record linked by hand offers the undo.');
         $response->assertSee('action="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID.'"', false)->assertSee('name="_method" value="DELETE"', false);
         $response->assertSee('Their details stay as they are now, and later imports no longer update them.', false);
-        $this->assertSame(1, substr_count($html, 'data-testid="settleForm"'), 'Only the record gone and not settled offers the settling.');
-        $response->assertSee('action="http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements"', false);
-        $response->assertSee('name="type" value="memberships"', false)->assertSee('name="sourceReference" value="source-4714"', false)->assertSee('name="endsOn"', false);
-        $response->assertSeeInOrder(['source-4712', 'Its name differs from the one here.', 'Not resolved']);
-        $response->assertSeeInOrder(['source-4713', 'Linked by an admin', 'source-4714', 'Mark as resolved', 'source-4715', 'Resolved']);
+        $response->assertSeeInOrder(['source-4712', 'Its name differs from the one here.', 'source-4713', 'Linked by an admin']);
     }
 
-    public function test_a_record_no_longer_given_whose_link_ended_another_way_says_how_and_is_not_offered_the_settling(): void
+    public function test_a_conflict_the_run_left_is_listed_in_its_words_and_offered_nothing(): void
     {
-        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
-            self::line(['sourceReference' => 'source-4722', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'settled' => true, 'linkEnd' => 'settled']),
-            self::line(['sourceReference' => 'source-4723', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'linkEnd' => 'undone']),
-            self::line(['type' => 'memberships', 'sourceReference' => 'source-4724', 'reason' => 'The source no longer gives it.', 'personId' => self::LINKED_ID, 'gone' => true, 'linkEnd' => 'leftHousehold']),
+            self::line(['type' => 'memberships', 'sourceReference' => 'source-4724', 'reason' => 'The source no longer gives it, but this system bills it, so the import leaves it.', 'personId' => self::LINKED_ID]),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $response = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
 
         $response->assertOk();
         self::assertAnAdminPage($response);
-        $response->assertSeeInOrder(['source-4722', 'Resolved', 'source-4723', 'An admin undid its link', 'source-4724', 'Its link ended when the person left the household']);
-        $response->assertDontSee('data-testid="settleForm"', false);
+        $response->assertSeeInOrder(['source-4724', 'Membership', 'The source no longer gives it, but this system bills it, so the import leaves it.']);
+        $this->assertDoesNotMatchRegularExpression('/data-testid="(findPersonToLink|unlinkForm)"/', (string) $response->getContent(), 'A conflict is settled where the record is, not from its line.');
     }
 
-    public function test_a_person_who_may_only_look_is_drawn_finding_undoing_and_resolving_disabled(): void
+    public function test_a_person_who_may_only_look_is_drawn_finding_and_undoing_disabled(): void
     {
         $this->holding(PermissionKey::SystemImportRunView);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
             self::line(['linkable' => true]),
             self::line(['sourceReference' => 'source-4713', 'personId' => self::LINKED_ID, 'settled' => true]),
-            self::line(['sourceReference' => 'source-4714', 'personId' => self::LINKED_ID, 'gone' => true]),
         ], 'previousCursor' => null, 'nextCursor' => null]);
 
         $html = (string) $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk()->getContent();
 
-        $this->assertDoesNotMatchRegularExpression('/<(a|details) [^>]*data-testid="(findPersonToLink|unlinkForm|settleForm)"/', $html);
-        foreach (['findPersonToLink' => 'Find the person', 'unlinkForm' => 'Undo the link', 'settleForm' => 'Mark as resolved'] as $control => $label) {
+        $this->assertDoesNotMatchRegularExpression('/<(a|details) [^>]*data-testid="(findPersonToLink|unlinkForm)"/', $html);
+        foreach (['findPersonToLink' => 'Find the person', 'unlinkForm' => 'Undo the link'] as $control => $label) {
             $this->assertMatchesRegularExpression('/<button type="button" [^>]*disabled(="")? title="[^"]*" data-testid="'.$control.'">'.$label.'/', $html);
         }
     }
@@ -352,7 +342,6 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
                 self::line(['linkable' => true]),
                 self::line(['sourceReference' => 'source-4713', 'personId' => self::LINKED_ID, 'settled' => true]),
-                self::line(['sourceReference' => 'source-4714', 'personId' => self::LINKED_ID, 'gone' => true]),
             ], 'previousCursor' => null, 'nextCursor' => null]);
         });
         $this->assertControlsDisabledNotLeftOut('/admin/plugins/'.self::SOURCE_ID, [PermissionKey::SystemImportRunView], function (): void {
@@ -363,7 +352,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_person_to_link_is_found_by_search_and_leads_to_the_confirm(): void
     {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source());
         $this->api->respond('GET', '/api/v1/people', 200, ['items' => [
@@ -387,7 +376,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_search_the_api_refuses_is_shown_in_its_words_under_the_box(): void
     {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/people', 403, self::refusal('permissionMissing', 'You may not list people.'));
 
@@ -398,7 +387,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_confirm_names_the_person_before_anything_is_sent(): void
     {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
+        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemPluginView, PermissionKey::SystemPluginFaultView, PermissionKey::SystemPluginSettingView);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID, 200, self::source());
         $this->api->respond('GET', '/api/v1/people/'.self::LINKED_ID, 200, ['id' => self::LINKED_ID, 'etag' => '"rfeb9b13ebc05dcdd51c89fc7556ffd2c"', 'displayName' => 'Sample Person', 'email' => 'sample.person@example.org', 'signInAddress' => 'signs.in@example.org']);
@@ -418,7 +407,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_the_confirm_names_only_what_the_api_gives_and_a_person_it_does_not_give_is_its_refusal(): void
     {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->respond('GET', '/api/v1/people/'.self::LINKED_ID, 200, ['id' => self::LINKED_ID, 'etag' => '"rfeb9b13ebc05dcdd51c89fc7556ffd2c"', 'displayName' => 'Sample Person']);
         $this->api->respond('GET', '/api/v1/plugins/'.self::SOURCE_ID, 404, self::refusal('notFound', 'That was not found.'));
@@ -435,7 +424,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_linking_a_record_asks_for_a_reauthentication_for_the_person_and_finishes_with_the_kept_form(): void
     {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $path = '/api/v1/people/'.self::LINKED_ID.'/importLinks';
         $this->api->respond('POST', $path, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
@@ -458,7 +447,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_link_the_api_refuses_goes_back_to_the_run_in_its_words(): void
     {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('POST', '/api/v1/people/'.self::LINKED_ID.'/importLinks', 422, self::refusal('unknownReference', 'That record is not one the source left unplaced.'));
 
         $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID, ['pluginId' => self::SOURCE_ID, 'sourceReference' => 'source-4711'])
@@ -468,7 +457,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_a_link_is_undone_through_a_reauthentication_for_the_person_and_the_source(): void
     {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $path = '/api/v1/people/'.self::LINKED_ID.'/importLinks/'.self::SOURCE_ID;
         $this->api->respond('DELETE', $path, 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
@@ -488,7 +477,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
 
     public function test_an_undo_the_api_refuses_goes_back_to_the_run_in_its_words(): void
     {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('DELETE', '/api/v1/people/'.self::LINKED_ID.'/importLinks/'.self::SOURCE_ID, 409, self::refusal('runInProgress', 'A run from this source is still going.'));
 
         $this->delete('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/links/'.self::LINKED_ID, ['pluginId' => self::SOURCE_ID])
@@ -496,92 +485,9 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             ->assertSessionHas('admin.refusal', ['code' => 'runInProgress', 'message' => 'A run from this source is still going.', 'fields' => []]);
     }
 
-    public function test_a_gone_membership_is_settled_with_its_last_day_through_a_reauthentication(): void
-    {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
-        $this->api->respond('POST', '/api/v1/importRuns/settleGoneRecord', 403, self::reauthenticationNeeded());
-        $this->reauthenticationAddressAnswered();
-        $action = '/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements';
-        $day = substr(self::at('-3 days'), 0, 10);
-
-        $this->from('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->post($action, ['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day])
-            ->assertRedirect();
-        $body = $this->onlyCallTo('POST', '/api/v1/frontendReauthentications')['body'];
-        $this->assertIsArray($body);
-        $this->assertSame(['settleGoneImportRecord', []], [$body['operationId'], $body['pathParameters']]);
-        $this->api->respond('POST', '/api/v1/importRuns/settleGoneRecord', 204);
-
-        $this->sendAgainAfterTheReauthentication('POST', $action)
-            ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)
-            ->assertSessionMissing('admin.done');
-        $sent = $this->api->callsTo('POST', '/api/v1/importRuns/settleGoneRecord');
-        $this->assertCount(2, $sent);
-        $this->assertSame(['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day], $sent[1]['body']);
-    }
-
-    public function test_a_gone_record_is_settled_without_a_day_where_none_is_given_or_it_is_not_a_membership(): void
-    {
-        $this->holding(PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
-        $this->api->respond('POST', '/api/v1/importRuns/settleGoneRecord', 204);
-        $this->api->respond('POST', '/api/v1/importRuns/settleGoneRecord', 204);
-
-        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => '']);
-        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'people', 'sourceReference' => 'source-4715', 'endsOn' => substr(self::at('-3 days'), 0, 10)]);
-
-        $sent = array_map(static fn (array $call): mixed => $call['body'], $this->api->callsTo('POST', '/api/v1/importRuns/settleGoneRecord'));
-        $this->assertSame([
-            ['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714'],
-            ['pluginId' => self::SOURCE_ID, 'type' => 'people', 'sourceReference' => 'source-4715'],
-        ], $sent);
-    }
-
-    public function test_a_settling_the_api_refuses_comes_back_to_its_row_in_its_words_with_the_day_typed(): void
-    {
-        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
-        $this->api->respond('POST', '/api/v1/importRuns/settleGoneRecord', 422, self::refusal('inChargeElsewhere', 'Another system bills this membership.', ['endsOn' => 'Give no day for this membership.']));
-        $day = substr(self::at('-3 days'), 0, 10);
-
-        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'memberships', 'sourceReference' => 'source-4714', 'endsOn' => $day])
-            ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
-        $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
-        $this->api->respond('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
-            self::line(['type' => 'memberships', 'sourceReference' => 'source-4714', 'personId' => self::LINKED_ID, 'gone' => true]),
-        ], 'previousCursor' => null, 'nextCursor' => null]);
-
-        $page = $this->get('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID)->assertOk();
-
-        $page->assertSee('Another system bills this membership.')->assertSee('Give no day for this membership.');
-        $page->assertSee('is-invalid', false)->assertSee('value="'.$day.'"', false);
-        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="settle-[0-9a-f]{16}"[^>]*data-testid="settleForm"[^>]*\sopen[\s=>]#', (string) $page->getContent(), 'The refused row\'s box is drawn open, so its words are seen with script off.');
-        $this->post('/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'contact', 'sourceReference' => 'source-4714'])
-            ->assertRedirect('http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID);
-        $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/importRuns/settleGoneRecord'), 'A line of no type the API names is not sent.');
-    }
-
-    public function test_marking_a_record_resolved_in_place_redraws_the_records_page_it_was_on_and_the_counts(): void
-    {
-        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
-        $this->api->respond('POST', '/api/v1/importRuns/settleGoneRecord', 204);
-        $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun(['unplacedCount' => 1, 'settledCount' => 1]));
-        $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
-            self::line(['type' => 'people', 'sourceReference' => 'source-4715', 'personId' => self::LINKED_ID, 'gone' => true, 'settled' => true]),
-        ], 'previousCursor' => null, 'nextCursor' => null]);
-        $page = 'http://localhost/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'?cursor=pageTwo';
-
-        $this->call('POST', '/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID.'/settlements', ['pluginId' => self::SOURCE_ID, 'type' => 'people', 'sourceReference' => 'source-4715', 'cursor' => 'pageTwo'], [], [], InPlace::pressed(ShowImportRun::RECORDS, $page))
-            ->assertNoContent()->assertHeader(RespondToModal::GO_HEADER, $page);
-        $html = (string) $this->get($page, InPlace::read(ShowImportRun::RECORDS))->assertOk()->getContent();
-
-        $parts = InPlace::parts($html, ShowImportRun::RECORDS);
-        $this->assertStringContainsString('data-testid="unplacedSettled">Resolved</span>', $parts[ShowImportRun::LIST]);
-        $this->assertStringContainsString('<dt>Records not matched</dt>', $parts[ShowImportRun::DETAILS]);
-        $this->assertStringNotContainsString('data-testid="done"', $html);
-        $this->assertSame('pageTwo', $this->api->callsTo('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords')[0]['query']['cursor'] ?? null);
-    }
-
     public function test_an_undo_refused_in_place_is_drawn_in_its_records_row(): void
     {
-        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportRunSettleGoneRecord);
+        $this->holding(PermissionKey::SystemImportRunView, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunCreate);
         $this->api->respond('DELETE', '/api/v1/people/'.self::LINKED_ID.'/importLinks/'.self::SOURCE_ID, 409, self::refusal('runInProgress', 'A run from this source is still going.'));
         $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID, 200, self::importRun());
         $this->api->always('GET', '/api/v1/importRuns/'.self::RUN_ID.'/unplacedRecords', 200, ['items' => [
@@ -670,8 +576,6 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
             'personId' => null,
             'settled' => false,
             'linkable' => false,
-            'gone' => false,
-            'linkEnd' => null,
         ], ...$overrides];
     }
 
@@ -693,7 +597,7 @@ final class ImportsScreenTest extends IntegrationScreenTestCase
      */
     private static function runsSection(bool $mayAct): array
     {
-        return PluginAnswers::section('importRuns', ['pluginId' => self::SOURCE_ID, 'mayStartRuns' => $mayAct, 'mayLinkRecords' => $mayAct, 'mayUnlinkRecords' => $mayAct, 'maySettleGoneRecords' => $mayAct, 'mayRefreshPeople' => false, 'waitingForAPerson' => 2]);
+        return PluginAnswers::section('importRuns', ['pluginId' => self::SOURCE_ID, 'mayStartRuns' => $mayAct, 'mayLinkRecords' => $mayAct, 'mayUnlinkRecords' => $mayAct, 'mayRefreshPeople' => false, 'waitingForAPerson' => 2]);
     }
 
     /**

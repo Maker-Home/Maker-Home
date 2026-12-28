@@ -34,6 +34,8 @@ final readonly class LedgerPayment
      * @param  LedgerPaymentDispute|null  $dispute  The newest dispute of its charge; null for none. Given only to a caller who may read disputes (`money.dispute.view`).
      * @param  Money|null  $refundable  What may be refunded of it now; given by the read alone.
      * @param  Reference|null  $recordedByIntegrationKey  The integration key that recorded it by hand, where a key did; null where a person or the system did.
+     * @param  \DateTimeImmutable|null  $voidedAt  When it was voided, after which it pays nothing and leaves no credit; null where it stands.
+     * @param  string|null  $voidReason  Why it was voided; null where it stands.
      * @param  LedgerPaymentIncluded|null  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
      * @param  list<PaymentInclude|string>|null  $includable  Every include this caller may be given for this payment, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
      * @param  list<PaymentInclude|string>|null  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.
@@ -59,6 +61,8 @@ final readonly class LedgerPayment
         public ?LedgerPaymentDispute $dispute,
         public ?Money $refundable,
         public ?Reference $recordedByIntegrationKey,
+        public ?\DateTimeImmutable $voidedAt,
+        public ?string $voidReason,
         public ?LedgerPaymentIncluded $included,
         public ?array $includable,
         public ?array $includeWaiting,
@@ -94,6 +98,8 @@ final readonly class LedgerPayment
             dispute: ($data['dispute'] ?? null) === null ? null : LedgerPaymentDispute::fromArray(Decode::asObject($data['dispute'] ?? null)),
             refundable: ($data['refundable'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['refundable'] ?? null)),
             recordedByIntegrationKey: ($data['recordedByIntegrationKey'] ?? null) === null ? null : Reference::fromArray(Decode::asObject($data['recordedByIntegrationKey'] ?? null)),
+            voidedAt: (Decode::field($data, 'voidedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'voidedAt')),
+            voidReason: (Decode::field($data, 'voidReason')) === null ? null : Decode::asString(Decode::field($data, 'voidReason')),
             included: ($data['included'] ?? null) === null ? null : LedgerPaymentIncluded::fromArray(Decode::asObject($data['included'] ?? null)),
             includable: ($data['includable'] ?? null) === null ? null : array_map(static fn (mixed $item): PaymentInclude|string => Decode::caseOrValue(PaymentInclude::class, Decode::asString($item)), Decode::asList($data['includable'] ?? null)),
             includeWaiting: ($data['includeWaiting'] ?? null) === null ? null : array_map(static fn (mixed $item): PaymentInclude|string => Decode::caseOrValue(PaymentInclude::class, Decode::asString($item)), Decode::asList($data['includeWaiting'] ?? null)),
@@ -128,6 +134,8 @@ final readonly class LedgerPayment
         $fields['dispute'] = $this->dispute === null ? null : $this->dispute->toArray();
         $fields['refundable'] = $this->refundable === null ? null : $this->refundable->toArray();
         $fields['recordedByIntegrationKey'] = $this->recordedByIntegrationKey === null ? null : $this->recordedByIntegrationKey->toArray();
+        $fields['voidedAt'] = $this->voidedAt === null ? null : Decode::moment($this->voidedAt);
+        $fields['voidReason'] = $this->voidReason;
         $fields['included'] = $this->included === null ? null : $this->included->toArray();
         $fields['includable'] = $this->includable === null ? null : array_map(static fn (PaymentInclude|string $item): string => ($item instanceof PaymentInclude ? $item->value : $item), $this->includable);
         $fields['includeWaiting'] = $this->includeWaiting === null ? null : array_map(static fn (PaymentInclude|string $item): string => ($item instanceof PaymentInclude ? $item->value : $item), $this->includeWaiting);

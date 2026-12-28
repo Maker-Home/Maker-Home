@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Sessions\SessionPriceFor;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
+use App\Models\Registrations\CheckIn;
 use App\Models\Registrations\Registration;
 use App\Models\Sessions\Session;
 use App\Services\Imports\ImportedRegistrations;
 use App\Services\Imports\ImportLinks;
+use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\Registrations;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRepository;
@@ -195,7 +198,7 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $this->assertSame(4, $this->seatsTaken($this->broughtSession($source, 'ev-1')));
     }
 
-    public function test_a_registration_the_events_list_no_longer_gives_is_listed_as_gone_and_left(): void
+    public function test_a_registration_the_events_list_no_longer_gives_is_canceled_here_by_the_system_and_listed_by_its_person(): void
     {
         $source = $this->sessionSource();
         [$person, $reference] = $this->linkedPerson($source);
@@ -208,9 +211,88 @@ final class ImportRegistrationsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertNull($this->broughtRegistration($source, 're-1')->canceled_at, 'Nothing is done.');
-        $gone = DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('gone', true)->where('type', ImportedRegistrations::LINE_TYPE)->sole();
-        $this->assertSame(['re-1', ImportedRegistrations::GONE, $person->id], [$gone->source_reference, $gone->reason, (int) $gone->person_id]);
+        $gone = $this->broughtRegistration($source, 're-1');
+        $this->assertNotNull($gone->canceled_at);
+        $this->assertSame([Registrations::BROUGHT_CANCEL_REASON, null], [$gone->cancel_reason, $gone->canceled_by_person_id], 'Canceled by the system, as one the source canceled.');
+        $this->assertSame(ImportLinkEnd::Gone, $this->registrationLink($source, 're-1')?->end_type);
+        $this->assertContains([ImportedRegistrations::LINE_TYPE, 're-1', ImportedRegistrations::GONE, $person->id], $this->differencesOf($run));
+        $this->assertNull($this->broughtRegistration($source, 're-2')->canceled_at);
+    }
+
+    public function test_a_registration_gone_from_the_list_whose_person_was_checked_in_here_is_left_and_listed(): void
+    {
+        $source = $this->sessionSource();
+        [$person, $reference] = $this->linkedPerson($source);
+        [, $other] = $this->linkedPerson($source);
+        $start = $this->moment(1);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, [...self::registration(0, 're-1', $reference), ...self::registration(1, 're-2', $other)]));
+        $this->importFrom($source);
+        $registration = $this->broughtRegistration($source, 're-1');
+        $this->assertInstanceOf(CheckIn::class, $this->app->make(CheckIns::class)->checkIn($this->broughtSession($source, 'ev-1'), $registration, false, true, ActedBy::system(), null, true));
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-2', $other)));
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($this->broughtRegistration($source, 're-1')->canceled_at, 'A check-in is this system\'s act on the record.');
+        $this->assertNull($this->registrationLink($source, 're-1')?->ended_at);
+        $this->assertContains([ImportedRegistrations::LINE_TYPE, 're-1', ImportedRegistrations::GONE_CHECKED_IN, $person->id], $this->differencesOf($run));
+    }
+
+    public function test_a_registration_gone_from_the_list_of_an_event_that_has_ended_is_kept_as_history_with_no_line(): void
+    {
+        // A source that gives no outlines reads every event in full on every run, an ended one included.
+        $source = $this->source(['readsEvents']);
+        $this->markEventTags($source, ['Imported Topic']);
+        [, $reference] = $this->linkedPerson($source);
+        [, $other] = $this->linkedPerson($source);
+        $start = $this->moment(-5);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, [...self::registration(0, 're-1', $reference), ...self::registration(1, 're-2', $other)]));
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-2', $other)));
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($this->broughtRegistration($source, 're-1')->canceled_at, 'Nothing of it changes.');
+        $this->assertSame(ImportLinkEnd::Gone, $this->registrationLink($source, 're-1')?->end_type, 'Its link ends, so it is counted no more.');
+        $this->assertSame([], array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[1] === 're-1')));
+    }
+
+    public function test_a_registration_the_source_cancels_whose_person_was_checked_in_here_is_left_and_listed(): void
+    {
+        $source = $this->sessionSource();
+        [$person, $reference] = $this->linkedPerson($source);
+        $start = $this->moment(1);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference)));
+        $this->importFrom($source);
+        $registration = $this->broughtRegistration($source, 're-1');
+        $this->assertInstanceOf(CheckIn::class, $this->app->make(CheckIns::class)->checkIn($this->broughtSession($source, 'ev-1'), $registration, false, true, ActedBy::system(), null, true));
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference, canceled: true)));
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($this->broughtRegistration($source, 're-1')->canceled_at, 'A check-in is this system\'s act on the record.');
+        $this->assertContains([ImportedRegistrations::LINE_TYPE, 're-1', ImportedRegistrations::CANCELED_CHECKED_IN, $person->id], $this->differencesOf($run));
+    }
+
+    public function test_a_registration_the_source_cancels_of_an_event_that_has_ended_is_kept_as_history_with_no_line(): void
+    {
+        // A source that gives no outlines reads every event in full on every run, an ended one included.
+        $source = $this->source(['readsEvents']);
+        $this->markEventTags($source, ['Imported Topic']);
+        [, $reference] = $this->linkedPerson($source);
+        $start = $this->moment(-5);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference)));
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, self::registration(0, 're-1', $reference, canceled: true)));
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($this->broughtRegistration($source, 're-1')->canceled_at, 'Nothing of it changes.');
+        $this->assertSame([], array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[1] === 're-1')));
     }
 
     public function test_a_run_again_with_nothing_changed_writes_nothing(): void

@@ -29,6 +29,7 @@ use App\Models\Ledger\InvoiceLinePriceChange;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
+use App\Models\Ledger\PaymentVoid;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
@@ -136,7 +137,7 @@ final class LedgerServiceProvider extends ServiceProvider
         $recordNames->addNamedBy(InvoiceAdjustment::class, $recordNames->byWayOf(InvoiceAdjustment::class, 'invoice_line_id', 'invoice_id'));
         $recordNames->addNamedBy(InvoiceLinePriceChange::class, $recordNames->byWayOf(InvoiceLinePriceChange::class, 'invoice_line_id', 'invoice_id'));
         $recordNames->addNamedBy(InvoiceLineTax::class, $recordNames->byWayOf(InvoiceLineTax::class, 'invoice_line_id', 'invoice_id'));
-        $recordNames->addThroughParent(CreditPayout::class, CreditRelease::class, CreditVoid::class, RefundCredit::class, RefundLine::class);
+        $recordNames->addThroughParent(CreditPayout::class, CreditRelease::class, CreditVoid::class, PaymentVoid::class, RefundCredit::class, RefundLine::class);
         $this->app->make(RecordIncludes::class)->add(AccountInclude::Invoices, fn (): RecordInclude => $this->app->make(AccountInvoicesInclude::class));
         $this->app->make(RecordIncludes::class)->add(AccountInclude::Payments, fn (): RecordInclude => $this->app->make(AccountPaymentsInclude::class));
         $this->app->make(RecordIncludes::class)->add(PaymentInclude::PaidLines, fn (): RecordInclude => $this->app->make(PaymentPaidLinesInclude::class));

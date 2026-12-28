@@ -8,7 +8,7 @@ use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\People\HouseholdRepository;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\People\PersonRepository;
-use App\Enums\Catalogue\Permission;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -98,7 +98,7 @@ final class ImportMergeTest extends ImportsTestCase
         $this->assertSame($other->membership_id, $this->stored(ImportLink::class)->whereKey($other->id)->sole()->membership_id);
     }
 
-    public function test_a_merged_persons_membership_whose_record_is_gone_is_listed_and_not_ended_for_their_other_record(): void
+    public function test_the_membership_of_a_merged_persons_gone_record_is_ended_while_their_other_records_stands(): void
     {
         $source = $this->source();
         $one = $this->memberships->plan();
@@ -115,17 +115,16 @@ final class ImportMergeTest extends ImportsTestCase
         $kept = $this->linkedPerson($source, 'k7');
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $this->linkedPerson($source, 'k8'), $kept));
         $other = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k8:two')->sole();
-        $corrections = DB::table('membership_period_corrections')->count();
+        $own = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k7:one')->sole();
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('k7', 'Kept Sample'), self::membershipRecord('k7:one', 'k7', 'one', $this->day(-60), $this->day(30)));
 
         $run = $this->importFrom($source);
 
-        $this->assertSame($corrections, DB::table('membership_period_corrections')->count(), 'The gone record\'s membership is not ended for a move to another plan.');
-        $this->assertSame([], array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => str_starts_with($line[2], 'Its holder moved'))));
-        $gone = DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('gone', true)->where('type', 'memberships')->pluck('source_reference')->all();
-        $this->assertSame(['k8:two'], $gone, 'It is listed as gone, for an admin to settle.');
-        $this->assertNull($this->stored(ImportLink::class)->whereKey($other->id)->sole()->ended_at);
+        $this->assertSame([['memberships', 'k8:two', 'The source no longer gives it, so it was ended.', $kept->id]], $this->differencesOf($run), 'The person\'s gone record changes nothing of them, their other record leading to them.');
+        $this->assertSame([$this->day(-1), ImportLinkEnd::Gone], [$this->stored(Membership::class)->whereKey($other->localId())->sole()->ends_on, $this->stored(ImportLink::class)->whereKey($other->id)->sole()->end_type]);
+        $this->assertSame([null, null], [$this->stored(Membership::class)->whereKey($own->localId())->sole()->ends_on, $this->stored(ImportLink::class)->whereKey($own->id)->sole()->ended_at], 'Their other record\'s membership stands.');
+        $this->assertSame(ImportLinkEnd::Gone, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k8')->sole()->end_type);
     }
 
     public function test_a_refresh_of_a_person_merged_from_two_records_keeps_the_household_the_newer_record_names(): void
@@ -188,27 +187,22 @@ final class ImportMergeTest extends ImportsTestCase
         $this->assertSame($household->id, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'hb')->sole()->household_id);
     }
 
-    public function test_settling_a_merged_members_gone_record_leaves_the_household_their_other_record_names(): void
+    public function test_the_gone_record_of_a_merged_person_in_a_household_through_their_other_record_leaves_their_place_payer_and_membership_link_as_they_were(): void
     {
-        $this->settleTheGoneRecordOfAMergedPersonInAHousehold(false);
-    }
-
-    public function test_settling_a_merged_payers_gone_record_leaves_the_household_their_other_record_names(): void
-    {
-        $this->settleTheGoneRecordOfAMergedPersonInAHousehold(true);
+        $this->endTheGoneRecordOfAMergedPersonInAHousehold(false);
+        $this->endTheGoneRecordOfAMergedPersonInAHousehold(true);
     }
 
     /**
-     * A person merged from records k7 and k8 is in a household through k8; k7 is gone at the source and
-     * settled. Their place, k8's link to the household's membership and their standing tomorrow are as
-     * they were, and the gone line says nothing of the household.
+     * A person merged from records k7 and k8 is in a household through k8; k7 is gone at the source. The
+     * run ends k7's link, and their place, the payer, k8's link to the household's membership and their
+     * standing tomorrow are as they were, with no line for k7.
      *
      * @param  bool  $pays  Whether the merged person pays for the household.
      */
-    private function settleTheGoneRecordOfAMergedPersonInAHousehold(bool $pays): void
+    private function endTheGoneRecordOfAMergedPersonInAHousehold(bool $pays): void
     {
         $source = $this->source();
-        [, $as] = $this->signedIn([Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::SystemImportRunView]);
         $tail = $this->tail();
         $this->mapPlans($source, ['fam' => $this->memberships->plan(3)]);
         $person = fn (string $id, ?string $group, bool $payer): ImportedRecord => self::personRecord($id, 'Sample '.$id, [ImportFields::EMAIL => "{$id}-{$tail}@example.org", ImportFields::HOUSEHOLD_REFERENCE => $group, ImportFields::HOUSEHOLD_PAYER => $payer]);
@@ -224,23 +218,24 @@ final class ImportMergeTest extends ImportsTestCase
         $this->held->clear($source->name());
         $this->held->hold($source->name(), $person('k7', null, false), ...$given);
         $this->importFrom($source);
-        $this->held->clear($source->name());
-        $this->held->hold($source->name(), ...$given);
-        $gone = $this->importFrom($source);
         $households = $this->app->make(HouseholdRepository::class);
         $statuses = $this->app->make(MembershipStatusService::class);
         $household = $households->findForPerson($kept);
         $this->assertNotNull($household);
+        $payer = $households->getPayer($household)->id;
         $membershipLink = $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k8:fam')->sole();
         $membership = $statuses->getStatusOnDate($kept, $this->day(1))->membership?->id;
         $this->assertNotNull($membership);
-        $line = DB::table('import_unplaced_records')->where('import_run_id', $gone->id)->where('gone', true)->where('source_reference', 'k7')->sole();
-        $this->assertSame('The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.', $line->reason, 'Their other record keeps them in the household, so the line says nothing of it.');
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), ...$given);
 
-        $this->callOperation('POST', '/api/v1/importRuns/settleGoneRecord', ['pluginId' => $source->id->value, 'type' => 'people', 'sourceReference' => 'k7'], $as)->assertStatus(204);
+        $gone = $this->importFrom($source);
 
+        $this->assertSame(ImportLinkEnd::Gone, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k7')->sole()->end_type);
+        $this->assertSame([], array_values(array_filter($this->differencesOf($gone), static fn (array $line): bool => $line[1] === 'k7')), 'Their other record keeps them, so nothing is listed of k7.');
         $this->assertSame($household->id, $households->findForPerson($kept)?->id, 'Their place is as it was.');
-        $this->assertSame($pays ? $kept->id : $this->linkedPerson($source, 'p9')->id, $households->getPayer($household)->id);
+        $this->assertSame($pays ? $kept->id : $this->linkedPerson($source, 'p9')->id, $payer);
+        $this->assertSame($payer, $households->getPayer($household)->id, 'The payer is as it was.');
         $this->assertNull($this->stored(ImportLink::class)->whereKey($membershipLink->id)->sole()->ended_at, 'Their other record still leads to the household\'s membership.');
         $this->assertSame($membership, $statuses->getStatusOnDate($kept, $this->day(1))->membership?->id, 'And tomorrow they stand through it as before.');
     }

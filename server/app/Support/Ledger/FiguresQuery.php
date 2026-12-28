@@ -87,7 +87,7 @@ final readonly class FiguresQuery
      * whether the line is paid in full, and the line stands at that much less ({@see LineFigures::standing()}).
      * What was paid of it is what was
      * allocated to it, by payments, credits and the invoice's lines that give back, less what voids gave
-     * back of that as credit. What is owed is what it stands at, less what was waived, less what was
+     * back of that as credit; what a voided payment allocated counts for nothing once it is voided. What is owed is what it stands at, less what was waived, less what was
      * paid, and never below nothing. A line is void when voids took the whole of it: a void of part, with
      * the rest waived or not, leaves it standing. A line that gives back is void too once voids took the
      * whole of what it gives, which only a void of its whole invoice writes ({@see Ledger::voidWhole()}).
@@ -120,6 +120,11 @@ final readonly class FiguresQuery
         };
         $summed = static fn (string $table): QueryBuilder => $kept($database->table($table), 'invoice_line_id')
             ->selectRaw('invoice_line_id as line_id, sum(amount) as amount')->groupBy('invoice_line_id');
+        // What a payment voided by then paid counts for nothing (PAY-5).
+        $allocated = $kept($database->table('payment_allocations as pa'), 'pa.invoice_line_id')
+            ->whereNotExists(static fn (QueryBuilder $voids): QueryBuilder => ($madeBy === null ? $voids : $voids->where('pv.created_at', '<=', $madeBy))
+                ->selectRaw('1')->from('payment_voids as pv')->whereColumn('pv.payment_id', 'pa.payment_id'))
+            ->selectRaw('pa.invoice_line_id as line_id, sum(pa.amount) as amount')->groupBy('pa.invoice_line_id');
         $givenBack = $kept($database->table('credits'), 'given_back_of_line_id')->whereNotNull('given_back_of_line_id')
             ->selectRaw('given_back_of_line_id as line_id, sum(amount) as amount')->groupBy('given_back_of_line_id');
         $adjusted = $kept($database->table('invoice_adjustments'), 'invoice_line_id')
@@ -139,7 +144,7 @@ final readonly class FiguresQuery
         $sums = $kept($database->table('invoice_lines as l'), 'l.id')
             ->leftJoinSub($summed('invoice_line_taxes'), 't', 't.line_id', '=', 'l.id')
             ->leftJoinSub($adjusted, 'a', 'a.line_id', '=', 'l.id')
-            ->leftJoinSub($summed('payment_allocations'), 'p', 'p.line_id', '=', 'l.id')
+            ->leftJoinSub($allocated, 'p', 'p.line_id', '=', 'l.id')
             ->leftJoinSub($summed('refund_lines'), 'r', 'r.line_id', '=', 'l.id')
             ->leftJoinSub($givenBack, 'g', 'g.line_id', '=', 'l.id')
             ->leftJoinSub($credited, 'cr', 'cr.line_id', '=', 'l.id')
@@ -158,8 +163,8 @@ final readonly class FiguresQuery
     /**
      * What each of some lines owed after each moment a row of it was written (REP-2), as
      * {@see lineFigures()} decides what is owed, one row for each line and moment: the line itself, its
-     * taxes, its voids and amounts waived, what paid it and what voids gave back of that as credit, each
-     * added up over the rows made by that moment. Rows made at the same moment are counted together.
+     * taxes, its voids and amounts waived, what paid it, less what a payment's void took back of that, and
+     * what voids gave back of that as credit, each added up over the rows made by that moment. Rows made at the same moment are counted together.
      *
      * Each row has `line_id`, `at` and `owed`.
      *
@@ -173,6 +178,7 @@ final readonly class FiguresQuery
             ->unionAll($database->table('invoice_adjustments')->whereIn('invoice_line_id', $lineKeys)
                 ->selectRaw("invoice_line_id, created_at, 0, case when type = 'void' then amount else 0 end, case when type = 'waive' then amount else 0 end, 0"))
             ->unionAll($database->table('payment_allocations')->whereIn('invoice_line_id', $lineKeys)->selectRaw('invoice_line_id, created_at, 0, 0, 0, amount'))
+            ->unionAll($database->table('payment_allocations as pa')->join('payment_voids as pv', 'pv.payment_id', '=', 'pa.payment_id')->whereIn('pa.invoice_line_id', $lineKeys)->selectRaw('pa.invoice_line_id, pv.created_at, 0, 0, 0, -pa.amount'))
             ->unionAll($database->table('credits')->whereIn('given_back_of_line_id', $lineKeys)->selectRaw('given_back_of_line_id, created_at, 0, 0, 0, -amount'));
         $window = 'over (partition by e.line_id order by e.at)';
         $sums = $database->table($sessions, 'e')

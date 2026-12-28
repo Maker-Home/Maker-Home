@@ -34,8 +34,8 @@ final class KeyImportRunTest extends ImportsTestCase
     public function test_a_key_starts_a_run_and_the_run_names_the_key_and_no_person(): void
     {
         $source = $this->source();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
-        $headers = $this->asKey($made, Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord, Permission::SystemIntegrationKeyView);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate]);
+        $headers = $this->asKey($made, Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemIntegrationKeyView);
 
         $started = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $headers)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('startedByPersonId', null)->assertJsonPath('startedByIntegrationKey.id', $made->key->public_id);
@@ -54,7 +54,7 @@ final class KeyImportRunTest extends ImportsTestCase
     public function test_what_a_keys_run_writes_is_the_systems_act_caused_by_the_run(): void
     {
         $source = $this->source();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate]);
         $reference = 'k'.bin2hex(random_bytes(4));
         $this->held->hold($source->name(), self::personRecord($reference, 'Kelp Sample'));
 
@@ -85,7 +85,7 @@ final class KeyImportRunTest extends ImportsTestCase
     public function test_the_check_holds_a_run_to_one_starter(): void
     {
         $source = $this->source();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate]);
         $started = $this->callOperation('POST', '/api/v1/importRuns', ['pluginId' => $source->id->value], $this->asKey($made, Permission::SystemImportRunCreate))->assertStatus(202);
 
         $someone = $this->people->person()->public_id;

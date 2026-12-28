@@ -753,7 +753,6 @@ final class OperationPermissions
         'readSettingNeighbors' => ['permission' => PermissionKey::SystemSettingView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listImportRuns' => ['permission' => PermissionKey::SystemImportRunView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'startImportRun' => ['permission' => PermissionKey::SystemImportRunCreate, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
-        'settleGoneImportRecord' => ['permission' => PermissionKey::SystemImportRunSettleGoneRecord, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readImportRun' => ['permission' => PermissionKey::SystemImportRunView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'listImportRunComparisonRows' => ['permission' => PermissionKey::SystemImportRunView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],
         'readImportRunNeighbors' => ['permission' => PermissionKey::SystemImportRunView, 'public' => false, 'for' => [], 'forEach' => [], 'alsoAsks' => []],

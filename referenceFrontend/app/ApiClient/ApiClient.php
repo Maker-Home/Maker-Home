@@ -19671,25 +19671,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Settle a record linked here that is gone from the source, with a standing reauthentication.
-     *
-     * `POST /api/v1/importRuns/settleGoneRecord`, permission system.importRun.settleGoneRecord.
-     *
-     * @param  SettleGoneImportRecordRequest  $body  What the operation takes.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function settleGoneImportRecord(SettleGoneImportRecordRequest $body): true|Refusal
-    {
-        $response = $this->transport->send('POST', '/api/v1/importRuns/settleGoneRecord', [], $body->toArray(), []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return true;
-    }
-
-    /**
      * Read one import run.
      *
      * `GET /api/v1/importRuns/{importRunId}`, permission system.importRun.view.

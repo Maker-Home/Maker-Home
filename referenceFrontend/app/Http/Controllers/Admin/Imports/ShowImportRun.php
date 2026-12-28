@@ -43,16 +43,15 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * incremental run, the moment it read changes since, why it failed, for a full run alone its comparison
  * with the source, how many people it brought in look like someone already on record, and the records it
  * could not place, a page at a time. To a person the API says may run imports, a line the API says can be
- * linked leads to finding its person, a record linked by hand offers the undo of a link made by mistake,
- * and a record gone from the source is settled; one settled says so. A finished full dry run of every
- * record offers the real run of the same source as the head's one act, behind a confirm that names the
- * source and says it writes, drawn disabled with the kit's words for anyone else; the real run starts
- * another run and leads to its page, so its confirm is a page of its own. The source is named by its
- * plugin, which answers its name to anyone who may see its runs, and a run of another source than the
- * address names is not found. Undo the link and Mark as resolved act in place: each carries the page of
- * the records it was pressed on and redraws the records with the run's counts. What each did is said as
- * the notice; a refusal of one is drawn in its record's row, or, for a record not on the page and for any
- * other form's refusal, as the notice.
+ * linked leads to finding its person, and a record linked by hand says so and offers the undo of a link
+ * made by mistake. A finished full dry run of every record offers the real run of the same source as the
+ * head's one act, behind a confirm that names the source and says it writes, drawn disabled with the kit's
+ * words for anyone else; the real run starts another run and leads to its page, so its confirm is a page
+ * of its own. The source is named by its plugin, which answers its name to anyone who may see its runs,
+ * and a run of another source than the address names is not found. Undo the link acts in place: it
+ * carries the page of the records it was pressed on and redraws the records with the run's counts. What
+ * it did is said as the notice; its refusal is drawn in its record's row, or, for a record not on the
+ * page and for any other form's refusal, as the notice.
  */
 final readonly class ShowImportRun
 {
@@ -62,7 +61,7 @@ final readonly class ShowImportRun
     /** The part that holds the run's facts and counts. */
     public const string DETAILS = 'runFacts';
 
-    /** What settling a record or undoing its link redraws: the records, and the counts they leave. */
+    /** What undoing a record's link redraws: the records, and the counts they leave. */
     public const string RECORDS = self::LIST.' '.self::DETAILS;
 
     /** The query's field, and each record's form's, that names the page of the records. */

@@ -21,13 +21,6 @@ enum MembershipWriter: string
     /** A payment taken here. */
     case Payment = 'payment';
 
-    /**
-     * An admin settling a record that is here and that the import source does not give (MIG-3): it corrects the spans
-     * of a membership the source bills, as the import would, in the admin's own name, and announces
-     * nothing. The biller guard allows it only where the source bills the membership.
-     */
-    case Settlement = 'settlement';
-
     /** The start of a first term whose days waited for a program, when its holder completed it (MEM-24). */
     case ProgramCompleted = 'programCompleted';
 
@@ -40,7 +33,7 @@ enum MembershipWriter: string
     public function periodSource(): PeriodSource
     {
         return match ($this) {
-            self::Import, self::Settlement => PeriodSource::Import,
+            self::Import => PeriodSource::Import,
             self::Assignment => PeriodSource::Assignment,
             self::Payment => PeriodSource::Payment,
             self::ProgramCompleted => PeriodSource::ProgramCompleted,

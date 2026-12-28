@@ -14,6 +14,7 @@ use App\Models\Ledger\CreditVoid;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\Payment;
+use App\Models\Ledger\PaymentVoid;
 use App\Models\Ledger\Refund;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
@@ -36,7 +37,7 @@ use Illuminate\Database\Eloquent\Builder;
 final readonly class LedgerReferenceHolder implements PersonReferenceHolder
 {
     /** The ledger's records that name a person. */
-    private const array RECORDS = [Invoice::class, InvoiceAdjustment::class, Payment::class, Credit::class, CreditRelease::class, CreditVoid::class, Refund::class, CreditPayoutOrder::class, CreditPayout::class];
+    private const array RECORDS = [Invoice::class, InvoiceAdjustment::class, Payment::class, PaymentVoid::class, Credit::class, CreditRelease::class, CreditVoid::class, Refund::class, CreditPayoutOrder::class, CreditPayout::class];
 
     /**
      * @param  Ledger  $ledger  Each payer's ledger lock.
@@ -68,7 +69,7 @@ final readonly class LedgerReferenceHolder implements PersonReferenceHolder
         $this->ledger->lockLedgersOf([], [$from, $to]);
         foreach (self::RECORDS as $record) {
             $columns = $record::personColumns();
-            /** @var Builder<Invoice|InvoiceAdjustment|Payment|Credit|CreditRelease|CreditVoid|Refund|CreditPayoutOrder|CreditPayout> $query */
+            /** @var Builder<Invoice|InvoiceAdjustment|Payment|PaymentVoid|Credit|CreditRelease|CreditVoid|Refund|CreditPayoutOrder|CreditPayout> $query */
             $query = $record::query();
             $rows = $query->where(static function (Builder $query) use ($columns, $from): void {
                 foreach ($columns as $column) {

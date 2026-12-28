@@ -7,7 +7,8 @@
     page sets: it has no pill and is said in a line, with Show every payment, which clears it. The header
     leads to the charges and the refunds stuck at the payment company. A refusal of a saved view's Save
     view, Share, Unshare or Delete is shown above the bar. Each row names the payer
-    first, with where the payment waits for the treasurer's decision; then the day it was received, how it
+    first, with where the payment waits for the treasurer's decision, and a voided payment marked Voided
+    with its reason; then the day it was received, how it
     was made, its amount, what its refunds gave back and what of it is credit; and last, muted, the
     payment's reference, which leads to its page with the list's address ($from), so that page steps
     through the list. On a phone the table is a stack of blocks.
@@ -56,6 +57,10 @@
                                     <x-person-link :person="$payment->payer" />
                                     @if ($payment->awaitingDecision)
                                         <x-status tone="warning" class="ms-1" data-testid="awaitingDecision">Waiting for a decision</x-status>
+                                    @endif
+                                    @if ($payment->voidedAt !== null)
+                                        <x-status class="ms-1" data-testid="paymentVoided">Voided</x-status>
+                                        <span class="d-block text-secondary" data-testid="paymentVoidReason">{{ $payment->voidReason }}</span>
                                     @endif
                                 </td>
                                 <td>{{ MembershipWords::day($payment->receivedOn) }}</td>

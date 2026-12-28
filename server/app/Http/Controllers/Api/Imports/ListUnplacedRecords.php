@@ -15,8 +15,8 @@ use App\Support\Refusal;
  * List the records an import run could not place, in the order the run met them, each with the source's
  * reference for it and why (MIG-3).
  *
- * Only a line of the newest finished run of the whole source is linked by hand or settled, and whether a
- * line has been settled since is worked out as it is read. A run's lines go with the run, which is
+ * Only a line of the newest finished run of the whole source is linked by hand, and whether a line has
+ * been linked since is worked out as it is read. A run's lines go with the run, which is
  * removed once it is older than the setting that keeps runs, the source's latest finished run excepted.
  */
 final readonly class ListUnplacedRecords

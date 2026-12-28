@@ -23,7 +23,7 @@ final class ImportHiddenPersonTest extends ImportsTestCase
     public function test_each_operation_about_a_person_the_caller_may_not_name_is_answered_as_for_an_unknown_id_and_leaves_nothing(): void
     {
         $source = $this->source();
-        [$adminId, $as] = $this->signedIn([Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView, Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate, Permission::SystemImportRunSettleGoneRecord]);
+        [$adminId, $as] = $this->signedIn([Permission::MembersImportRefreshCreate, Permission::MembersImportRefreshView, Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunCreate]);
         $this->held->hold($source->name(), self::personRecord('h1', 'Hidden Sample'), self::personRecord('h2', 'Second Sample'));
         $run = $this->importFrom($source);
         $hidden = $this->linked($source, 'h1');

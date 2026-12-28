@@ -248,7 +248,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $this->holding(...[...self::MANAGES, PermissionKey::SystemImportRunView]);
         $answer = self::plugin();
         $answer['sections'] = [
-            PluginAnswers::section('importRuns', ['pluginId' => self::PLUGIN_ID, 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'maySettleGoneRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
+            PluginAnswers::section('importRuns', ['pluginId' => self::PLUGIN_ID, 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
             PluginAnswers::section('facts', ['lines' => [['label' => 'Account', 'value' => 'Number 4711', 'at' => null, 'tone' => null]]]),
             ...$answer['sections'],
         ];
@@ -270,7 +270,7 @@ final class PluginPageTest extends IntegrationScreenTestCase
         $none = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->holding(PermissionKey::SystemImportRunView);
         $this->api->respond('GET', self::PLUGIN_PATH, 200, PluginAnswers::without(self::PLUGIN_ID, 'Test plugin', 'importSourceInterface', [
-            PluginAnswers::section('importRuns', ['pluginId' => self::PLUGIN_ID, 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'maySettleGoneRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
+            PluginAnswers::section('importRuns', ['pluginId' => self::PLUGIN_ID, 'mayStartRuns' => false, 'mayLinkRecords' => false, 'mayUnlinkRecords' => false, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
         ]));
         $this->api->respond('GET', '/api/v1/importRuns', 200, ['items' => [], 'previousCursor' => null, 'nextCursor' => null]);
         $runsOnly = (string) $this->get(self::PAGE)->assertOk()->getContent();

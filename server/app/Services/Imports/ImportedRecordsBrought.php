@@ -15,15 +15,15 @@ use Illuminate\Database\Query\Builder;
  * never stored, the one answer a person's freshness and a membership's share: the latest end of a
  * finished run, not a dry one, that brought it. A refresh of one of the people the record is about
  * brought it. A run of the whole source brought it unless that run is the newest of its source and
- * lists every one of the record's references as gone or as not placed, so a record gone from the source,
- * or one it could not place, does not read as brought the minute that run ended. A refused record is not
+ * lists every one of the record's references as not placed, so a record it could not place does not read
+ * as brought the minute that run ended; a record gone from the source has its link ended by that run. A refused record is not
  * told apart: a run's lines do not say which of them are refusals.
  */
 final readonly class ImportedRecordsBrought
 {
     /**
      * @param  WorkingStore  $store  Reads the runs and their lines.
-     * @param  ImportLinkColumns  $columns  Whether a line can say that a record is gone.
+     * @param  ImportLinkColumns  $columns  Whether a link can end, which the lines are read only once it can.
      */
     public function __construct(private WorkingStore $store, private ImportLinkColumns $columns) {}
 
@@ -71,7 +71,7 @@ final readonly class ImportedRecordsBrought
         $references = array_values(array_unique(array_merge([], ...array_map(static fn (array $one): array => $one['references'], $asked))));
         if ($newest !== [] && $references !== [] && $this->columns->ends()) {
             foreach ($this->store->table(WorkingTable::ImportUnplacedRecords)->whereIn('import_run_id', array_values($newest))->whereIn('source_reference', $references)
-                ->where(static fn (Builder $line): Builder => $line->where('not_placed', true)->orWhere('gone', true))
+                ->where('not_placed', true)
                 ->distinct()->get(['import_run_id', 'type', 'source_reference']) as $row) {
                 $listed[(int) $row->import_run_id][(string) $row->type][(string) $row->source_reference] = true;
             }
@@ -90,8 +90,8 @@ final readonly class ImportedRecordsBrought
                 if ($runId === null) {
                     continue;
                 }
-                $gone = count(array_intersect_key($listed[$runId][$one['type']] ?? [], array_flip($wanted)));
-                if ($wanted !== [] && $gone >= count($wanted)) {
+                $notPlaced = count(array_intersect_key($listed[$runId][$one['type']] ?? [], array_flip($wanted)));
+                if ($wanted !== [] && $notPlaced >= count($wanted)) {
                     continue;
                 }
                 $latest = self::later($latest, $ended[$runId] ?? null);

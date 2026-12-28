@@ -16,6 +16,7 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
+use App\Services\Imports\ImportedCertifications;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\Memberships\MembershipDays;
@@ -208,9 +209,11 @@ final readonly class CertificationHoldings
     /**
      * Record a certification an import brings for a person (CERT-12, MIG-22): a holding with one grant by
      * the method `import`, by nobody on record and with no note, whose period starts on the day given.
-     * Only a person who has never held the certification is granted it: one with a holding on record,
-     * revoked or not, is left as they are, so an import never gives back what was revoked here and a second
-     * run changes nothing. A certification that carries permissions is never granted so: no person stands
+     * Only a person who has never held the certification is granted it, or one whose every holding of it
+     * the import itself revoked when they left a group at the source, by nobody and with the reason
+     * {@see ImportedCertifications::LEFT_GROUP_REASON}, who is granted it as a new holding: one with any
+     * other holding on record, revoked or not, is left as they are, so an import never gives back what was
+     * revoked here by a person or a key and a second run changes nothing. A certification that carries permissions is never granted so: no person stands
      * behind an import's grant, so it fails closed, and an admin grants it by hand. One deleted since the
      * caller read it is never granted. Nothing is announced. The certification's row is taken for update, as
      * a grant by hand takes it, so the two take turns. The caller has its actor set.
@@ -232,7 +235,8 @@ final readonly class CertificationHoldings
             if ($locked->retired_at !== null) {
                 return new Refusal(RefusalCode::NotFound, "Not granted: {$locked->name} was deleted.", 'An import grants no deleted certification.');
             }
-            if (CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->exists()) {
+            if (CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->where(static fn (Builder $other): Builder => $other->whereNull('revoked_at')->orWhereNotNull('revoked_by_person_id')
+                ->orWhereNotNull('revoked_by_integration_key_id')->orWhere('revocation_reason', '<>', ImportedCertifications::LEFT_GROUP_REASON))->exists()) {
                 return false;
             }
             if ($this->carried->carries($locked)) {

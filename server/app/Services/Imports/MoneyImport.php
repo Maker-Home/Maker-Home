@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Integrations\ImportType;
@@ -13,6 +14,7 @@ use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Ledger\Payment;
+use App\Models\Ledger\PaymentVoid;
 use App\Models\Ledger\Refund;
 use App\Models\People\Person;
 use App\Services\Ledger\Ledger;
@@ -33,6 +35,7 @@ use App\Support\Ledger\PricedLine;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
  * Places a source's invoices, payments and refunds through the ledger's silent writer, as the import, each record in a transaction of its own (MIG-2, MIG-3, MIG-22, MIG-23).
@@ -47,14 +50,15 @@ use Illuminate\Database\ConnectionResolverInterface;
  * or invoice is not placed is listed and waits, and a donation's payment is counted on a line of its own
  * and never waits. A ledger row is never changed: a record the source has changed since it was brought, an
  * allocation included, is left and refused with words that say so, and an invoice voided or gone at the
- * source after it was brought is listed for an admin to void here (P7). A payment whose payment company's id
+ * source after it was brought has what is still owed of it voided here, and a payment gone a void of its
+ * own, each a new row (P7), unless a payment, refund or dispute taken here holds it, which is listed. A payment whose payment company's id
  * another brought payment carries is refused, naming the other. A record that holds more of a card than its
  * last four digits in any field is refused whole, its text and, where the id holds it, its id written
  * nowhere, while its amount still counts towards the source's totals. A dry run places each payer's records
  * in a savepoint rolled back at once, so the ledger's lock on a payer is never held until the run ends. For
  * a whole run of a source that gives outlines the source's figures come from the outlines, a voided invoice
  * is handled from its outline, and a document that waits for a full read is counted as still to bring;
- * an incremental run's outlines are not whole, so it lists nothing as gone and measures nothing (MIG-6).
+ * an incremental run's outlines are not whole, so it ends nothing as gone and measures nothing (MIG-6).
  */
 final readonly class MoneyImport
 {
@@ -84,6 +88,12 @@ final readonly class MoneyImport
 
     /** The type a line names a refund of the source by. */
     public const string REFUNDS_TYPE = 'refunds';
+
+    /** Why a record the source voided is voided here. */
+    public const string VOIDED = 'Voided in the old member system.';
+
+    /** Why a record the source deleted is voided here. */
+    public const string DELETED = 'Deleted in the old member system.';
 
     /** The words of a record the source changed after it was brought. */
     private const string CHANGED_SINCE = 'The source changed it after it was imported. A row of the ledger is never changed, so it is left as it was imported: correct it here manually.';
@@ -159,7 +169,7 @@ final readonly class MoneyImport
 
     /**
      * Place every record of a run, a payer's records together, and answer what the comparison needs; a
-     * whole read also lists what is here that is gone from the source.
+     * whole read also voids here what is gone from the source.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ?list<ImportedRecord>  $invoices  The invoices read, in the source's order; null when the source reads none.
@@ -245,13 +255,14 @@ final readonly class MoneyImport
             );
         }
         if ($wholeRun) {
-            // Only a list shown whole can say what is gone from it: the outlines always are.
+            // Only a list shown whole can say what is gone from it: the outlines always are. The payments
+            // first, so a deleted invoice whose payment was deleted too is voided whole.
             $readInFull = static fn (?array $records): array => array_values(array_map(static fn (ImportedRecord $record): string => self::referenceOf($record->externalId), $records ?? []));
-            if ($invoices !== null) {
-                $figures->invoicesGone = $this->listGone($source, ImportType::Invoices, [...$figures->invoices, ...$figures->voidedInvoices, ...($fromOutlines ? $readInFull($invoices) : [])], $tally);
-            }
             if ($payments !== null && ($paymentsWhole || $fromOutlines)) {
-                $figures->paymentsGone = $this->listGone($source, ImportType::Payments, [...$figures->payments, ...($fromOutlines ? $readInFull($payments) : [])], $tally);
+                $figures->paymentsGone = $this->voidGone($source, ImportType::Payments, [...$figures->payments, ...($fromOutlines ? $readInFull($payments) : [])], $tally);
+            }
+            if ($invoices !== null) {
+                $figures->invoicesGone = $this->voidGone($source, ImportType::Invoices, [...$figures->invoices, ...$figures->voidedInvoices, ...($fromOutlines ? $readInFull($invoices) : [])], $tally);
             }
         }
 
@@ -260,7 +271,7 @@ final readonly class MoneyImport
 
     /**
      * Handle what the outlines give that was not placed from a full read: the source's figures of every
-     * document; each voided invoice that was brought, listed to void here; and each document that
+     * document; each voided invoice that was brought, voided here; and each document that
      * waits for a full read, listed where its payer is not placed and counted as still to bring otherwise.
      * A document whose full read matched what was kept is neither: it is here as it was brought, or was
      * listed when it was read.
@@ -290,7 +301,7 @@ final readonly class MoneyImport
                 $tally->read(ImportType::Invoices, $reference);
                 $figures->voidedInvoices[] = $reference;
                 if (! $outlines->whole) {
-                    // An incremental run lists nothing as gone: an invoice voided after it was brought waits for the full run.
+                    // An incremental run ends nothing it has not read whole: an invoice voided after it was brought waits for the full run.
                     continue;
                 }
                 $existing = Invoice::query()->where('origin_key', self::invoiceKey($source, $record->externalId))->first();
@@ -299,8 +310,7 @@ final readonly class MoneyImport
 
                     continue;
                 }
-                $figures->voidedHere++;
-                $tally->gone($type, $reference, 'The source voided it after it was brought. The import changes no row of the ledger: void it here.', $existing->payer_person_id);
+                $figures->voidedHere += $this->voidInvoice($existing, $reference, false, $tally) ? 1 : 0;
 
                 continue;
             }
@@ -398,8 +408,8 @@ final readonly class MoneyImport
 
     /**
      * The comparison's lines of money: how many invoices and payments the source gave against how many of
-     * them are brought here, and for a whole run how many brought here are gone from the source or
-     * voided, what the invoices come to, what is owed of them and what the payments come to, on both
+     * them are brought here, and for a whole run how many brought here that are gone from the source or
+     * voided there the run did not void, what the invoices come to, what is owed of them and what the payments come to, on both
      * sides, with how many records the source's totals leave out because no amount could be read of them
      * (MIG-3). An incremental run makes no lines. A
      * whole run also counts the payments of donations, and, where every payment was read, how many the
@@ -540,8 +550,7 @@ final readonly class MoneyImport
 
                 return;
             }
-            $figures->voidedHere++;
-            $tally->gone($type, $reference, 'The source voided it after it was brought. The import changes no row of the ledger: void it here.', $existing->payer_person_id);
+            $figures->voidedHere += $this->voidInvoice($existing, $reference, false, $tally) ? 1 : 0;
 
             return;
         }
@@ -787,7 +796,9 @@ final readonly class MoneyImport
         $figures->invoicesHere += count($brought);
         $figures->invoicedHere += $invoiced;
         $figures->owedHere += $owed;
-        $paid = $this->broughtPayments($source, $payments);
+        // A voided payment pays nothing, so the money here leaves it out (PAY-5).
+        $voided = array_fill_keys(array_map(intval(...), PaymentVoid::query()->pluck('payment_id')->all()), true);
+        $paid = array_values(array_filter($this->broughtPayments($source, $payments), static fn (Payment $payment): bool => ! isset($voided[$payment->id])));
         $figures->paymentsHere += count($paid);
         $figures->paidHere += array_sum(array_map(static fn (Payment $payment): int => $payment->amount, $paid));
         foreach (array_chunk(array_map(static fn (Payment $payment): int => $payment->id, $paid), self::CHUNK) as $chunk) {
@@ -798,34 +809,116 @@ final readonly class MoneyImport
     }
 
     /**
-     * List each record of a type brought here from a source that a whole read did not give, by the source's
-     * id and the payer here, for an admin to void here (MIG-3), and answer how many.
+     * Void here each record of a type brought from a source that a whole read did not give (MIG-3, P7): an
+     * invoice as {@see voidInvoice()} voids one the source deleted; a payment through the ledger's import
+     * void, after which it pays nothing, counted changed and listed by its payer. A payment with a refund
+     * here the import did not bring, or one that answers a dispute, was changed here since: it is listed and
+     * left. One voided already is passed over. A read that gave none of the type ends none. While the
+     * migration that lets a record end so is pending, each is listed and left. It answers how many were
+     * left, which the comparison counts.
      *
      * @param  string  $source  The public id of the source's plugin record.
      * @param  ImportType  $type  Invoices or payments.
      * @param  list<string>  $read  The source's ids read of the type, as lines name them.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function listGone(string $source, ImportType $type, array $read, ImportTally $tally): int
+    private function voidGone(string $source, ImportType $type, array $read, ImportTally $tally): int
     {
+        if ($read === []) {
+            // A source that gives none of a type at all ends none, as one that gives no plan ends no plan.
+            return 0;
+        }
         $given = array_fill_keys($read, true);
         $invoices = $type === ImportType::Invoices;
         $prefix = $invoices ? self::invoiceKey($source, '') : self::paymentKey($source, '');
         $pattern = addcslashes($prefix, '\\%_').'%';
-        $rows = $invoices
-            ? array_map(static fn (Invoice $invoice): array => [(string) $invoice->origin_key, $invoice->payer_person_id], Invoice::query()->where('origin_key', 'like', $pattern)->where('brought_by_import', true)->orderBy('id')->get()->all())
-            : array_map(static fn (Payment $payment): array => [$payment->reference, $payment->payer_person_id], Payment::query()->where('reference', 'like', $pattern)->where('brought_by_import', true)->orderBy('id')->get()->all());
-        $gone = 0;
-        foreach ($rows as [$key, $payerId]) {
-            $reference = self::referenceOf(substr($key, strlen($prefix)));
+        $left = 0;
+        if ($invoices) {
+            foreach (Invoice::query()->where('origin_key', 'like', $pattern)->where('brought_by_import', true)->orderBy('id')->get() as $invoice) {
+                $reference = self::referenceOf(substr((string) $invoice->origin_key, strlen($prefix)));
+                if (! isset($given[$reference])) {
+                    $left += $this->voidInvoice($invoice, $reference, true, $tally) ? 1 : 0;
+                }
+            }
+
+            return $left;
+        }
+        $payments = Payment::query()->where('reference', 'like', $pattern)->where('brought_by_import', true)
+            ->whereNotIn('id', PaymentVoid::query()->select('payment_id'))->orderBy('id')->get();
+        foreach ($payments as $payment) {
+            $reference = self::referenceOf(substr($payment->reference, strlen($prefix)));
             if (isset($given[$reference])) {
                 continue;
             }
-            $gone++;
-            $tally->gone($type->value, $reference, 'The source no longer gives it: it was voided or deleted there. The import changes no row of the ledger: void it here.', $payerId);
+            if (! $this->links->canEndGone()) {
+                $left++;
+                $tally->difference($type->value, $reference, PeopleImport::UPGRADE_PENDING, $payment->payer_person_id);
+
+                continue;
+            }
+            $changedHere = Refund::query()->where('payment_id', $payment->id)
+                ->where(static fn (Builder $refunds): Builder => $refunds->where('brought_by_import', false)->orWhereNotNull('dispute_id'))->exists();
+            if ($changedHere) {
+                $left++;
+                $tally->count(ImportOutcome::Unchanged);
+                $tally->difference($type->value, $reference, 'The source no longer gives it, but a refund or a dispute of it is on record here, so the import leaves it.', $payment->payer_person_id);
+
+                continue;
+            }
+            $voided = $this->ledger->voidBroughtPayment($payment, self::DELETED);
+            if ($voided instanceof Refusal) {
+                $tally->refused($type->value, $reference, $voided->message);
+
+                continue;
+            }
+            $tally->count(ImportOutcome::Changed);
+            $tally->difference($type->value, $reference, 'The source no longer gives it, so it was voided here.', $payment->payer_person_id);
         }
 
-        return $gone;
+        return $left;
+    }
+
+    /**
+     * Void what is still owed of an invoice brought here that the source voided or deleted, through the
+     * ledger's import void (MIG-3, P7): a line paid stays paid, and every row stays. One of which nothing is
+     * owed is passed over, counted unchanged. One a payment taken here paid part of is listed and left.
+     * While the migration that lets a record end so is pending, each is listed and left.
+     *
+     * @param  Invoice  $invoice  The invoice, brought here.
+     * @param  string  $reference  The source's id for it, as lines name it.
+     * @param  bool  $deleted  Whether the source deleted it, not voided it.
+     * @param  ImportTally  $tally  What the run has done.
+     * @return bool Whether it was left, which the comparison counts.
+     */
+    private function voidInvoice(Invoice $invoice, string $reference, bool $deleted, ImportTally $tally): bool
+    {
+        $type = ImportType::Invoices->value;
+        if ($this->invoiceTotals([$invoice])[1] <= 0) {
+            $tally->count(ImportOutcome::Unchanged);
+
+            return false;
+        }
+        if (! $this->links->canEndGone()) {
+            $tally->difference($type, $reference, PeopleImport::UPGRADE_PENDING, $invoice->payer_person_id);
+
+            return true;
+        }
+        $voided = $this->ledger->voidBroughtInvoice($invoice, $deleted ? self::DELETED : self::VOIDED);
+        if ($voided instanceof Refusal && $voided->code === RefusalCode::PaymentUnderWay) {
+            $tally->count(ImportOutcome::Unchanged);
+            $tally->difference($type, $reference, 'The source no longer gives it, but a payment taken here paid part of it, so the import leaves it.', $invoice->payer_person_id);
+
+            return true;
+        }
+        if ($voided instanceof Refusal) {
+            $tally->refused($type, $reference, $voided->message);
+
+            return false;
+        }
+        $tally->count(ImportOutcome::Changed);
+        $tally->difference($type, $reference, $deleted ? 'The source deleted it, so what was still owed of it was voided here.' : 'The source voided it, so what was still owed of it was voided here.', $invoice->payer_person_id);
+
+        return false;
     }
 
     /**

@@ -22,6 +22,7 @@ use App\Models\Memberships\Plan;
 use App\Models\People\HouseholdMember;
 use App\Models\People\Person;
 use App\Services\Imports\ImportEngine;
+use App\Services\Imports\PeopleImport;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipStatusService;
 use App\Support\Api\Caller;
@@ -259,7 +260,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame(MembershipStatus::Good, $this->getStatusOn($source, 'p1', $this->day(10)));
         $this->assertSame($new->id, $this->statuses->getStatusOnDate($this->person($source, 'p1'), $this->day(10))->membership?->id);
         $this->assertContains([ImportType::Memberships->value, 'p1:one', self::MOVED, $this->person($source, 'p1')->id], $this->differencesOf($run));
-        $this->assertNotContains('p1:one', array_map(static fn (array $line): string => $line[2] === 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.' ? $line[1] : '', $this->differencesOf($run)), 'It is listed once, as ended.');
+        $this->assertNotContains('p1:one', array_map(static fn (array $line): string => $line[2] === 'The source no longer gives it, so it was ended.' ? $line[1] : '', $this->differencesOf($run)), 'It is listed once, as ended for the move, and not ended again as gone.');
         $this->assertSame(ImportLinkEnd::MovedPlan, $this->link($source, ImportLinkType::Membership, 'p1:one')->end_type, 'Its record\'s link ends with it.');
         $this->assertASecondRunCountsListsAndWritesNothingOf($source, 'p1:one');
     }
@@ -337,6 +338,105 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame([], array_values(array_filter($this->differencesOf($gone), static fn (array $line): bool => $line[0] === ImportType::Memberships->value)), 'Nothing of the household\'s membership is listed under anyone\'s name.');
         $this->assertNotSame($shared->id, $this->membershipOf($source, 'p3:fam')->id, 'The leaver\'s record leads to the household\'s membership no more.');
         $this->assertNull($this->statuses->getStatusOnDate($this->person($source, 'p3'), $this->day(1))->membership?->household_id);
+    }
+
+    public function test_a_membership_this_system_bills_whose_record_is_gone_is_left_and_listed(): void
+    {
+        $source = $this->source();
+        $single = $this->memberships->plan();
+        $this->mapPlans($source, ['one' => $single]);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $this->personOf('p1', null, false), $this->personOf('p2', null, false),
+            self::membershipRecord('p1:one', 'p1', 'one', $this->day(-30), $this->day(30)), self::membershipRecord('p2:one', 'p2', 'one', $this->day(-30), $this->day(30)));
+        $this->importFrom($source);
+        $billed = $this->membershipOf($source, 'p1:one');
+        $this->actors->actingAs(FakeActorContext::person(), fn (): true => DB::transaction(fn (): true => $this->app->make(MembershipRepository::class)->changeBiller($billed, MembershipBiller::Here)));
+        $ends = $this->endsOf($billed);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $this->personOf('p1', null, false), $this->personOf('p2', null, false), self::membershipRecord('p2:one', 'p2', 'one', $this->day(-30), $this->day(30)));
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame($ends, $this->endsOf($billed), 'This system bills it, so it is not ended.');
+        $this->assertNull($this->link($source, ImportLinkType::Membership, 'p1:one')->ended_at);
+        $this->assertSame(0, $run->changedCount, 'It is counted unchanged.');
+        $this->assertContains([ImportType::Memberships->value, 'p1:one', 'The source no longer gives it, but this system bills it, so the import leaves it.', $this->person($source, 'p1')->id], $this->differencesOf($run));
+    }
+
+    public function test_a_household_gone_whole_has_everyone_leave_it_its_payers_place_closed_and_its_membership_ended(): void
+    {
+        $source = $this->source();
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p9' => ['b9', true]], ['p1', 'p2', 'p9']);
+        $this->importFrom($source);
+        $household = $this->households->findForPerson($this->person($source, 'p2'));
+        $this->assertNotNull($household);
+        $shared = $this->membershipOf($source, 'p1:fam');
+        $payer = $this->person($source, 'p1');
+        $member = $this->person($source, 'p2');
+
+        $this->hold($source, ['p9' => ['b9', true]], ['p9']);
+        $run = $this->importFrom($source);
+
+        $places = $this->stored(HouseholdMember::class)->where('household_id', $household->id)->get()->keyBy('person_id');
+        $this->assertSame([$this->day(0), $this->day(0)], [$places->get($member->id)?->last_day, $places->get($payer->id)?->last_day], 'Each place ends today, the payer\'s closing it.');
+        $this->assertSame([], $this->households->getPeople($household));
+        $this->assertSame(ImportLinkEnd::LeftHousehold, $this->link($source, ImportLinkType::Membership, 'p2:fam')->end_type);
+        $this->assertSame(ImportLinkEnd::Gone, $this->link($source, ImportLinkType::Household, 'b1')->end_type);
+        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b1', 'The source no longer gives it, so everyone left it and it was closed.', $payer->id], $this->differencesOf($run));
+        $this->assertSame([$this->day(-1)], $this->endsOf($shared), 'No record leads to its membership, so it is ended.');
+    }
+
+    public function test_a_household_gone_that_a_membership_this_system_bills_covers_is_left_and_listed(): void
+    {
+        $source = $this->source();
+        $this->hold($source, ['p1' => ['b1', true], 'p9' => ['b9', true]], ['p1', 'p9']);
+        $this->importFrom($source);
+        $shared = $this->membershipOf($source, 'p1:fam');
+        $this->actors->actingAs(FakeActorContext::person(), fn (): true => DB::transaction(fn (): true => $this->app->make(MembershipRepository::class)->changeBiller($shared, MembershipBiller::Here)));
+        $payer = $this->person($source, 'p1');
+
+        $this->hold($source, ['p9' => ['b9', true]], ['p9']);
+        $run = $this->importFrom($source);
+
+        $this->assertSame($shared->household_id, $this->households->findForPerson($payer)?->id, 'The household stays as it is.');
+        $this->assertNull($this->link($source, ImportLinkType::Household, 'b1')->ended_at);
+        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b1', 'The source no longer gives it, but a membership this system bills covers it, so the import leaves it.', $payer->id], $this->differencesOf($run));
+    }
+
+    public function test_a_non_payer_whose_record_is_gone_leaves_the_household_the_source_brought(): void
+    {
+        $source = $this->source();
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => ['b1', false]], ['p1', 'p2', 'p3']);
+        $this->importFrom($source);
+        $household = $this->households->findForPerson($this->person($source, 'p3'));
+        $this->assertNotNull($household);
+        $leaver = $this->person($source, 'p3');
+
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false]], ['p1', 'p2']);
+        $this->importFrom($source);
+
+        $this->assertNull($this->households->findForPerson($leaver), 'They leave the household.');
+        $this->assertSame($this->day(0), $this->stored(HouseholdMember::class)->where('household_id', $household->id)->where('person_id', $leaver->id)->sole()->last_day);
+        $this->assertSame(ImportLinkEnd::LeftHousehold, $this->link($source, ImportLinkType::Membership, 'p3:fam')->end_type);
+        $this->assertSame(ImportLinkEnd::Gone, $this->link($source, ImportLinkType::Person, 'p3')->end_type, 'The person stays, with their link ended.');
+        $this->assertSame($household->id, $this->households->findForPerson($this->person($source, 'p2'))?->id, 'The others stay.');
+    }
+
+    public function test_a_non_payer_whose_record_is_gone_stays_in_a_household_a_membership_this_system_bills_covers(): void
+    {
+        $source = $this->source();
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false], 'p3' => ['b1', false]], ['p1', 'p2', 'p3']);
+        $this->importFrom($source);
+        $shared = $this->membershipOf($source, 'p1:fam');
+        $this->actors->actingAs(FakeActorContext::person(), fn (): true => DB::transaction(fn (): true => $this->app->make(MembershipRepository::class)->changeBiller($shared, MembershipBiller::Here)));
+        $stayer = $this->person($source, 'p3');
+
+        $this->hold($source, ['p1' => ['b1', true], 'p2' => ['b1', false]], ['p1', 'p2']);
+        $run = $this->importFrom($source);
+
+        $this->assertSame($shared->household_id, $this->households->findForPerson($stayer)?->id, 'The household is this system\'s record, so they keep their place.');
+        $this->assertSame(ImportLinkEnd::Gone, $this->link($source, ImportLinkType::Person, 'p3')->end_type);
+        $this->assertContains([ImportType::People->value, 'p3', PeopleImport::GONE_COVERED, $stayer->id], $this->differencesOf($run));
     }
 
     public function test_a_second_identical_run_and_a_dry_run_of_a_moved_group_write_nothing(): void

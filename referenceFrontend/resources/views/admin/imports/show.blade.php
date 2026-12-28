@@ -10,8 +10,8 @@
     sections: the run's facts, its type and, for an incremental run, the moment it read changes since; for a
     full run alone, its comparison with the outside system ($comparison, every page of the run's include), which stacks into one block a line on a phone,
     since an incremental run compares nothing; and the records it could not place, a page at a time, each
-    settled by hand from its row as the API says it can be. A run under way shows what was read when the page
-    was drawn. Undo the link and Mark as resolved act in place and redraw the records with the run's facts
+    linked by hand from its row as the API says it can be. A run under way shows what was read when the page
+    was drawn. Undo the link acts in place and redraws the records with the run's facts
     (ShowImportRun::RECORDS). What was done is said by the page's notice; a refusal of a record's form is
     drawn in its row ($rowRefusal, for $refusedFor), any other by the page's notice.
 --}}

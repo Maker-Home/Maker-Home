@@ -24,6 +24,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
+use App\Models\Ledger\PaymentVoid;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Person;
 use App\Services\Imports\ImportEngine;
@@ -40,6 +41,7 @@ use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRowProblem;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Ledger\LineFigures;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Database\Events\QueryExecuted;
@@ -359,28 +361,77 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertSame(RefusalCode::NotEnoughCredit, $payout->code);
     }
 
-    public function test_an_invoice_voided_at_the_source_or_no_longer_given_is_listed_by_its_payer_to_void_here(): void
+    public function test_an_invoice_voided_at_the_source_or_no_longer_given_has_what_was_owed_voided_here_and_what_was_paid_stays_paid(): void
     {
         $source = $this->moneySource();
-        $rows = [self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Cubby', 1000]]), self::invoice('inv-g', 'p1', $this->day(-5), [['Fee', 400]]), self::payment('pay-g', 'p1', 400, $this->day(-4), ['inv-g'])];
-        $this->held->hold($source->name(), ...$rows);
+        $paid = self::payment('pay-g', 'p1', 400, $this->day(-4), ['inv-g']);
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Cubby', 1000]]), self::invoice('inv-g', 'p1', $this->day(-5), [['Fee', 1000]]), $paid);
         $this->importFrom($source);
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Cubby', 1000]], [ImportFields::VOIDED_ON => $this->day(-1)]), self::invoice('inv-new', 'p1', $this->day(-1), [['Fee', 300]], [ImportFields::VOIDED_ON => $this->day(0)]));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Cubby', 1000]], [ImportFields::VOIDED_ON => $this->day(-1)]), self::invoice('inv-new', 'p1', $this->day(-1), [['Fee', 300]], [ImportFields::VOIDED_ON => $this->day(0)]), $paid);
         $payer = $this->personOf($source, 'p1');
+        $adjustments = $this->rows('invoice_adjustments');
 
         $run = $this->importFrom($source);
 
-        $gone = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => in_array($line[0], ['invoices', 'payments'], true)));
-        $this->assertSame([['invoices', 'inv-v', $payer->id], ['invoices', 'inv-g', $payer->id], ['payments', 'pay-g', $payer->id]], array_map(static fn (array $line): array => [$line[0], $line[1], $line[3]], $gone));
-        $this->assertStringContainsString('void it here', $gone[0][2]);
-        $this->assertStringContainsString('void it here', $gone[1][2]);
+        $lines = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => in_array($line[0], ['invoices', 'payments'], true)));
+        $this->assertSame([
+            ['invoices', 'inv-v', 'The source voided it, so what was still owed of it was voided here.', $payer->id],
+            ['invoices', 'inv-g', 'The source deleted it, so what was still owed of it was voided here.', $payer->id],
+        ], $lines);
+        $voided = $this->figuresOf($source, 'inv-v');
+        $this->assertSame([true, 0], [$voided->void, $voided->owed()], 'Nothing was paid of it, so it reads void.');
+        $deleted = $this->figuresOf($source, 'inv-g');
+        $this->assertSame([400, 600, 0], [$deleted->paid, $deleted->voided, $deleted->owed()], 'What was paid stays paid.');
+        $this->assertSame($adjustments + 2, $this->rows('invoice_adjustments'), 'Each void is a row of its own.');
         $this->assertSame(0, $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, 'inv-new'))->count(), 'An invoice voided at the source is not brought.');
         $comparison = $this->comparison($run);
-        $this->assertContains(['invoices here that the source voided', 0, 1], $comparison);
-        $this->assertContains(['invoices here that the source no longer gives', 0, 1], $comparison);
-        $this->assertContains(['payments here that the source no longer gives', 0, 1], $comparison);
+        $this->assertContains(['invoices here that the source voided', 0, 0], $comparison);
+        $this->assertContains(['invoices here that the source no longer gives', 0, 0], $comparison);
         $this->assertContains(['invoiced total', 0, 0], $comparison, 'A voided invoice adds to no total.');
+        $again = $this->importFrom($source);
+        $this->assertSame([], array_values(array_filter($this->differencesOf($again), static fn (array $line): bool => $line[0] === 'invoices')), 'Voided here already, it is left with no line.');
+    }
+
+    public function test_a_payment_the_source_no_longer_gives_is_voided_here_and_the_lines_it_paid_read_owed(): void
+    {
+        $source = $this->moneySource();
+        $kept = [self::personRecord('p1', 'Pell Payer'), self::invoice('inv-a', 'p1', $this->day(-5), [['Cubby', 1000]]), self::invoice('inv-k', 'p1', $this->day(-5), [['Fee', 300]]), self::payment('pay-k', 'p1', 300, $this->day(-4), ['inv-k'])];
+        $this->held->hold($source->name(), ...[...$kept, self::payment('pay-a', 'p1', 1000, $this->day(-4), ['inv-a'])]);
+        $this->importFrom($source);
+        $payment = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-a'))->sole();
+        $this->assertSame(0, $this->figuresOf($source, 'inv-a')->owed());
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), ...$kept);
+        $allocations = $this->rows('payment_allocations');
+
+        $run = $this->importFrom($source);
+
+        $void = $this->stored(PaymentVoid::class)->where('payment_id', $payment->id)->sole();
+        $this->assertSame([MoneyImport::DELETED, null, null], [$void->reason, $void->voided_by_person_id, $void->voided_by_integration_key_id], 'The system voids it, naming nobody.');
+        $this->assertSame([0, 1000], [$this->figuresOf($source, 'inv-a')->paid, $this->figuresOf($source, 'inv-a')->owed()], 'It pays nothing, so its line reads owed again.');
+        $this->assertSame($allocations, $this->rows('payment_allocations'), 'Its allocations stay as rows.');
+        $this->assertContains(['payments', 'pay-a', 'The source no longer gives it, so it was voided here.', $payment->payer_person_id], $this->differencesOf($run));
+        $this->assertContains(['payments here that the source no longer gives', 0, 0], $this->comparison($run));
+    }
+
+    public function test_a_payment_the_source_no_longer_gives_with_a_refund_made_here_is_left_and_listed(): void
+    {
+        $source = $this->moneySource();
+        $kept = [self::personRecord('p1', 'Pell Payer'), self::invoice('inv-a', 'p1', $this->day(-5), [['Cubby', 1000]]), self::invoice('inv-k', 'p1', $this->day(-5), [['Fee', 300]]), self::payment('pay-k', 'p1', 300, $this->day(-4), ['inv-k'])];
+        $this->held->hold($source->name(), ...[...$kept, self::payment('pay-a', 'p1', 1000, $this->day(-4), ['inv-a'])]);
+        $this->importFrom($source);
+        $payment = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-a'))->sole();
+        $refund = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(Ledger::class)->recordExternalRefund($payment, new Money(200, 'USD'), $this->day(-1), 'Given back at the desk.', null, ActedBy::system()));
+        $this->assertNotInstanceOf(Refusal::class, $refund);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), ...$kept);
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame(0, $this->stored(PaymentVoid::class)->where('payment_id', $payment->id)->count());
+        $this->assertContains(['payments', 'pay-a', 'The source no longer gives it, but a refund or a dispute of it is on record here, so the import leaves it.', $payment->payer_person_id], $this->differencesOf($run));
+        $this->assertContains(['payments here that the source no longer gives', 0, 1], $this->comparison($run), 'It stays a conflict.');
     }
 
     public function test_a_dry_run_holds_no_payers_ledger_lock_beyond_that_payers_own_records(): void
@@ -485,7 +536,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertSame([], array_values(array_filter($this->held->requestsOf($source->name()), static fn (array $asked): bool => $asked[0]->changedSince !== null)));
     }
 
-    public function test_an_invoice_the_source_voided_and_gives_without_its_lines_is_listed_to_void_here_not_as_lacking_a_line(): void
+    public function test_an_invoice_the_source_voided_and_gives_without_its_lines_is_voided_here_not_listed_as_lacking_a_line(): void
     {
         $source = $this->moneySource();
         $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Cubby', 1000]]));
@@ -496,10 +547,9 @@ final class ImportMoneyTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([], $this->notPlacedOf($run), 'Neither is listed as having no line.');
-        $gone = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === 'invoices'));
-        $this->assertSame([['invoices', 'inv-v']], array_map(static fn (array $line): array => [$line[0], $line[1]], $gone));
-        $this->assertStringContainsString('voided it after it was brought', $gone[0][2]);
-        $this->assertContains(['invoices here that the source voided', 0, 1], $this->comparison($run));
+        $voided = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === 'invoices'));
+        $this->assertSame([['invoices', 'inv-v', 'The source voided it, so what was still owed of it was voided here.']], array_map(static fn (array $line): array => [$line[0], $line[1], $line[2]], $voided));
+        $this->assertContains(['invoices here that the source voided', 0, 0], $this->comparison($run));
         $this->assertContains(['invoices here that the source no longer gives', 0, 0], $this->comparison($run));
     }
 
@@ -667,6 +717,20 @@ final class ImportMoneyTest extends ImportsTestCase
         }
 
         return new ImportedRecord(ImportType::Payments, $externalId, [...$fields, ...$more]);
+    }
+
+    /**
+     * What the one line of an invoice the import brought comes to now.
+     *
+     * @param  InstalledPlugin  $source  The source.
+     * @param  string  $externalId  The source's id for the invoice.
+     */
+    private function figuresOf(InstalledPlugin $source, string $externalId): LineFigures
+    {
+        $invoice = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, $externalId))->sole();
+        $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
+
+        return $this->app->make(LedgerReader::class)->figures([$line->id])[$line->id];
     }
 
     /**

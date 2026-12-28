@@ -11,16 +11,20 @@ use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PluginState;
 use App\Models\Imports\ImportedDocument;
+use App\Models\Ledger\Invoice;
+use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
 use App\Services\Imports\ImportEngine;
 use App\Services\Imports\MoneyImport;
 use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
+use App\Services\Ledger\LedgerReader;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Ledger\LineFigures;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -175,17 +179,15 @@ final class ImportOutlinesTest extends ImportsTestCase
         $records[] = new ImportedRecord(ImportType::Invoices, 'inv-never', [ImportFields::PERSON_REFERENCE => 'pa', ImportFields::RAISED_ON => $this->day(-2), ImportFields::TOTAL => 300, ImportFields::VOIDED_ON => $this->day(-1)], $moment);
         $this->held->hold($source->name(), ...$records);
         $this->held->forgetRequests($source->name());
-        $payer = $this->personOf($source, 'pa');
 
         $run = $this->importFrom($source);
 
         $this->assertSame([], $this->fullReads($source), 'A voided invoice needs no lines, and a person not placed is not read in full.');
-        $gone = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === 'invoices'));
-        $this->assertSame([['invoices', 'inv-a', $payer]], array_map(static fn (array $line): array => [$line[0], $line[1], $line[3]], $gone));
-        $this->assertStringContainsString('void it here', $gone[0][2]);
+        $this->assertSame([], array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === 'invoices')), 'Paid in full, it owes nothing to void, and stays paid.');
+        $this->assertSame(0, $this->owedOf($source, 'inv-a'));
         $this->assertSame([['invoices', 'inv-ghost', 'The person who pays it is not placed.'], ['payments', 'pay-ghost', 'The person who paid is not placed.']], array_map(static fn (UnplacedEntry $line): array => [$line->type, $line->sourceReference, $line->reason], $this->notPlacedOf($run)));
         $comparison = $this->comparison($run);
-        $this->assertContains(['invoices here that the source voided', 0, 1], $comparison);
+        $this->assertContains(['invoices here that the source voided', 0, 0], $comparison, 'Nothing of it is left as a conflict.');
         $this->assertContains(['invoices', 2, 1], $comparison, 'A voided invoice is counted apart, and one of a person not placed is counted at the source.');
         $this->assertContains([MoneyImport::INVOICES_TO_BRING, 0, 0], $comparison, 'Nor is it still to bring: its person is not placed.');
         $this->assertSame(0, DB::table('invoices')->where('origin_key', MoneyImport::invoiceKey($source->id->value, 'inv-never'))->count());
@@ -448,16 +450,16 @@ final class ImportOutlinesTest extends ImportsTestCase
     }
 
     /**
-     * The row key of the person here a source's person record is linked to.
+     * What is owed now of an invoice the import brought, in minor units.
      *
      * @param  InstalledPlugin  $source  The source.
-     * @param  string  $reference  The source's id for the person.
+     * @param  string  $externalId  The source's id for the invoice.
      */
-    private function personOf(InstalledPlugin $source, string $reference): int
+    private function owedOf(InstalledPlugin $source, string $externalId): int
     {
-        $link = DB::table('import_links')->where('plugin_id', $source->recordId)->where('type', 'person')->where('source_reference', $reference)->first();
-        $this->assertNotNull($link);
+        $invoice = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, $externalId))->sole();
+        $reader = $this->app->make(LedgerReader::class);
 
-        return (int) $link->person_id;
+        return array_sum(array_map(static fn (LineFigures $line): int => $line->owed(), $reader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $reader->linesOf($invoice)))));
     }
 }

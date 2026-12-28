@@ -123,7 +123,6 @@ final readonly class ImportSourcePage implements PluginPageSource
             $this->permissions->checkOperation($caller, Permission::SystemImportRunCreate) === true,
             $this->permissions->checkOperation($caller, Permission::SystemImportLinkCreate) === true,
             $this->permissions->checkOperation($caller, Permission::SystemImportLinkDelete) === true,
-            $this->permissions->checkOperation($caller, Permission::SystemImportRunSettleGoneRecord) === true,
             $this->permissions->checkOperation($caller, Permission::MembersImportRefreshCreate) === true,
             $finished === null ? 0 : $this->runs->waitingForAPerson($finished),
         ));

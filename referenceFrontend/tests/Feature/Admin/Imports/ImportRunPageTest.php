@@ -24,7 +24,7 @@ final class ImportRunPageTest extends IntegrationScreenTestCase
     private const string RUN_PAGE = '/admin/plugins/'.self::SOURCE_ID.'/runs/'.self::RUN_ID;
 
     /** Every permission of the runs' screens. */
-    private const array RUNS = [PermissionKey::SystemImportRunView, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete, PermissionKey::SystemImportRunSettleGoneRecord];
+    private const array RUNS = [PermissionKey::SystemImportRunView, PermissionKey::SystemImportRunCreate, PermissionKey::SystemImportLinkCreate, PermissionKey::SystemImportLinkDelete];
 
     public function test_the_plugins_runs_lead_to_each_run_with_their_address_and_the_run_steps_through_them_as_filtered(): void
     {
@@ -115,7 +115,7 @@ final class ImportRunPageTest extends IntegrationScreenTestCase
     private static function onlyRuns(): array
     {
         return PluginAnswers::without(self::SOURCE_ID, 'Sample source', 'importSourceInterface', [
-            PluginAnswers::section('importRuns', ['pluginId' => self::SOURCE_ID, 'mayStartRuns' => true, 'mayLinkRecords' => true, 'mayUnlinkRecords' => true, 'maySettleGoneRecords' => true, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
+            PluginAnswers::section('importRuns', ['pluginId' => self::SOURCE_ID, 'mayStartRuns' => true, 'mayLinkRecords' => true, 'mayUnlinkRecords' => true, 'mayRefreshPeople' => false, 'waitingForAPerson' => 0]),
         ]);
     }
 

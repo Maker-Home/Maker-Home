@@ -2,8 +2,7 @@
 
 /*
  * The operations of the imports tag (MIG-2, MIG-3, MIG-6, MIG-29, ADM-1): the runs of an import, a run's
- * place in their list, their comparison and what they could not place, and settling a record the source
- * has stopped giving.
+ * place in their list, their comparison and what they could not place.
  */
 
 declare(strict_types=1);
@@ -18,7 +17,6 @@ use App\Http\Controllers\Api\Imports\ListImportRuns;
 use App\Http\Controllers\Api\Imports\ListUnplacedRecords;
 use App\Http\Controllers\Api\Imports\ReadImportRun;
 use App\Http\Controllers\Api\Imports\ReadImportRunNeighbors;
-use App\Http\Controllers\Api\Imports\SettleGoneImportRecord;
 use App\Http\Controllers\Api\Imports\StartImportRun;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -70,12 +68,4 @@ Route::get('/importRuns/{importRunId}/unplacedRecords', [ListUnplacedRecords::cl
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-]);
-Route::post('/importRuns/settleGoneRecord', [SettleGoneImportRecord::class, '__invoke'])->middleware([
-    CheckPermission::byPath(),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RunInProgress, RefusalCode::InChargeElsewhere, RefusalCode::StillDependedOn, RefusalCode::Unavailable),
-    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

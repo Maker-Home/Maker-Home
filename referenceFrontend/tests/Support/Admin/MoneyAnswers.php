@@ -54,6 +54,8 @@ final class MoneyAnswers
             'recordedByPersonId' => null,
             'purchase' => null,
             'chargeId' => null,
+            'voidedAt' => null,
+            'voidReason' => null,
         ], ...$fields], ['paidLines', 'refunds', 'openRefundOrders']);
     }
 

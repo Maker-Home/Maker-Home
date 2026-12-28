@@ -265,7 +265,7 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
             'recordAwaitingDecision' => $ledger->recordAwaitingDecision(new NewPayment($payer, $this->ledgerRows->money(800), LedgerPaymentMethod::Plugin, $reference, $this->ledgerRows->day(0), [])),
             'recordExternalPayment' => $ledger->recordExternalPayment($this->ledgerRows->invoice($payer, [800]), $this->ledgerRows->money(800), LedgerExternalMethod::Cash, $this->ledgerRows->day(0), null, ActedBy::system()),
             'voidWhole' => $ledger->voidWhole($this->ledgerRows->invoice($payer, [800]), 'Raised in error.'),
-            'bringInvoice', 'bringPayment' => $this->imported($writer, $payer, $line(InvoiceLineType::MembershipTerm), $reference),
+            'bringInvoice', 'bringPayment', 'voidBroughtInvoice' => $this->imported($writer, $payer, $line(InvoiceLineType::MembershipTerm), $reference),
             default => $this->fail("The ledger's writer {$writer} has no case here: add one that shows it stores the payer's legal name."),
         };
         if ($row instanceof Refusal) {
@@ -276,9 +276,9 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
     }
 
     /**
-     * An invoice the import brings, or a payment it brings of one, written as an import run.
+     * An invoice the import brings, a payment it brings of one, or the import's void of one, written as an import run.
      *
-     * @param  string  $writer  `bringInvoice` or `bringPayment`.
+     * @param  string  $writer  `bringInvoice`, `bringPayment` or `voidBroughtInvoice`.
      * @param  Person  $payer  The payer.
      * @param  PricedLine  $line  The invoice's one line.
      * @param  string  $reference  The import's reference.
@@ -290,6 +290,9 @@ final class PayerLegalNameKeptTest extends LedgerTestCase
             $invoice = $this->ledger()->bringInvoice(new NewInvoice($payer, LedgerInvoiceType::Renewal, [$line], $this->ledgerRows->day(0), originKey: 'import.invoice.'.$reference));
             if ($writer === 'bringInvoice' || $invoice instanceof Refusal) {
                 return $invoice;
+            }
+            if ($writer === 'voidBroughtInvoice') {
+                return $this->ledger()->voidBroughtInvoice($invoice, 'Deleted at the source.');
             }
 
             return $this->ledger()->bringPayment(new NewPayment($payer, $this->ledgerRows->money(800), LedgerPaymentMethod::Plugin, 'import.payment.'.$reference, $this->ledgerRows->day(0), $this->linesOf($invoice)));

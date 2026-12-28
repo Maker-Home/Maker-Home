@@ -9,9 +9,9 @@ namespace App\Support\Imports;
  * the source's ids of the invoices and the payments it read, and the totals the source's own records come
  * to, as the source writes them, in minor units of the organization's currency, a record refused here
  * included where its amount can be read; how many records no amount could be read of; what of them is
- * brought here and what that comes to; and, for a whole read, how many brought here are gone from the
- * source. An invoice the source voided is read and counted apart: it adds to no total. From a source that
- * gives outlines, the source's figures are its outlines', and the documents that wait for a full read are
+ * brought here and what that comes to, a voided payment left out; and, for a whole read, how many brought
+ * here that the source voided or stopped giving the run did not void, the conflicts. An invoice the source
+ * voided is read and counted apart: it adds to no total. From a source that gives outlines, the source's figures are its outlines', and the documents that wait for a full read are
  * counted as still to bring. A donation's payment is counted apart, since it is not brought yet; what the
  * source says was refunded of its payments is counted against the refunds an import brought of them.
  */
@@ -56,13 +56,13 @@ final class ImportedMoneyFigures
     /** What those come to here. */
     public int $paidHere = 0;
 
-    /** How many invoices brought here the source has voided since. */
+    /** How many invoices brought here the source has voided since that the run did not void. */
     public int $voidedHere = 0;
 
-    /** How many invoices brought here are gone from the source; counted only for a whole read. */
+    /** How many invoices brought here that are gone from the source the run did not void; counted only for a whole read. */
     public int $invoicesGone = 0;
 
-    /** How many payments brought here are gone from the source; counted only for a whole read of payments. */
+    /** How many payments brought here that are gone from the source the run did not void; counted only for a whole read of payments. */
     public int $paymentsGone = 0;
 
     /** How many invoices of payers placed here wait for a full read by a later run. */

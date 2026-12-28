@@ -140,6 +140,22 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
         }
     }
 
+    public function test_a_voided_payment_reads_voided_with_its_reason(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->scriptPayer(lists: [
+            'payments' => [
+                M::payment('voided', ['reference' => 'P-VOIDED', 'paidLines' => [], 'voidedAt' => A::MOMENT, 'voidReason' => 'Deleted in the old member system.']),
+                M::payment('payment'),
+            ],
+        ]);
+
+        $page = $this->tab();
+
+        $page->assertSeeInOrder(['Payments', 'P-VOIDED', 'Voided', 'Deleted in the old member system.', 'P-PAYMEN']);
+        $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="paymentVoided"'), 'Only the voided payment says so.');
+    }
+
     public function test_each_list_the_caller_may_not_see_says_so_in_its_place_and_the_rest_of_the_section_stands(): void
     {
         $this->signInHolding(self::TREASURER);

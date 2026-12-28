@@ -6,10 +6,12 @@ namespace App\Services\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\SettingsReader;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Memberships\PlanTerm;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Plan;
 use App\Services\Memberships\PlanService;
 use App\Support\Imports\ImportFields;
@@ -39,8 +41,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * renewals on fixed dates or a bundle with no limit gives no plan, nor does one the memberships part refuses,
  * the reason handed to its memberships, which are listed as not placed with it. Each plan made is a line of
  * the run and is counted as made, a linked plan whose name or price at the source now differs is a difference
- * line, and for a whole run so is a linked plan gone from the source; the import changes nothing of a plan
- * once it is made.
+ * line, and for a whole run a linked plan gone from the source has its link ended and is listed once; the
+ * import changes nothing of a plan once it is made.
  */
 final readonly class PlanImport
 {
@@ -102,7 +104,7 @@ final readonly class PlanImport
      * @param  string  $sourceName  The source's name, which the map is kept under.
      * @param  list<ImportedRecord>  $records  The source's plans read; none where the source reads none or the run is a refresh.
      * @param  ImportTally  $tally  What the run has done.
-     * @param  bool  $wholeSource  Whether the run read the whole source, so a linked plan gone from the source is listed.
+     * @param  bool  $wholeSource  Whether the run read the whole source, so a linked plan gone from the source has its link ended.
      * @return array{0: array<string, Plan>, 1: array<string, string>} The plans here by the source's id for
      *                                                                 each, and the reason each source's plan
      *                                                                 read that has none has none.
@@ -133,7 +135,15 @@ final readonly class PlanImport
         }
         if ($wholeSource && $records !== []) {
             foreach ($this->links->notAmong($pluginId, ImportLinkType::Plan, $given) as $gone) {
-                $tally->difference(ImportTally::PLAN_TYPE, $gone->source_reference, 'The source no longer gives this plan; the plan made from it stays. Name another plan for it in the plan map if it is not wanted.');
+                if (! $this->links->canEndGone()) {
+                    $tally->difference(ImportTally::PLAN_TYPE, $gone->source_reference, PeopleImport::UPGRADE_PENDING);
+
+                    continue;
+                }
+                // A plan has no retired state and is never deleted (MEM-3): the plan made stays, and its link alone ends.
+                $this->connections->connection()->transaction(fn (): ImportLink => $this->links->end($gone, ImportLinkEnd::Gone));
+                $tally->count(ImportOutcome::Unchanged);
+                $tally->difference(ImportTally::PLAN_TYPE, $gone->source_reference, 'The source no longer gives this plan; the plan made from it stays, not offered to the public. Name another plan for a record of the source that still names it, in the plan map.');
             }
         }
 

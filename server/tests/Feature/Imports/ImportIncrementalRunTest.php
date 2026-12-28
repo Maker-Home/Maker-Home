@@ -32,7 +32,6 @@ use App\Support\People\NewPerson;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\Integrations\FakePaymentGateway;
 
 /**
@@ -104,7 +103,7 @@ final class ImportIncrementalRunTest extends ImportsTestCase
         $this->assertSame('Birch Sample', $this->person($source, 'p2')->legal_name, 'The source says it has not changed, so it is not read.');
     }
 
-    public function test_it_compares_nothing_lists_nothing_as_gone_and_reads_no_payment_companys_record(): void
+    public function test_it_compares_nothing_ends_nothing_as_gone_and_reads_no_payment_companys_record(): void
     {
         $source = $this->changesSource();
         $this->paymentPlugin([PaymentAbility::ReportsSubscriptions, PaymentAbility::ReadsSubscriptionPayments]);
@@ -124,8 +123,8 @@ final class ImportIncrementalRunTest extends ImportsTestCase
 
         $this->assertSame(ImportRunState::Finished, $run->state);
         $this->assertSame([], $this->comparison($run));
-        $this->assertSame(0, DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('gone', true)->count(), 'A person the source no longer gives is not listed as gone.');
-        $this->assertSame(1, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', 'g1')->whereNull('ended_at')->count());
+        $this->assertSame([], $this->differencesOf($run), 'A person the source no longer gives is not listed.');
+        $this->assertSame(1, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Person->value)->where('source_reference', 'g1')->whereNull('ended_at')->count(), 'Nor is their link ended.');
         $this->assertSame([], $this->provider->subscriptionPaymentsAsked);
     }
 
@@ -156,13 +155,10 @@ final class ImportIncrementalRunTest extends ImportsTestCase
         $this->assertSame(RefusalCode::FullRunNeeded, $refused->code, 'A dry full run is no run to follow.');
     }
 
-    public function test_what_it_could_not_place_can_be_linked_by_hand_as_can_what_a_full_run_listed_and_the_gone_list_is_the_full_runs(): void
+    public function test_what_it_could_not_place_can_be_linked_by_hand_as_can_what_a_full_run_listed(): void
     {
         $source = $this->changesSource();
         $waiting = self::changed(self::personRecord('w1', 'Wren Sample', [ImportFields::EMAIL => $this->typedEmail('Wren Sample')]), $this->old);
-        $this->held->hold($source->name(), $waiting, self::changed(self::personRecord('g1', 'Gone Sample'), $this->old));
-        $this->importFrom($source);
-        $this->held->clear($source->name());
         $this->held->hold($source->name(), $waiting);
         $this->importFrom($source);
         $this->held->hold($source->name(), self::changed(self::personRecord('w2', 'Willow Sample', [ImportFields::EMAIL => $this->typedEmail('Willow Sample')]), CarbonImmutable::now()));
@@ -173,7 +169,6 @@ final class ImportIncrementalRunTest extends ImportsTestCase
         $runs = $this->runs();
         $this->assertTrue($runs->latestListsAsNotPlaced((int) $source->recordId, ImportType::People, 'w2'), 'The incremental run listed it.');
         $this->assertTrue($runs->latestListsAsNotPlaced((int) $source->recordId, ImportType::People, 'w1'), 'The full run before it listed it.');
-        $this->assertTrue($runs->latestListsAsGone((int) $source->recordId, ImportType::People->value, 'g1'), 'What is gone comes from the full run alone.');
     }
 
     public function test_it_rebuilds_the_past_terms_of_a_payer_whose_documents_it_read_whole_and_leaves_another_payers(): void

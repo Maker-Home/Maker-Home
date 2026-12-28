@@ -66,12 +66,13 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
         $this->assertEquals([$membership->id => $start->toDateTimeImmutable(), $own->id => null], $freshness->getLastImportedAt([$membership, $own]), 'A dry run brings nothing, and a membership billed here was never brought.');
     }
 
-    public function test_a_record_the_newest_whole_run_lists_as_gone_reads_as_not_brought_by_it(): void
+    public function test_a_record_the_newest_whole_run_ended_as_gone_reads_as_not_brought_by_it(): void
     {
         $source = $this->source();
         $plan = $this->memberships->plan();
         $this->mapPlans($source, ['one' => $plan]);
-        $this->held->hold($source->name(), self::personRecord('g1', 'Gone Sample'), self::personRecord('g2', 'Kept Sample'), self::membershipRecord('g1:one', 'g1', 'one', $this->day(-10), $this->day(20)));
+        $kept = self::membershipRecord('g2:one', 'g2', 'one', $this->day(-10), $this->day(20));
+        $this->held->hold($source->name(), self::personRecord('g1', 'Gone Sample'), self::personRecord('g2', 'Kept Sample'), self::membershipRecord('g1:one', 'g1', 'one', $this->day(-10), $this->day(20)), $kept);
         $charge = $this->app->make(ContactDetailsOwnership::class);
         $freshness = $this->app->make(MembershipImportFreshness::class);
         $start = CarbonImmutable::now()->startOfSecond();
@@ -80,12 +81,12 @@ final class ImportedDetailsChargeTest extends ImportsTestCase
         $gone = $this->linked($source, 'g1');
         $membership = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'g1:one')->sole()->localId())->sole();
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::personRecord('g2', 'Kept Sample'));
+        $this->held->hold($source->name(), self::personRecord('g2', 'Kept Sample'), $kept);
 
         $this->travelTo($start->addHour());
         $this->importFrom($source);
 
-        $this->assertNull($charge->getLastImportedAt($gone), 'The run that listed the person as gone did not bring them.');
+        $this->assertNull($charge->getLastImportedAt($gone), 'The run that ended the person\'s link did not bring them.');
         $this->assertNull($freshness->getLastImportedAt([$membership])[$membership->id], 'Nor their membership.');
         $this->assertEquals($start->addHour()->toDateTimeImmutable(), $charge->getLastImportedAt($this->linked($source, 'g2')));
     }

@@ -225,6 +225,7 @@ final class PersonMergeCensusTest extends HolderWorldTestCase
             'credit_payouts' => ['public_id' => $public(), 'credit_payout_order_id' => $first('credit_payout_orders'), 'confirmed_by_person_id' => $id],
             'credit_releases' => ['public_id' => $public(), 'credit_id' => $first('credits'), 'reason' => 'Released.', 'released_by_person_id' => $id],
             'credit_voids' => ['public_id' => $public(), 'credit_id' => $first('credits'), 'reason' => 'Voided.', 'voided_by_person_id' => $id],
+            'payment_voids' => ['public_id' => $public(), 'payment_id' => $first('payments'), 'reason' => 'Voided.', 'voided_by_person_id' => $id],
             'directory_sync_additions' => ['public_id' => $public(), 'directory_sync_id' => $directorySync, 'person_id' => $id, 'account' => 'UCENSUS1', 'added_at' => $at],
             'directory_sync_refusals' => ['public_id' => $public(), 'directory_sync_id' => $directorySync, 'person_id' => $id, 'change' => 'add', 'created_at' => $at],
             'discount_redemptions' => ['public_id' => $public(), 'discount_code_id' => $first('discount_codes'), 'person_id' => $id, 'order_type' => 'purchase', 'order_reference' => 'census'],

@@ -46,7 +46,6 @@ enum Verb: string
     case FinishConnection = 'finishConnection';
     case Disconnect = 'disconnect';
     case Repost = 'repost';
-    case SettleGoneRecord = 'settleGoneRecord';
     case Confirm = 'confirm';
     case ReleaseCredit = 'releaseCredit';
     case Settle = 'settle';
@@ -147,7 +146,6 @@ enum Verb: string
             self::FinishConnection => 'Finish connection',
             self::Disconnect => 'Disconnect',
             self::Repost => 'Repost',
-            self::SettleGoneRecord => 'Settle gone record',
             self::Confirm => 'Confirm',
             self::ReleaseCredit => 'Release credit',
             self::Settle => 'Settle',

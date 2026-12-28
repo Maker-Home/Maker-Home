@@ -572,7 +572,7 @@ Built: 21 of 30.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| A repeatable import with a comparison against Wild Apricot, Wild Apricot's refunds brought marked as its word | Launch | Asked | MIG-2, MIG-3 | ✓ |
+| A repeatable import with a comparison against Wild Apricot, which ends here what Wild Apricot has ended or deleted and lists only a conflict, Wild Apricot's refunds brought marked as its word | Launch | Asked | MIG-2, MIG-3 | ✓ |
 | The import matches a person by their email address, and the name and the date of birth need not agree | Launch | Asked | MIG-3 | ✓ |
 | A member Wild Apricot holds as having signed the waiver or the member agreement comes across having signed it here, on the day they joined, of the version in force that day. Which agreement each Wild Apricot field stands for is a setting, and a person who signed here already is left as they are | Launch | Asked | MIG-2, AGR-2 | ✓ |
 | The import brings the fields the hackerspace keeps on each Wild Apricot contact for its other systems: access card numbers, the Slack account id, and a legacy subscriber's PayPal address and subscription id. A new card number there replaces the card the import brought before, and a card an admin assigned or changed by hand is never touched | Launch | Asked | MIG-2 | ✓ |

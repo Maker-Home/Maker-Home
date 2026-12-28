@@ -20,7 +20,7 @@
     its price, a free month among them, each by the server's words and amount. A
     refusal is drawn in the row it is about. Then their recurring items, ended ones included ($recurring),
     their invoices ($invoices), with Billed to and the legal name the invoice keeps where the answer gives it,
-    their payments ($payments), each saying where more are not shown ($moreRecurring, $moreInvoices,
+    their payments ($payments), a voided one marked Voided with its reason, each saying where more are not shown ($moreRecurring, $moreInvoices,
     $morePayments), the invoices and the payments with a link to the admin's list of them, drawn disabled
     for a person who may not list them; each row is a link to its record's admin page, and none of these cards
     has a press. A list the API refused is drawn in its card's place: the sentence that the caller can't see it
@@ -188,6 +188,10 @@
                         <a href="{{ route('admin.payments.show', ['paymentId' => $payment->id]) }}">{{ $payment->reference }}</a>
                         @if ($payment->awaitingDecision)
                             <x-status tone="warning" class="ms-1" data-testid="awaitingDecision">Waiting for a decision</x-status>
+                        @endif
+                        @if ($payment->voidedAt !== null)
+                            <x-status class="ms-1" data-testid="paymentVoided">Voided</x-status>
+                            <span class="d-block text-secondary" data-testid="paymentVoidReason">{{ $payment->voidReason }}</span>
                         @endif
                         @if ($payment->payerLegalName !== null)<span class="d-block text-secondary" data-testid="billedTo">Billed to {{ $payment->payerLegalName }}</span>@endif
                     </td>

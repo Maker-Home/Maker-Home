@@ -49,7 +49,8 @@ use Psr\Log\LoggerInterface;
  * then is anything written, a dry run inside one transaction that is rolled back. Everything is written as
  * the import, so no hook follows (MIG-22), the memberships writer lets it write what the source bills and
  * nothing else (MIG-14, MIG-25), and what it brings is kept as a record that nothing acts on (MIG-23). A full
- * run reads the whole source, lists what the source has stopped giving and ends with the comparison; an
+ * run reads the whole source, ends what the source has stopped giving, a conflict excepted, and ends with
+ * the comparison; an
  * incremental run reads what changed since the start of the newest finished run that wrote, less
  * {@see CHANGED_SINCE_MARGIN}, places it as a full run would but changes no payer of a household it knows,
  * rebuilds past terms only for a payer whose documents it read whole, reads no payment company's record and
@@ -747,12 +748,16 @@ final readonly class ImportEngine
             foreach ($people as $record) {
                 $this->people->place($pluginId, $record, $tally, $chatTransport, $run->dryRun);
             }
+            if ($wholeSource) {
+                // Before the households, so a gone payer's household finds their link ended.
+                $this->people->endGone($pluginId, $tally);
+            }
             $this->people->placeHouseholds($pluginId, $tally, $wholeSource, $run->unattended(), self::firstDays($memberships));
         }
         // The plans before the memberships, so a membership on a plan the run made is placed in the same run.
         [$planMap, $noPlan] = $this->plans->placeAll($pluginId, $plugin->name(), $plans, $tally, $wholeSource);
         if ($plugin->can(ImportType::Memberships->ability())) {
-            $this->memberships->placeAll($pluginId, $memberships, $planMap, $tally, $noPlan);
+            $this->memberships->placeAll($pluginId, $memberships, $planMap, $tally, $noPlan, $wholeSource);
         }
         if ($plugin->can(ImportType::People->ability())) {
             // After the memberships, since a subscription pays for the membership in force that covers its person.
@@ -766,7 +771,7 @@ final readonly class ImportEngine
             }
         }
         if ($sessions !== null) {
-            $this->sessionImport->placeAll($pluginId, $plugin->name(), $sessions, $tally);
+            $this->sessionImport->placeAll($pluginId, $plugin->name(), $sessions, $tally, $wholeSource);
         }
 
         $money = $this->money->placeAll($pluginId, $invoices, $payments, $tally, $wholeSource, $paymentsWhole, $run->dryRun, $outlines);

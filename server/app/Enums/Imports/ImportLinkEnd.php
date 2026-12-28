@@ -16,12 +16,12 @@ enum ImportLinkEnd: string
     /** A member's link to a household's membership, ended when they left the household. */
     case LeftHousehold = 'leftHousehold';
 
-    /** An admin settled a record gone from the source. */
-    case Settled = 'settled';
-
     /** A membership record's link, ended by the run that ended its membership because its person moved to another plan at the source. */
     case MovedPlan = 'movedPlan';
 
     /** A membership record's link, ended by the run that ended its membership because the source switched the record off, so it is not in force there. */
     case NotInForce = 'notInForce';
+
+    /** A record the source stopped giving: the run ended what it placed, or kept it as history. */
+    case Gone = 'gone';
 }

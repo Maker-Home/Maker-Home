@@ -10,6 +10,7 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\Sessions\ProgramRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
 use App\Enums\Integrations\ImportType;
@@ -18,8 +19,11 @@ use App\Enums\Sessions\AgeLine;
 use App\Enums\Sessions\ProgramAudience;
 use App\Enums\Sessions\ProgramType;
 use App\Enums\Sessions\SessionPlaceType;
+use App\Enums\Sessions\SessionPriceFor;
 use App\Enums\Sessions\SessionRegistration;
 use App\Enums\Sessions\SessionState;
+use App\Jobs\Hooks\RunHookListener;
+use App\Listeners\Registrations\CancelRegistrationsOfCanceledSession;
 use App\Models\Categories\Category;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Imports\ImportedDocument;
@@ -29,6 +33,7 @@ use App\Models\Permissions\RoleGrant;
 use App\Models\Programs\Program;
 use App\Models\Programs\ProgramAgeLine;
 use App\Models\Programs\ProgramCategory;
+use App\Models\Registrations\Registration;
 use App\Models\SessionRequests\SessionRequest;
 use App\Models\Sessions\Session;
 use App\Services\Audit\MigrationWindow;
@@ -41,9 +46,12 @@ use App\Services\Imports\SessionImport;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Programs\ProgramInstructors;
 use App\Services\Programs\Programs;
+use App\Services\Registrations\Registrations;
 use App\Services\SessionRequests\SessionRequests;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRepository;
+use App\Support\Hooks\HookAnnouncement;
+use App\Support\Hooks\HookListeners;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportSettings;
@@ -54,6 +62,7 @@ use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\Programs\NewProgram;
 use App\Support\Programs\ProgramChange;
+use App\Support\PublicId;
 use App\Support\SessionRequests\SessionRequestAsk;
 use App\Support\Sessions\PricingLevelInput;
 use App\Support\Sessions\ProgramDetails;
@@ -279,21 +288,93 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->assertSame(0, $run->changedCount);
     }
 
-    public function test_an_event_the_source_no_longer_gives_is_listed_and_left(): void
+    public function test_an_event_the_source_no_longer_gives_is_canceled_here_with_its_brought_registrations_and_those_made_here_are_left_to_the_cancels_listener(): void
     {
         $source = $this->sessionSource();
-        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5)));
+        $person = $this->people->person();
+        DB::transaction(fn (): ImportLink => $this->app->make(ImportLinks::class)->link((int) $source->recordId, ImportLinkType::Person, 'pe-1', $person->id));
+        $start = $this->moment(5);
+        $kept = self::sessionRecord('ev-kept', $start);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, [
+            ImportFields::registrationField(0, ImportFields::REGISTRATION_ID) => 're-1',
+            ImportFields::registrationField(0, ImportFields::REGISTRATION_PERSON) => 'pe-1',
+            ImportFields::registrationField(0, ImportFields::REGISTRATION_GUESTS) => 0,
+        ]), $kept);
         $this->importFrom($source);
+        $session = $this->broughtSession($source, 'ev-1');
+        $brought = $this->stored(Registration::class)->whereKey($this->links()->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Registration->value)->where('source_reference', 're-1')->sole()->localId())->sole();
+        $registrant = $this->people->person();
+        $madeHere = new Registration([
+            'session_id' => $session->id,
+            'pricing_level_id' => $this->app->make(SessionRepository::class)->rulesOf($session)->first()->key,
+            'person_id' => $registrant->id,
+            'registered_by_person_id' => $registrant->id,
+            'price_for' => SessionPriceFor::Member,
+            'price_amount' => 0,
+            'price_currency' => 'USD',
+            'without_charge' => true,
+            'reason' => 'Given at the desk.',
+            'guest_count' => 0,
+            'confirmed_at' => CarbonImmutable::now(),
+        ]);
+        DB::transaction(static fn (): bool => $madeHere->save());
         $this->held->clear($source->name());
+        $this->held->hold($source->name(), $kept);
+        $this->importFrom($source, true);
+        $this->assertNull($this->broughtSession($source, 'ev-1')->canceled_at, 'A dry run cancels nothing.');
+        $this->assertSame([], $this->cancelJobsOf($session), 'And pushes no job: the row rolls back with the run.');
 
         $run = $this->importFrom($source);
 
-        $session = $this->broughtSession($source, 'ev-1');
-        $this->assertNotNull($session->published_at);
-        $this->assertNull($session->canceled_at, 'Nothing is done to it.');
-        $this->assertContains(['events here that the source no longer gives', 0, 1], $this->comparison($run));
-        $gone = DB::table('import_unplaced_records')->where('import_run_id', $run->id)->where('gone', true)->get(['type', 'source_reference'])->map(static fn (object $row): array => [$row->type, $row->source_reference])->all();
-        $this->assertSame([['events', 'ev-1']], $gone);
+        $canceled = $this->broughtSession($source, 'ev-1');
+        $this->assertSame(SessionImport::CANCEL_REASON, $canceled->cancel_reason);
+        $this->assertNotNull($canceled->canceled_at);
+        $this->assertSame(Registrations::BROUGHT_CANCEL_REASON, $this->stored(Registration::class)->whereKey($brought->id)->sole()->cancel_reason, 'The registration the import brought is canceled with it, silently.');
+        $this->assertNull($this->stored(Registration::class)->whereKey($madeHere->id)->sole()->canceled_at, 'The one made here waits for the listener.');
+        $this->assertSame([ImportLinkEnd::Gone, ImportLinkEnd::Gone], [$this->links()->where('plugin_id', $source->recordId)->where('source_reference', 'ev-1')->sole()->end_type, $this->links()->where('plugin_id', $source->recordId)->where('source_reference', 're-1')->sole()->end_type]);
+        $this->assertContains(['events', 'ev-1', SessionImport::GONE, null], $this->differencesOf($run));
+        $this->assertContains(['events here that the source no longer gives', 0, 0], $this->comparison($run));
+        $jobs = $this->cancelJobsOf($canceled);
+        $this->assertCount(1, $jobs, 'The run pushes the listener of a canceled session itself, its hook going nowhere under the import.');
+        $this->assertSame([null, null], [$jobs[0]->hook->causedByPersonId, $jobs[0]->hook->causedByIntegrationKeyId], 'As the system, naming nobody.');
+
+        $jobs[0]->handle($this->app->make(HookListeners::class));
+
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($madeHere->id)->sole()->canceled_at, 'The listener cancels the one made here, as after an admin\'s cancel.');
+    }
+
+    public function test_an_event_the_source_no_longer_gives_that_was_changed_here_is_left_and_listed(): void
+    {
+        $source = $this->sessionSource();
+        $start = $this->moment(5);
+        $kept = self::sessionRecord('ev-kept', $start);
+        $this->held->hold($source->name(), self::sessionRecord('ev-changed', $start), $kept);
+        $this->importFrom($source);
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($this->broughtSession($source, 'ev-changed'), [$this->people->person()]));
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $kept);
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($this->broughtSession($source, 'ev-changed')->canceled_at);
+        $this->assertContains(['events', 'ev-changed', SessionImport::GONE_CHANGED_HERE, null], $this->differencesOf($run));
+        $this->assertContains(['events here that the source no longer gives', 0, 1], $this->comparison($run), 'It stays a conflict.');
+    }
+
+    public function test_an_event_the_source_no_longer_gives_that_has_ended_is_kept_as_history(): void
+    {
+        $source = $this->sessionSource();
+        $kept = self::sessionRecord('ev-kept', $this->moment(5));
+        $this->held->hold($source->name(), self::sessionRecord('ev-past', $this->moment(-5)), $kept);
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $kept);
+
+        $run = $this->importFrom($source);
+
+        $this->assertNull($this->broughtSession($source, 'ev-past')->canceled_at, 'Nothing of it changes.');
+        $this->assertSame(ImportLinkEnd::Gone, $this->links()->where('plugin_id', $source->recordId)->where('source_reference', 'ev-past')->sole()->end_type);
+        $this->assertSame([], array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[1] === 'ev-past')));
     }
 
     public function test_an_ended_event_is_read_in_full_once_after_its_end_and_again_when_its_end_moves(): void
@@ -1150,6 +1231,26 @@ final class ImportSessionsTest extends ImportsTestCase
         $link = $this->links()->where('plugin_id', $source->recordId)->where('type', 'event')->where('source_reference', $externalId)->sole();
 
         return $this->stored(Session::class)->whereKey($link->session_id)->sole();
+    }
+
+    /**
+     * The jobs pushed to run the listener that cancels the registrations of a canceled session, for one session.
+     *
+     * @param  Session  $session  The session.
+     * @return list<RunHookListener>
+     */
+    private function cancelJobsOf(Session $session): array
+    {
+        $jobs = [];
+        foreach (DB::table('jobs')->where('payload', 'like', '%RunHookListener%')->orderBy('id')->get() as $row) {
+            $command = json_decode((string) $row->payload, true, 512, JSON_THROW_ON_ERROR)['data']['command'] ?? '';
+            $job = is_string($command) ? unserialize($command, ['allowed_classes' => [RunHookListener::class, HookAnnouncement::class, PublicId::class, HookName::class, \DateTimeImmutable::class]]) : null;
+            if ($job instanceof RunHookListener && $job->listener === CancelRegistrationsOfCanceledSession::class && ($job->hook->ids['sessionId'] ?? null) === $session->public_id) {
+                $jobs[] = $job;
+            }
+        }
+
+        return $jobs;
     }
 
     /**

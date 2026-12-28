@@ -5,8 +5,7 @@
  * behind the sign-in door (MIG-3, MIG-6, INT-6). The runs are listed, and a dry run started, on the
  * plugin's page itself. A record a run could not place is linked to a person by hand from its row on the
  * run's page (MIG-25): the person is found by search and named on a confirm before the link is sent, and a
- * link made by mistake is undone from the same row. A record gone from the source is settled from its row.
- * One person is brought up to date (MIG-29) from their own page. Whether the person may use them is the
+ * link made by mistake is undone from the same row. One person is brought up to date (MIG-29) from their own page. Whether the person may use them is the
  * API's answer.
  */
 
@@ -15,7 +14,6 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\Imports\ConfirmImportLink;
 use App\Http\Controllers\Admin\Imports\FindPersonToLink;
 use App\Http\Controllers\Admin\Imports\LinkImportedRecord;
-use App\Http\Controllers\Admin\Imports\SettleGoneImportRecord;
 use App\Http\Controllers\Admin\Imports\ShowImportRun;
 use App\Http\Controllers\Admin\Imports\StartImportRun;
 use App\Http\Controllers\Admin\Imports\UnlinkImportedRecord;
@@ -30,5 +28,4 @@ Route::prefix('admin/plugins/{pluginId}/runs')->middleware(RequireSignIn::ALIAS)
     Route::get('/{importRunId}/links/{personId}', ConfirmImportLink::class)->name('.confirmLink');
     Route::post('/{importRunId}/links/{personId}', LinkImportedRecord::class)->name('.link');
     Route::delete('/{importRunId}/links/{personId}', UnlinkImportedRecord::class)->name('.unlink');
-    Route::post('/{importRunId}/settlements', SettleGoneImportRecord::class)->name('.settle');
 });

@@ -18,7 +18,7 @@ final class VerbCatalogueTest extends TestCase
     {
         $this->assertSame(['sendEmailConfirmationLink', 'requestReauthentication', 'reset', 'changeSignInAddress', 'identify', 'merge', 'mergeWithSignIn', 'suspend', 'reinstate', 'accept',
             'decline', 'cancel', 'changePricingLevel', 'reactivate', 'end', 'sendSetUpLink', 'setTemporaryPassword', 'preview', 'previewNeeds', 'take', 'release', 'resolve', 'sendTest', 'answer', 'replace', 'enable', 'disable', 'test', 'refuse',
-            'replay', 'retry', 'connect', 'finishConnection', 'disconnect', 'repost', 'settleGoneRecord', 'confirm', 'releaseCredit', 'settle', 'pay',
+            'replay', 'retry', 'connect', 'finishConnection', 'disconnect', 'repost', 'confirm', 'releaseCredit', 'settle', 'pay',
             'recordHandedOverMethods', 'switchBiller', 'complete', 'save', 'quotePrice', 'pause', 'resume', 'subscribe', 'unsubscribe', 'exportPersonalData', 'confirmEmpty', 'previewTake',
             'renew', 'chargeDue', 'close', 'hold', 'sendReminder', 'assign', 'send', 'cancelSend', 'installRelease', 'unlock', 'lock', 'takeOutOfService',
             'returnToService', 'publish', 'repeat', 'message', 'markPosted', 'resetUrl', 'confirmAddress', 'acknowledgeNoShow', 'reissuePass', 'submitAttendance', 'approve',

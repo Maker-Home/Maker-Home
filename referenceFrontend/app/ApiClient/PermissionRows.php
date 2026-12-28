@@ -110,7 +110,7 @@ final class PermissionRows
             ['name' => 'rateLimits', 'title' => 'Rate limits', 'area' => 'system', 'group' => 'rateLimits', 'cells' => [], 'ticks' => []],
             ['name' => 'blockedAddresses', 'title' => 'Blocked addresses', 'area' => 'system', 'group' => 'blockedAddresses', 'cells' => [], 'ticks' => []],
             ['name' => 'settings', 'title' => 'Settings', 'area' => 'system', 'group' => 'settings', 'cells' => [], 'ticks' => []],
-            ['name' => 'imports', 'title' => 'Imports', 'area' => 'system', 'group' => 'imports', 'cells' => [], 'ticks' => [['name' => 'settleGoneRecord', 'label' => 'Settle gone record', 'permissions' => ['system.importRun.settleGoneRecord'], 'sentence' => 'Marks as dealt with a record the old member system no longer gives. Its link ends.']]],
+            ['name' => 'imports', 'title' => 'Imports', 'area' => 'system', 'group' => 'imports', 'cells' => [], 'ticks' => []],
             ['name' => 'importLinks', 'title' => 'Import links', 'area' => 'system', 'group' => 'importLinks', 'cells' => [], 'ticks' => []],
             ['name' => 'system', 'title' => 'System status', 'area' => 'system', 'group' => 'system', 'cells' => [], 'ticks' => [['name' => 'retryJobs', 'label' => 'Retry jobs', 'permissions' => ['system.jobQueueItem.retry']]]],
             ['name' => 'checkoutGuard', 'title' => 'Checkout guard', 'area' => 'system', 'group' => 'checkoutGuard', 'cells' => [], 'ticks' => [['name' => 'pauseCheckout', 'label' => 'Pause checkout', 'permissions' => ['system.checkoutState.pause', 'system.checkoutState.resume']]]],

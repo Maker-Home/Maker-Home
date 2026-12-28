@@ -26,6 +26,7 @@ use App\Models\Ledger\InvoiceLinePriceChange;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
+use App\Models\Ledger\PaymentVoid;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
@@ -74,6 +75,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * and leaves what is owed unchanged. A payer owes the sum of what is owed on their lines; their credit
  * is their credits, but those awaiting a decision, less each use of them and what refunds took back of
  * them. A credit awaits a decision while it is marked so and has no release, less what refunds took of it.
+ * A voided payment pays nothing: what it allocated stays on file and counts for nothing, and the credit it
+ * left reads void with it.
  */
 final readonly class LedgerReader
 {
@@ -454,7 +457,7 @@ final readonly class LedgerReader
             return [];
         }
         $keys = array_keys($whole);
-        $allocated = PaymentAllocation::query()->whereIn('invoice_line_id', $keys)->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id')->pluck('amount', 'invoice_line_id')->all();
+        $allocated = PaymentAllocation::query()->whereIn('invoice_line_id', $keys)->whereNotIn('payment_id', PaymentVoid::query()->select('payment_id'))->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id')->pluck('amount', 'invoice_line_id')->all();
         $lastVoid = [];
         $at = [];
         foreach (InvoiceAdjustment::query()->whereIn('invoice_line_id', $keys)->where('type', LedgerAdjustmentType::Void->value)->orderBy('id')->get() as $void) {
@@ -533,7 +536,7 @@ final readonly class LedgerReader
             }
         }
         $allocated = [];
-        foreach (PaymentAllocation::query()->whereIn('invoice_line_id', $keys)->whereNotNull('payment_id')
+        foreach (PaymentAllocation::query()->whereIn('invoice_line_id', $keys)->whereNotNull('payment_id')->whereNotIn('payment_id', PaymentVoid::query()->select('payment_id'))
             ->selectRaw('invoice_line_id, payment_id, sum(amount) as paid')->groupBy('invoice_line_id', 'payment_id')->get() as $row) {
             $invoiceKey = $lineInvoice[(int) $row->getAttribute('invoice_line_id')];
             $paymentKey = (int) $row->getAttribute('payment_id');
@@ -627,8 +630,10 @@ final readonly class LedgerReader
         }
         $paymentKeys = array_map(static fn (Payment $payment): int => $payment->id, $payments);
         $payers = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Payment $payment): int => $payment->payer_person_id, $payments))))->get()->keyBy('id');
+        $voids = PaymentVoid::query()->whereIn('payment_id', $paymentKeys)->get()->keyBy('payment_id');
         $allocations = [];
-        foreach (PaymentAllocation::query()->whereIn('payment_id', $paymentKeys)->orderBy('id')->get() as $allocation) {
+        // A voided payment pays nothing, so it paid no line.
+        foreach (PaymentAllocation::query()->whereIn('payment_id', $paymentKeys)->whereNotIn('payment_id', $voids->keys()->all())->orderBy('id')->get() as $allocation) {
             $allocations[(int) $allocation->payment_id][] = $allocation;
         }
         $lineKeys = array_values(array_unique(array_merge([], ...array_map(static fn (array $of): array => array_map(static fn (PaymentAllocation $allocation): int => $allocation->invoice_line_id, $of), array_values($allocations)))));
@@ -680,7 +685,8 @@ final readonly class LedgerReader
                     break;
                 }
             }
-            $views[$payment->id] = new PaymentView($payment, $payer, $this->legalNames->of($payment, $payer), $paid, $refunds, $leftOver, array_sum($givenBack[$payment->id] ?? []), $taken, $awaiting);
+            $void = $voids->get($payment->id);
+            $views[$payment->id] = new PaymentView($payment, $payer, $this->legalNames->of($payment, $payer), $paid, $refunds, $leftOver, array_sum($givenBack[$payment->id] ?? []), $taken, $awaiting, $void instanceof PaymentVoid ? $void : null);
         }
 
         return $views;
@@ -780,7 +786,7 @@ final readonly class LedgerReader
 
     /**
      * What refunds took back of each of some credits, by the credit's row key, and the whole of each credit a void
-     * took back (PAY-77).
+     * took back (PAY-77) or that a voided payment left (PAY-5).
      *
      * @param  list<int>  $creditKeys  The credits' row keys.
      * @return array<int, int> In minor units; a credit nothing took anything of is left out.
@@ -794,7 +800,8 @@ final readonly class LedgerReader
         foreach (RefundCredit::query()->whereIn('credit_id', $creditKeys)->selectRaw('credit_id, sum(amount) as amount')->groupBy('credit_id')->get() as $row) {
             $taken[(int) $row->getAttribute('credit_id')] = (int) $row->getAttribute('amount');
         }
-        foreach (Credit::query()->whereIn('id', CreditVoid::query()->whereIn('credit_id', $creditKeys)->select('credit_id'))->get(['id', 'amount']) as $voided) {
+        foreach (Credit::query()->whereIn('id', $creditKeys)->where(static fn (Builder $voided): Builder => $voided->whereIn('id', CreditVoid::query()->select('credit_id'))
+            ->orWhereIn('from_payment_id', PaymentVoid::query()->select('payment_id')))->get(['id', 'amount']) as $voided) {
             $taken[$voided->id] = ($taken[$voided->id] ?? 0) + $voided->amount;
         }
 
@@ -857,7 +864,8 @@ final readonly class LedgerReader
         $held = $sum((int) (clone $awaiting)->sum('amount'))->minus($sum((int) RefundCredit::query()->whereIn('credit_id', (clone $awaiting)->select('id'))->sum('amount')));
         $used = $sum((int) PaymentAllocation::query()->whereIn('credit_id', (clone $credits)->select('id'))->sum('amount'));
         $takenBack = $sum((int) RefundCredit::query()->whereIn('credit_id', (clone $spendable)->select('id'))->sum('amount'))
-            ->plus($sum((int) (clone $spendable)->whereIn('id', CreditVoid::query()->select('credit_id'))->sum('amount')));
+            ->plus($sum((int) (clone $spendable)->where(static fn (Builder $voided): Builder => $voided->whereIn('id', CreditVoid::query()->select('credit_id'))
+                ->orWhereIn('from_payment_id', PaymentVoid::query()->select('payment_id')))->sum('amount')));
         $paidOut = $sum((int) CreditPayoutOrder::query()->where('payer_person_id', $payer->id)
             ->whereIn('id', CreditPayout::query()->select('credit_payout_order_id'))->sum('amount'));
         $onItsWay = $sum(array_sum($this->underWay->getCreditHeldByCredit(array_values(array_map(static fn (mixed $key): int => (int) $key, (clone $spendable)->pluck('id')->all())))));

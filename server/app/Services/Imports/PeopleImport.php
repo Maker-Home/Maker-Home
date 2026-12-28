@@ -51,10 +51,22 @@ use Illuminate\Database\ConnectionResolverInterface;
  * with the one payer the source names, joined, left with the place closed on its last day, and their payer
  * changed as the source's is, in two rounds so a move between households settles; one named by nobody or
  * two as its payer is listed and left, and one a membership this system bills covers is never changed.
- * A person made who looks like someone on record is listed by the person made (MEM-14).
+ * A person made who looks like someone on record is listed by the person made (MEM-14). A whole run ends
+ * what the source stopped giving, silently (MIG-3, MIG-22): a person's link, the person's record staying,
+ * who leaves a household the source brought unless they pay for it, and a household no record names,
+ * everyone leaving it and its payer closing it, unless a membership this system bills covers it.
  */
 final readonly class PeopleImport
 {
+    /** What the run lists of a person's record it ended the link of. */
+    public const string GONE = 'The source no longer gives it, so its link ended; the person\'s record stays.';
+
+    /** What the run lists of a person's record it ended the link of who stays in a household a membership this system bills covers. */
+    public const string GONE_COVERED = 'The source no longer gives it, so its link ended; the person stays in their household, which a membership this system bills covers.';
+
+    /** What the run lists of a record the source stopped giving while a link cannot end so. */
+    public const string UPGRADE_PENDING = 'The source no longer gives it, but the server\'s upgrade has not finished, so the import leaves it.';
+
     /**
      * @param  ConnectionResolverInterface  $connections  Each record's transaction. Its default connection is asked at each call.
      * @param  PersonRepository  $people  Makes and changes people.
@@ -323,6 +335,169 @@ final readonly class PeopleImport
             $tally->count($settled['outcome']);
             if ($settled['outcome'] === ImportOutcome::Made || $settled['outcome'] === ImportOutcome::Changed) {
                 $this->listChanged($tally, $reference, $settled['outcome'], $plans[$reference]['members']);
+            }
+        }
+        if ($wholeRun && $tally->readOf(ImportType::People) !== []) {
+            $this->endGoneHouseholds($pluginId, $tally);
+        }
+    }
+
+    /**
+     * End the link of each person's record a whole run did not read (MIG-3): the person's record stays,
+     * and the source is in charge of their details no more. Where no other live record of the source leads
+     * to them, they leave a household the source brought that they do not pay for, their place ending
+     * today and the links of their membership records to its membership ending as left the household, in
+     * the same transaction; a payer stays until the households are placed, when a record that names another
+     * payer takes them out. One in a household a membership this system bills covers stays in it, and their
+     * line says so (MIG-25). A person another live record leads to, as one merged from two, keeps where that
+     * record puts them (MEM-14). Each is counted changed and listed by the person. A read that gave nobody
+     * ends nobody. While the migration that lets a link end so is pending, each is listed and left.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportTally  $tally  What the run has done.
+     */
+    public function endGone(int $pluginId, ImportTally $tally): void
+    {
+        $type = ImportType::People->value;
+        $read = $tally->readOf(ImportType::People);
+        if ($read === []) {
+            // A source that gives nobody at all ends nobody, as one that gives no plan ends no plan.
+            return;
+        }
+        foreach ($this->links->notAmong($pluginId, ImportLinkType::Person, $read) as $link) {
+            if (! $this->links->canEndGone()) {
+                $tally->difference($type, $link->source_reference, self::UPGRADE_PENDING, $link->person_id);
+
+                continue;
+            }
+            $person = Person::query()->whereKey($link->localId())->first();
+            $others = $person === null ? [] : array_values(array_diff($this->links->personReferences($pluginId, [$person->id]), [$link->source_reference]));
+            try {
+                $covered = $this->connections->connection()->transaction(function () use ($pluginId, $link, $person, $others): bool {
+                    $covered = $person !== null && $others === [] && $this->leaveBroughtHousehold($pluginId, $person, $link->source_reference);
+                    $this->links->end($link, ImportLinkEnd::Gone);
+
+                    return $covered;
+                });
+            } catch (RecordRefused $refused) {
+                $tally->refused($type, $link->source_reference, $refused->refusal->message);
+
+                continue;
+            }
+            if ($others !== []) {
+                $tally->count(ImportOutcome::Unchanged);
+
+                continue;
+            }
+            $tally->count(ImportOutcome::Changed);
+            $tally->difference($type, $link->source_reference, $covered ? self::GONE_COVERED : self::GONE, $link->person_id);
+        }
+    }
+
+    /**
+     * Take a person out of a household the source brought that they do not pay for, inside the open
+     * transaction, with the links of their membership records to its membership. A household a membership
+     * this system bills covers is this system's record (MIG-25), so they stay in it.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  Person  $person  The person.
+     * @param  string  $reference  The source's id for the person's record, gone.
+     * @return bool Whether they stay because a membership this system bills covers the household.
+     *
+     * @throws RecordRefused When the people part refuses it.
+     */
+    private function leaveBroughtHousehold(int $pluginId, Person $person, string $reference): bool
+    {
+        $household = $this->households->findForPerson($person);
+        $link = $household === null ? null : $this->links->to($pluginId, ImportLinkType::Household, $household->id);
+        if ($household === null || $household->payer_person_id === $person->id || $link === null) {
+            return false;
+        }
+        if ($this->billedHere($pluginId, $link->source_reference)) {
+            return true;
+        }
+        $removed = $this->households->remove($household, $person);
+        if ($removed instanceof Refusal) {
+            throw new RecordRefused($removed);
+        }
+        $this->links->leaveHousehold($pluginId, $household->id, [$reference]);
+
+        return false;
+    }
+
+    /**
+     * End each household a whole run found no record to name (MIG-3), each in a transaction of its own:
+     * everyone in it but its payer leaves, their places ending today, with the links of their membership
+     * records to its membership; then the payer's place closes it; and its link ends. Its membership is
+     * ended as a membership no record leads to. One a membership this system bills covers is listed and
+     * left. One that holds a person whose record said nothing of a household is left. One that is closed
+     * already has its link ended and nothing more.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportTally  $tally  What the run has done.
+     */
+    private function endGoneHouseholds(int $pluginId, ImportTally $tally): void
+    {
+        // A record that does not carry the field says nothing of a household, so its person's is not gone.
+        $unsaid = [];
+        foreach ($tally->placedPeople() as $entry) {
+            if (! $entry['given']) {
+                $unsaid[$entry['personId']] = true;
+            }
+        }
+        foreach ($this->links->notAmong($pluginId, ImportLinkType::Household, $tally->householdsNamed()) as $link) {
+            $household = Household::query()->whereKey($link->localId())->first();
+            $payerId = $household?->payer_person_id;
+            if ($household !== null && array_filter($this->households->getPeople($household), static fn (Person $person): bool => isset($unsaid[$person->id])) !== []) {
+                continue;
+            }
+            if (! $this->links->canEndGone()) {
+                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, self::UPGRADE_PENDING, $payerId);
+
+                continue;
+            }
+            if ($this->billedHere($pluginId, $link->source_reference)) {
+                $tally->count(ImportOutcome::Unchanged);
+                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, 'The source no longer gives it, but a membership this system bills covers it, so the import leaves it.', $payerId);
+
+                continue;
+            }
+            try {
+                $changed = $this->connections->connection()->transaction(function () use ($pluginId, $link, $household): bool {
+                    $changed = false;
+                    if ($household !== null) {
+                        $people = $this->households->getPeople($household);
+                        foreach ($people as $person) {
+                            if ($person->id === $household->payer_person_id) {
+                                continue;
+                            }
+                            $removed = $this->households->remove($household, $person);
+                            if ($removed instanceof Refusal) {
+                                throw new RecordRefused($removed);
+                            }
+                            $this->links->leaveHousehold($pluginId, $household->id, $this->links->personReferences($pluginId, [$person->id]));
+                            $changed = true;
+                        }
+                        if ($people !== []) {
+                            $closed = $this->households->close($household);
+                            if ($closed instanceof Refusal) {
+                                throw new RecordRefused($closed);
+                            }
+                            $changed = true;
+                        }
+                    }
+                    $this->links->end($link, ImportLinkEnd::Gone);
+
+                    return $changed;
+                });
+            } catch (RecordRefused $refused) {
+                $tally->refused(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, $refused->refusal->message);
+
+                continue;
+            }
+            $tally->count($changed ? ImportOutcome::Changed : ImportOutcome::Unchanged);
+            if ($changed) {
+                $tally->difference(ImportTally::HOUSEHOLD_TYPE, $link->source_reference, 'The source no longer gives it, so everyone left it and it was closed.', $payerId);
             }
         }
     }

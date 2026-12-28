@@ -30,6 +30,7 @@ use App\Models\Ledger\InvoiceLinePriceChange;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
+use App\Models\Ledger\PaymentVoid;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
@@ -62,8 +63,8 @@ use Psr\Log\LoggerInterface;
 /**
  * The one writer of the ledger (PAY-5, PAY-12, PAY-16, PAY-19, PAY-41, PAY-42, P7): it raises an invoice
  * from priced lines, records a payment and what it pays, records a refund, voids or waives a line, gives and
- * spends credit, orders and confirms a payout of credit, and writes what an import brings without a word to
- * anyone.
+ * spends credit, orders and confirms a payout of credit, and writes what an import brings, and its voids of
+ * an invoice and a payment the source voided or deleted, without a word to anyone.
  *
  * Rows are only added. Every write of one payer's rows takes that payer's ledger lock for its transaction,
  * then reads the payer again under a lock of their row, so two payments never pay the same amount of one
@@ -1377,6 +1378,115 @@ final readonly class Ledger
     }
 
     /**
+     * Void what is still owed of an invoice an import brought, for the import alone, where the source voided
+     * or deleted it after it was brought (MIG-3, P7): each line not void that owes something is voided by
+     * what it owes, a row of its own with the reason, by the system; a line paid in full stays paid, since
+     * the money was received and the payment's fate is its own record's. No handler runs and nothing is
+     * announced or given back. Written under the lock of every payer of its lines. An invoice of which no
+     * line owes anything is answered as it stands, and nothing is written.
+     *
+     * @param  Invoice  $invoice  The invoice, brought by an import.
+     * @param  string  $reason  Why, kept on each void.
+     * @return Invoice|Refusal A refusal with code `paymentUnderWay` where a payment taken here, not one an
+     *                         import brought, paid any of a line of it, or `notFound` for a payer merged into
+     *                         another person while it was on its way.
+     *
+     * @throws \LogicException When anyone but an import run calls it, the invoice is not one an import
+     *                         brought, or its payer is not on file.
+     */
+    public function voidBroughtInvoice(Invoice $invoice, string $reason): Invoice|Refusal
+    {
+        $this->requireImport();
+        if (! $invoice->brought_by_import) {
+            throw new \LogicException('The import voids only an invoice it brought.');
+        }
+        $payer = Person::query()->whereKey($invoice->payer_person_id)->first();
+        if ($payer === null) {
+            throw new \LogicException('An invoice\'s payer is always on file.');
+        }
+
+        try {
+            return $this->connections->connection()->transaction(function () use ($invoice, $reason, $payer): Invoice|Refusal {
+                $lines = $this->reader->linesOf($invoice);
+                $this->lockPayersOf($lines, [$payer->id]);
+                $keys = array_map(static fn (InvoiceLine $line): int => $line->id, $lines);
+                $paidHere = PaymentAllocation::query()->whereIn('invoice_line_id', $keys)
+                    ->whereIn('payment_id', Payment::query()->select('id')->where('brought_by_import', false))->exists();
+                if ($paidHere) {
+                    return new Refusal(RefusalCode::PaymentUnderWay, 'A payment taken here paid part of this invoice, so it is not voided as the source voided it.', 'A payment not brought by an import pays a line of the invoice; the import voids only what the source alone was paid.');
+                }
+                $figures = $this->reader->figures($keys);
+                $voided = 0;
+                foreach ($lines as $line) {
+                    $owed = $figures[$line->id]->void ? 0 : $figures[$line->id]->owed();
+                    if ($owed <= 0) {
+                        continue;
+                    }
+                    $this->create(new InvoiceAdjustment, [
+                        'invoice_line_id' => $line->id,
+                        'type' => LedgerAdjustmentType::Void,
+                        'amount' => $owed,
+                        'reason' => $reason,
+                        'made_by_person_id' => null,
+                    ]);
+                    $voided++;
+                }
+                if ($voided > 0) {
+                    $this->log->info('An invoice an import brought was voided as its source voided it', ['invoiceId' => $invoice->public_id, 'lines' => $voided]);
+                }
+
+                return $invoice;
+            });
+        } catch (PayerNoLongerStands) {
+            return StandardRefusals::notFound();
+        }
+    }
+
+    /**
+     * Void a payment an import brought, for the import alone, where the source deleted it after it was
+     * brought (PAY-5, MIG-3, P7): a row of its own names the payment and why, by the system, after which the
+     * payment pays nothing, each line it paid reads owed again by what it paid, and the credit it left reads
+     * void with it ({@see LedgerReader}). Every row stays. No handler runs and nothing is announced. Written
+     * under the payer's ledger lock; a payment voided already is answered with its void, and nothing more is
+     * written.
+     *
+     * @param  Payment  $payment  The payment, brought by an import.
+     * @param  string  $reason  Why.
+     * @return PaymentVoid|Refusal A refusal with code `notFound` for a payer merged into another person while
+     *                             it was on its way.
+     *
+     * @throws \LogicException When anyone but an import run calls it, the payment is not one an import
+     *                         brought, or its payer is not on file.
+     */
+    public function voidBroughtPayment(Payment $payment, string $reason): PaymentVoid|Refusal
+    {
+        $this->requireImport();
+        if (! $payment->brought_by_import) {
+            throw new \LogicException('The import voids only a payment it brought.');
+        }
+        $payer = Person::query()->whereKey($payment->payer_person_id)->first();
+        if ($payer === null) {
+            throw new \LogicException('A payment\'s payer is always on file.');
+        }
+
+        try {
+            return $this->connections->connection()->transaction(function () use ($payment, $payer, $reason): PaymentVoid {
+                $this->lock($payer);
+                $voided = PaymentVoid::query()->where('payment_id', $payment->id)->first();
+                if ($voided instanceof PaymentVoid) {
+                    return $voided;
+                }
+                $void = $this->create(new PaymentVoid, ['payment_id' => $payment->id, 'reason' => $reason, 'voided_by_person_id' => null, 'voided_by_integration_key_id' => null]);
+                $this->log->info('A payment an import brought was voided as its source deleted it', ['paymentId' => $payment->public_id, 'paymentVoidId' => $void->public_id]);
+
+                return $void;
+            });
+        } catch (PayerNoLongerStands) {
+            return StandardRefusals::notFound();
+        }
+    }
+
+    /**
      * Raise an invoice, quietly for an import. Where a handler throws, the invoice is raised again with its
      * lines that give back kept whole as credit, spent on nothing. A line that gives back part of a line
      * already charged is held to what that line still stands at ({@see givingBackRefusal()}), under the lock
@@ -2494,7 +2604,7 @@ final readonly class Ledger
     /**
      * Save a new row.
      *
-     * @template TModel of Invoice|InvoiceLine|InvoiceLinePriceChange|InvoiceLineTax|InvoiceAdjustment|Payment|PaymentAllocation|Credit|CreditRelease|CreditVoid|Refund|RefundLine|RefundCredit|CreditPayoutOrder|CreditPayout
+     * @template TModel of Invoice|InvoiceLine|InvoiceLinePriceChange|InvoiceLineTax|InvoiceAdjustment|Payment|PaymentAllocation|Credit|CreditRelease|CreditVoid|PaymentVoid|Refund|RefundLine|RefundCredit|CreditPayoutOrder|CreditPayout
      *
      * @param  TModel  $row  A new model.
      * @param  array<string, mixed>  $values  Its columns.

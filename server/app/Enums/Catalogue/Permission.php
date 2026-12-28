@@ -1490,9 +1490,6 @@ enum Permission: string
     /** Start an import run. */
     case SystemImportRunCreate = 'system.importRun.create';
 
-    /** Settle a record the source no longer gives. */
-    case SystemImportRunSettleGoneRecord = 'system.importRun.settleGoneRecord';
-
     /** View import runs. */
     case SystemImportRunView = 'system.importRun.view';
 

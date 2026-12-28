@@ -50,7 +50,7 @@ final class ImportTally
     /** @var array<string, int> Each outcome's count, by its value. */
     private array $outcomes = [];
 
-    /** @var list<array{type: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool, gone: bool}> What could not be placed, and the differences. */
+    /** @var list<array{type: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool}> What could not be placed, and the differences. */
     private array $unplaced = [];
 
     /** How many people made look like someone already on record. */
@@ -160,7 +160,7 @@ final class ImportTally
      */
     public function unplaced(string $type, string $reference, string $reason, bool $linkable = false, ?int $personId = null): void
     {
-        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => true, 'linkable' => $linkable, 'gone' => false];
+        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => true, 'linkable' => $linkable];
         $this->count(ImportOutcome::Unplaced);
     }
 
@@ -173,14 +173,14 @@ final class ImportTally
      */
     public function refused(string $type, string $reference, string $reason): void
     {
-        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => null, 'notPlaced' => false, 'linkable' => false, 'gone' => false];
+        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => null, 'notPlaced' => false, 'linkable' => false];
         $this->count(ImportOutcome::Refused);
     }
 
     /**
      * What could not be placed, with the differences and the refusals listed, in the order it was met.
      *
-     * @return list<array{type: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool, gone: bool}>
+     * @return list<array{type: string, reference: string, reason: string, personId: ?int, notPlaced: bool, linkable: bool}>
      */
     public function unplacedRecords(): array
     {
@@ -220,7 +220,7 @@ final class ImportTally
      */
     public function difference(string $type, string $reference, string $reason, ?int $personId = null): void
     {
-        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false, 'linkable' => false, 'gone' => false];
+        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false, 'linkable' => false];
     }
 
     /**
@@ -234,25 +234,11 @@ final class ImportTally
     public function differenceOnce(string $type, string $reference, string $reason): void
     {
         foreach ($this->unplaced as $entry) {
-            if (! $entry['notPlaced'] && ! $entry['gone'] && $entry['type'] === $type && $entry['reference'] === $reference && $entry['reason'] === $reason) {
+            if (! $entry['notPlaced'] && $entry['type'] === $type && $entry['reference'] === $reference && $entry['reason'] === $reason) {
                 return;
             }
         }
         $this->difference($type, $reference, $reason);
-    }
-
-    /**
-     * List a record linked here that is gone from the source, for an admin to settle; it counts no
-     * outcome.
-     *
-     * @param  string  $type  Its type at the source.
-     * @param  string  $reference  The source's reference for it.
-     * @param  string  $reason  What an admin does with it; it names nobody.
-     * @param  ?int  $personId  The row key of the person here it is about; null for none.
-     */
-    public function gone(string $type, string $reference, string $reason, ?int $personId): void
-    {
-        $this->unplaced[] = ['type' => $type, 'reference' => $reference, 'reason' => $reason, 'personId' => $personId, 'notPlaced' => false, 'linkable' => false, 'gone' => true];
     }
 
     /**

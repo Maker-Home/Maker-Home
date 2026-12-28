@@ -4,13 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Imports;
 
-use App\Contracts\People\HouseholdRepository;
 use App\Enums\BillingSwitch\SourceRollWanted;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipStatus;
-use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
 use App\Models\People\Household;
@@ -25,19 +23,18 @@ use Psr\Clock\ClockInterface;
  * A run's comparison with its source: counts by type on both sides, read as the run ends and before a dry run's work is undone (MIG-3, MIG-6).
  *
  * For each type the mirror holds it counts what the source gave against what is linked here and, for a
- * whole run, what is linked here that the source has stopped giving; chat accounts, access cards, counted
+ * whole run, what is still linked here after the run that the source has stopped giving, the conflicts
+ * the run left (MIG-3), so a clean sync counts none; chat accounts, access cards, counted
  * and never a number, and legacy subscriptions beside their people; memberships by plan and, where the
  * source gives one, by status against the status derived here now; the records the source keeps switched
  * off against those of them still good or in grace here, which should be none; each group of the source
  * against the people who hold the certifications it stands for (CERT-12); and for sessions, those waiting
  * for a full read, the programs made, the linked Event sessions by tag and title and those whose title
  * matched several programs or only part of one, and the registrations and check-ins summed. A line that
- * differs names its records: a membership whose status differs and a record gone from the source are each
- * listed as a difference by the person they are about, saying only that they differ, since status is a
- * field of the account that a line's readers may not see (SEC-10), and a refresh of one person counts by
- * type alone for the same reason. A membership is counted and listed as gone only when no record read
- * leads to it, so a household's membership survives one member leaving. For a membership this system
- * bills, the billing switch's roll decides whether the source's record is a difference (MIG-42).
+ * differs names its records: a membership whose status differs is listed as a difference by the person it
+ * is about, saying only that it differs, since status is a field of the account that a line's readers may
+ * not see (SEC-10), and a refresh of one person counts by type alone for the same reason. For a membership
+ * this system bills, the billing switch's roll decides whether the source's record is a difference (MIG-42).
  */
 final readonly class ImportComparison
 {
@@ -69,7 +66,6 @@ final readonly class ImportComparison
      * @param  ImportLinks  $links  The links.
      * @param  MembershipStatusService  $statuses  Each membership's status now.
      * @param  ClockInterface  $clock  The time now.
-     * @param  HouseholdRepository  $households  The household a gone person is still in.
      * @param  MembershipPlans  $plans  The plan each membership is on today.
      * @param  SourceRoll  $roll  What the source should show of each membership billed here.
      * @param  ImportedRegistrations  $registrations  What is counted here of the registrations of the sessions read.
@@ -78,7 +74,6 @@ final readonly class ImportComparison
         private ImportLinks $links,
         private MembershipStatusService $statuses,
         private ClockInterface $clock,
-        private HouseholdRepository $households,
         private MembershipPlans $plans,
         private SourceRoll $roll,
         private ImportedRegistrations $registrations,
@@ -107,12 +102,7 @@ final readonly class ImportComparison
             $counted = $linkType === ImportLinkType::Membership ? array_values(array_diff($read, $switchedOff)) : $read;
             $rows[] = ['measure' => self::typeName($linkType), 'source' => count(array_unique($counted)), 'here' => $this->links->countLinked($pluginId, $linkType, $counted)];
             if ($wholeRun) {
-                $gone = $this->links->notAmong($pluginId, $linkType, $read);
-                if ($linkType === ImportLinkType::Membership) {
-                    $gone = $this->stillLedTo($pluginId, $gone, $read);
-                }
-                $rows[] = ['measure' => self::typeName($linkType).' here that the source no longer gives', 'source' => 0, 'here' => count($gone)];
-                $this->listGone($pluginId, $linkType, $gone, $tally);
+                $rows[] = ['measure' => self::typeName($linkType).' here that the source no longer gives', 'source' => 0, 'here' => $this->links->countNotAmong($pluginId, $linkType, $read)];
             }
             if ($linkType === ImportLinkType::Event && $tally->sessionsToBring() !== null) {
                 $rows[] = ['measure' => self::EVENTS_TO_BRING, 'source' => $tally->sessionsToBring(), 'here' => 0];
@@ -350,95 +340,6 @@ final readonly class ImportComparison
         }
 
         return $people;
-    }
-
-    /**
-     * Of the links of memberships gone from the source, those whose membership no record read in the
-     * run leads to (MIG-3): a household's membership that one member's record has stopped leading to is
-     * still given by the others'.
-     *
-     * @param  int  $pluginId  The source's plugin record.
-     * @param  list<ImportLink>  $gone  The links gone from the source.
-     * @param  list<string>  $read  The source's ids it gave.
-     * @return list<ImportLink>
-     */
-    private function stillLedTo(int $pluginId, array $gone, array $read): array
-    {
-        $ledTo = [];
-        foreach ($this->links->toMemberships($pluginId, array_values(array_unique(array_map(static fn (ImportLink $link): int => $link->localId(), $gone)))) as $link) {
-            if (in_array($link->source_reference, $read, true)) {
-                $ledTo[$link->localId()] = true;
-            }
-        }
-
-        return array_values(array_filter($gone, static fn (ImportLink $link): bool => ! isset($ledTo[$link->localId()])));
-    }
-
-    /**
-     * List each record linked here that a whole run that read its type to the end did not find at the
-     * source, for an admin to settle: the import ends nothing by itself (MIG-3). A person's record is listed
-     * by that person, one person's membership by its holder, and a household's, or its membership, by who
-     * pays for it now. A membership the run ended because its holder moved to another plan at the source
-     * is listed by the step that ended it, not again here.
-     *
-     * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportLinkType  $type  The type.
-     * @param  list<ImportLink>  $gone  The links gone from the source that no record read leads to.
-     * @param  ImportTally  $tally  What the run did.
-     */
-    private function listGone(int $pluginId, ImportLinkType $type, array $gone, ImportTally $tally): void
-    {
-        $listedAs = match ($type) {
-            ImportLinkType::Person => ImportType::People->value,
-            ImportLinkType::Household => ImportTally::HOUSEHOLD_TYPE,
-            ImportLinkType::Membership => ImportType::Memberships->value,
-            ImportLinkType::Event => ImportType::Events->value,
-            ImportLinkType::Registration => ImportedRegistrations::LINE_TYPE,
-            ImportLinkType::Certification => ImportTally::GROUP_TYPE,
-            ImportLinkType::Plan => ImportTally::PLAN_TYPE,
-            ImportLinkType::Program => ImportTally::PROGRAM_TYPE,
-        };
-        $payers = Household::query()->whereKey(array_values(array_filter(array_map(static fn (ImportLink $link): ?int => $link->household_id, $gone))))->pluck('payer_person_id', 'id')->all();
-        $memberships = $type === ImportLinkType::Membership ? Membership::query()->whereKey(array_map(static fn (ImportLink $link): ?int => $link->membership_id, $gone))->get()->keyBy('id') : collect();
-        $households = Household::query()->whereKey($memberships->pluck('household_id')->filter()->all())->pluck('payer_person_id', 'id')->all();
-        foreach ($gone as $link) {
-            if ($type === ImportLinkType::Membership && $tally->wasEnded($link->localId())) {
-                continue;
-            }
-            $membership = $memberships[$link->localId()] ?? null;
-            $personId = match ($type) {
-                ImportLinkType::Person => $link->person_id,
-                ImportLinkType::Household => $payers[$link->localId()] ?? null,
-                ImportLinkType::Membership => $membership === null ? null : ($membership->household_id === null ? $membership->person_id : ($households[$membership->household_id] ?? null)),
-                ImportLinkType::Event, ImportLinkType::Registration, ImportLinkType::Certification, ImportLinkType::Plan, ImportLinkType::Program => null,
-            };
-            $tally->gone($listedAs, $link->source_reference, 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.'.($type === ImportLinkType::Person ? $this->householdWords($pluginId, $link) : ''), is_int($personId) ? $personId : null);
-        }
-    }
-
-    /**
-     * What a gone person's line adds where they are still in a household the source brought, which
-     * settling their record takes them out of, unless they pay for it (MIG-3); nothing where another live
-     * record of the source leads to them, as for a person merged from two, since that record keeps them
-     * where it puts them and settling this one changes nothing of it (MEM-14).
-     *
-     * @param  int  $pluginId  The source's plugin record.
-     * @param  ImportLink  $link  The link of the person's record.
-     */
-    private function householdWords(int $pluginId, ImportLink $link): string
-    {
-        $person = Person::query()->whereKey($link->localId())->first();
-        $household = $person === null ? null : $this->households->findForPerson($person);
-        if ($person === null || $household === null || ! $this->links->isLinked($pluginId, ImportLinkType::Household, $household->id)) {
-            return '';
-        }
-        if ($this->links->personReferences($pluginId, [$person->id]) !== [$link->source_reference]) {
-            return '';
-        }
-
-        return $household->payer_person_id === $person->id
-            ? ' They still pay for a household the source brought, so their record is settled once someone else pays for it.'
-            : ' They are still in a household the source brought, and settling their record takes them out of it.';
     }
 
     /**

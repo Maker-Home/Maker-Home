@@ -11,8 +11,10 @@ use App\Contracts\Sessions\ProgramRepository;
 use App\Contracts\SettingsReader;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
+use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\CredentialType;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\Integrations\ImportType;
@@ -22,6 +24,8 @@ use App\Enums\Sessions\SessionPlaceType;
 use App\Http\Requests\Programs\ProgramFields;
 use App\Http\Requests\Sessions\PricingLevelFields;
 use App\Http\Requests\Sessions\SessionFields;
+use App\Jobs\Hooks\RunHookListener;
+use App\Listeners\Registrations\CancelRegistrationsOfCanceledSession;
 use App\Listeners\Registrations\TellRegistrationsOfMovedSession;
 use App\Models\Categories\Category;
 use App\Models\Imports\ImportLink;
@@ -34,6 +38,8 @@ use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRepository;
 use App\Support\Audit\Actor;
 use App\Support\Documents\DocumentText;
+use App\Support\Hooks\HookAnnouncement;
+use App\Support\Hooks\HookQueue;
 use App\Support\Imports\EventProgramMarks;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSessionsRead;
@@ -51,9 +57,11 @@ use App\Support\Sessions\SessionPlaceInput;
 use App\Support\Sessions\SessionSchedule;
 use App\Support\Sessions\SessionTimesInput;
 use App\Support\System\SystemSettings;
+use Illuminate\Contracts\Bus\Dispatcher;
 use Illuminate\Contracts\Validation\Factory as ValidationFactory;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
+use Psr\Clock\ClockInterface;
 
 /**
  * Brings a source's events as live sessions here, made or changed through the events part's writer and nowhere else (MIG-2, MIG-6, MIG-22, MIG-23, MIG-25, EVT-1, EVT-11, EVT-18, CERT-11).
@@ -73,11 +81,13 @@ use Illuminate\Database\Query\Builder;
  * here and is to be left and listed; a refusal of any step writes nothing of the session, while its
  * registrations are still brought as records of their own. A move gives the reason that it moved in the
  * old member system, and a session with no start, end, place or category, or a value past the operation's
- * own limits, is listed not placed. Nothing is announced or charged; a run tells anybody two things only:
- * a session it publishes ends the open requests for its program, as the system, and a move of a session
- * that had not ended tells the people who registered here, never those whose registrations an import brought.
- * From a source that gives outlines, an ended session is read in full once after it ends, and a session not
- * placed on every run, after the others.
+ * own limits, is listed not placed. Nothing is announced or charged; a run tells anybody three things only:
+ * a session it publishes ends the open requests for its program, as the system; a move of a session that
+ * had not ended tells the people who registered here, never those whose registrations an import brought;
+ * and a whole read of the events cancels a session the source deleted that is not over and was not changed
+ * here, with every registration the import brought silently, the registrations made here canceled, refunded
+ * and told as after an admin's cancel, by the system (MIG-3, EVT-8). From a source that gives outlines, an
+ * ended session is read in full once after it ends, and a session not placed on every run, after the others.
  *
  * @phpstan-type Wanted array{title: ?string, description: string, place: string, audience: ProgramAudience, published: bool, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, startsAt: \DateTimeImmutable, endsAt: \DateTimeImmutable, tags: list<string>, hosts: list<string>}
  */
@@ -88,6 +98,15 @@ final readonly class SessionImport
 
     /** Why a published session moved, as people read it. */
     public const string MOVE_REASON = 'Moved in the old member system.';
+
+    /** Why a session the source deleted was canceled, as people read it. */
+    public const string CANCEL_REASON = 'Canceled in the old member system.';
+
+    /** What the run lists of a session the source deleted, which it canceled. */
+    public const string GONE = 'The source no longer gives it, so it was canceled here with its registrations.';
+
+    /** What the run lists of a session the source deleted that was changed here, which it leaves. */
+    public const string GONE_CHANGED_HERE = 'The source no longer gives it, but it was changed here, so the import leaves it.';
 
     /** What the run lists of a linked session changed here, which it leaves. */
     public const string CHANGED_HERE = 'It was changed here, so the import leaves it as it is.';
@@ -122,6 +141,9 @@ final readonly class SessionImport
      * @param  SessionRequests  $requests  Tells the people who asked for a program of a session of it the run publishes.
      * @param  ActorContext  $actors  The run's actor, under which the requests are ended as the system.
      * @param  ProgramImport  $programImport  The program an event that is a class is of, made where none exists.
+     * @param  Dispatcher  $jobs  Pushes the cancel of the registrations made here of a session the source deleted.
+     * @param  HookQueue  $queue  The queue that job goes on.
+     * @param  ClockInterface  $clock  When that cancel happened.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -141,6 +163,9 @@ final readonly class SessionImport
         private SessionRequests $requests,
         private ActorContext $actors,
         private ProgramImport $programImport,
+        private Dispatcher $jobs,
+        private HookQueue $queue,
+        private ClockInterface $clock,
     ) {}
 
     /**
@@ -208,8 +233,9 @@ final readonly class SessionImport
      * @param  string  $sourceName  The source's name, which its settings are kept under.
      * @param  ImportSessionsRead  $read  What was read of the source's events.
      * @param  ImportTally  $tally  What the run has done.
+     * @param  bool  $wholeSource  Whether the list of events read is whole, so a session it did not give is ended.
      */
-    public function placeAll(int $pluginId, string $sourceName, ImportSessionsRead $read, ImportTally $tally): void
+    public function placeAll(int $pluginId, string $sourceName, ImportSessionsRead $read, ImportTally $tally, bool $wholeSource = false): void
     {
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $general = $this->generalMarks($sourceName);
@@ -246,9 +272,89 @@ final readonly class SessionImport
             }
         }
         $tally->sessionsRead($read->fromOutlines, $toBring);
+        if ($wholeSource) {
+            $this->endGone($pluginId, $tally);
+        }
         $this->listUnmatched($pluginId, $read, $general, $tally);
         if ($this->registrations->ready()) {
             $this->registrations->passOverEveryEndedBefore($pluginId);
+        }
+    }
+
+    /**
+     * End each linked session a whole read of the source's events did not give, each in a transaction of
+     * its own under the session's lock (MIG-3, MIG-6, EVT-8): one not over and not changed here is canceled
+     * with {@see CANCEL_REASON}, each registration the import brought canceled with it as one the source
+     * canceled, silently; its hook goes nowhere under the import's actor, so the run pushes in the same
+     * transaction the registrations part's listener of a canceled session, as the system, which cancels each
+     * registration made here, refunds it in full and tells its person, as after an admin's cancel. Its link
+     * and its registrations' links end as gone, counted changed and listed. One changed here is listed and
+     * left. One over, or canceled already, has its link ended and nothing more. A read that gave no event
+     * ends none. While the migration that lets a link end so is pending, each is listed and left.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportTally  $tally  What the run has done.
+     */
+    private function endGone(int $pluginId, ImportTally $tally): void
+    {
+        $read = $tally->readOf(ImportType::Events);
+        if ($read === []) {
+            // A source that gives no event at all ends none, as one that gives no plan ends no plan.
+            return;
+        }
+        foreach ($this->links->notAmong($pluginId, ImportLinkType::Event, $read) as $link) {
+            $externalId = $link->source_reference;
+            if (! $this->links->canEndGone()) {
+                $tally->difference(self::LINE_TYPE, $externalId, PeopleImport::UPGRADE_PENDING);
+
+                continue;
+            }
+            $outcome = $this->connections->connection()->transaction(function () use ($pluginId, $link): ImportOutcome|string {
+                $session = Session::query()->whereKey($link->localId())->lockForUpdate()->first();
+                if ($session !== null && $session->canceled_at === null && ! $this->repository->isOver($session)) {
+                    if ($this->changedHere($link->refresh(), $session)) {
+                        return self::GONE_CHANGED_HERE;
+                    }
+                    $canceled = $this->repository->cancel($session, self::CANCEL_REASON);
+                    if ($canceled instanceof Refusal) {
+                        return self::wordsOf($canceled);
+                    }
+                    $this->registrations->endAllOf($pluginId, $session);
+                    $this->jobs->dispatch((new RunHookListener(CancelRegistrationsOfCanceledSession::class, new HookAnnouncement(
+                        $this->ids->next(),
+                        HookName::SessionCanceled,
+                        HookAnnouncement::VERSION,
+                        \DateTimeImmutable::createFromInterface($this->clock->now()),
+                        ['sessionId' => $session->public_id],
+                        [],
+                        [],
+                        null,
+                        null,
+                        null,
+                    )))->onQueue($this->queue->name));
+                    $this->links->end($link, ImportLinkEnd::Gone);
+
+                    return ImportOutcome::Changed;
+                }
+                $this->links->end($link, ImportLinkEnd::Gone);
+
+                return ImportOutcome::Unchanged;
+            });
+            if ($outcome === self::GONE_CHANGED_HERE) {
+                $tally->count(ImportOutcome::Unchanged);
+                $tally->difference(self::LINE_TYPE, $externalId, self::GONE_CHANGED_HERE);
+
+                continue;
+            }
+            if (is_string($outcome)) {
+                $tally->refused(self::LINE_TYPE, $externalId, $outcome);
+
+                continue;
+            }
+            $tally->count($outcome);
+            if ($outcome === ImportOutcome::Changed) {
+                $tally->difference(self::LINE_TYPE, $externalId, self::GONE);
+            }
         }
     }
 
@@ -444,7 +550,7 @@ final readonly class SessionImport
             }
             $sessionLink = $this->links->link($pluginId, ImportLinkType::Event, $externalId, $made->id);
             $this->keepDigest($sessionLink, $made);
-            $this->registrations->place($pluginId, $made, $sessionLink, $record, $tally);
+            $this->registrations->place($pluginId, $made, $sessionLink, $record, $tally, $this->repository->isOver($made));
             $connection->commit();
         } catch (\Throwable $thrown) {
             $connection->rollBack();
@@ -588,7 +694,7 @@ final readonly class SessionImport
             $session = Session::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
             if ($this->changedHere($link->refresh(), $session)) {
                 $tally->refused(self::LINE_TYPE, $externalId, self::CHANGED_HERE);
-                $this->registrations->place($pluginId, $session, $link, $record, $tally);
+                $this->registrations->place($pluginId, $session, $link, $record, $tally, $this->repository->isOver($session));
                 $connection->commit();
 
                 return;
@@ -623,7 +729,7 @@ final readonly class SessionImport
                 $this->keepDigest($link, $session);
                 $connection->commit();
             }
-            $this->registrations->place($pluginId, $session, $link, $record, $tally);
+            $this->registrations->place($pluginId, $session, $link, $record, $tally, $this->repository->isOver($session));
             $connection->commit();
         } catch (\Throwable $thrown) {
             while ($connection->transactionLevel() > $level) {
@@ -667,7 +773,7 @@ final readonly class SessionImport
         $this->connections->connection()->transaction(function () use ($pluginId, $link, $record, $tally): void {
             $session = Session::query()->whereKey($link->localId())->lockForUpdate()->first();
             if ($session !== null) {
-                $this->registrations->place($pluginId, $session, $link, $record, $tally);
+                $this->registrations->place($pluginId, $session, $link, $record, $tally, $this->repository->isOver($session));
             }
         });
     }

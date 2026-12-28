@@ -15,6 +15,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\InvoiceLineTax;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\PaymentAllocation;
+use App\Models\Ledger\PaymentVoid;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
@@ -85,7 +86,8 @@ final readonly class LedgerPeriods
     public function movements(string $from, string $to): array
     {
         [$after, $until] = $this->bounds($from, $to);
-        $payments = Payment::query()->whereBetween('received_on', [$from, $to])->orderBy('id')->get()->keyBy('id');
+        // A voided payment pays nothing, so it moves nothing and nor does what it allocated (PAY-5).
+        $payments = Payment::query()->whereBetween('received_on', [$from, $to])->whereNotIn('id', PaymentVoid::query()->select('payment_id'))->orderBy('id')->get()->keyBy('id');
         $paid = PaymentAllocation::query()->whereIn('payment_id', $payments->keys()->all())->orderBy('id')->get();
         $spent = PaymentAllocation::query()->whereNotNull('credit_id')->where('created_at', '>', $after)->where('created_at', '<=', $until)->orderBy('id')->get();
         $lineSpent = PaymentAllocation::query()->whereNotNull('from_line_id')->where('created_at', '>', $after)->where('created_at', '<=', $until)->orderBy('id')->get();

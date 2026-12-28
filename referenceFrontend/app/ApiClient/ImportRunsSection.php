@@ -18,16 +18,14 @@ final readonly class ImportRunsSection
      * @param  bool  $mayStartRuns  Whether the caller may start a run (`startImportRun`).
      * @param  bool  $mayLinkRecords  Whether the caller may link a record a run could not place to a person (`linkImportedRecord`).
      * @param  bool  $mayUnlinkRecords  Whether the caller may undo such a link (`removeImportLink`).
-     * @param  bool  $maySettleGoneRecords  Whether the caller may settle a record gone from the source (`settleGoneImportRecord`).
      * @param  bool  $mayRefreshPeople  Whether the caller may bring one person up to date from the source (`refreshPersonFromImport`).
-     * @param  int  $waitingForAPerson  How many records the newest finished run of the whole source left waiting for a person: one it could not place that nobody has linked since, and one gone from the source that nobody has settled. Worked out as it is read.
+     * @param  int  $waitingForAPerson  How many records the newest finished run of the whole source left waiting for a person: a person's record it could not place that nobody has linked since. Worked out as it is read.
      */
     public function __construct(
         public string $pluginId,
         public bool $mayStartRuns,
         public bool $mayLinkRecords,
         public bool $mayUnlinkRecords,
-        public bool $maySettleGoneRecords,
         public bool $mayRefreshPeople,
         public int $waitingForAPerson,
     ) {}
@@ -46,7 +44,6 @@ final readonly class ImportRunsSection
             mayStartRuns: Decode::asBool(Decode::field($data, 'mayStartRuns')),
             mayLinkRecords: Decode::asBool(Decode::field($data, 'mayLinkRecords')),
             mayUnlinkRecords: Decode::asBool(Decode::field($data, 'mayUnlinkRecords')),
-            maySettleGoneRecords: Decode::asBool(Decode::field($data, 'maySettleGoneRecords')),
             mayRefreshPeople: Decode::asBool(Decode::field($data, 'mayRefreshPeople')),
             waitingForAPerson: Decode::asInt(Decode::field($data, 'waitingForAPerson')),
         );
@@ -64,7 +61,6 @@ final readonly class ImportRunsSection
         $fields['mayStartRuns'] = $this->mayStartRuns;
         $fields['mayLinkRecords'] = $this->mayLinkRecords;
         $fields['mayUnlinkRecords'] = $this->mayUnlinkRecords;
-        $fields['maySettleGoneRecords'] = $this->maySettleGoneRecords;
         $fields['mayRefreshPeople'] = $this->mayRefreshPeople;
         $fields['waitingForAPerson'] = $this->waitingForAPerson;
 

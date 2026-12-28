@@ -60,7 +60,6 @@ final class MembershipValuesTest extends TestCase
     public function test_each_writer_of_a_span_records_its_own_source(): void
     {
         $this->assertSame(PeriodSource::Import, MembershipWriter::Import->periodSource());
-        $this->assertSame(PeriodSource::Import, MembershipWriter::Settlement->periodSource());
         $this->assertSame(PeriodSource::Assignment, MembershipWriter::Assignment->periodSource());
         $this->assertSame(PeriodSource::Payment, MembershipWriter::Payment->periodSource());
     }

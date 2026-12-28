@@ -147,6 +147,26 @@ final class ImportPlansTest extends ImportsTestCase
         $this->assertSame(36000, $this->madeFor($source, 'lv3')->price_amount, 'The plan is changed no more.');
     }
 
+    public function test_a_plan_the_source_no_longer_gives_is_listed_once_and_the_plan_made_stays(): void
+    {
+        $source = $this->source(['readsPlans']);
+        $name = 'Weekend '.$this->tail();
+        $kept = self::level('lv5', 'Kept '.$this->tail(), 3000, ImportFields::TERM_MONTHLY);
+        $this->held->hold($source->name(), self::level('lv4', $name, 2000, ImportFields::TERM_MONTHLY), $kept);
+        $this->importFrom($source);
+        $plan = $this->madeFor($source, 'lv4');
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $kept);
+
+        $run = $this->importFrom($source);
+        $again = $this->importFrom($source);
+
+        $gone = 'The source no longer gives this plan; the plan made from it stays, not offered to the public. Name another plan for a record of the source that still names it, in the plan map.';
+        $this->assertContains(['plans', 'lv4', $gone, null], $this->differencesOf($run));
+        $this->assertNotContains(['plans', 'lv4', $gone, null], $this->differencesOf($again), 'Its link ended, so it is listed once.');
+        $this->assertSame([$name, false], [$this->stored(Plan::class)->whereKey($plan->id)->sole()->name, $this->stored(Plan::class)->whereKey($plan->id)->sole()->public_can_buy]);
+    }
+
     public function test_a_run_that_made_a_plan_tells_each_holder_of_the_membership_role_once(): void
     {
         $holder = $this->membershipHolder();

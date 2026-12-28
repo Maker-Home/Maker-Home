@@ -221,7 +221,6 @@
   "setToolAgeLines": {"ageLines": [{"fromAge": 0, "line": "notAtAll"}, {"fromAge": 16, "line": "withGuardian"}]},
   "setToolCertifications": {"certificationIds": ["@certificationId"]},
   "settleChargeByHand": {"outcome": "taken"},
-  "settleGoneImportRecord": {"pluginId": "@pluginId", "type": "people", "sourceReference": "Holders sourceReference"},
   "settleRefundByHand": {"outcome": "givenBack"},
   "signAgreement": {"documentId": "@documentId", "versionNumber": 1, "nameAsSigned": "Example Person"},
   "startCheckout": {"invoiceIds": ["@invoiceId"], "pluginId": "@pluginId", "redirect": {"returnUrl": "https://frontend.example.org/paid", "cancelUrl": "https://frontend.example.org/back", "state": "holdersCheckoutState"}},

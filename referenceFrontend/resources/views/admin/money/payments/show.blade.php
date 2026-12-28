@@ -3,8 +3,8 @@
     W-15, W-123, ADM-1), a record's page with no field of its own, under its head (<x-record-head>, the part
     #paymentHead), which stays in view: the way back and stepping ($steps), the payment by its reference, and
     in the head's line its amount, its payer and the day it was received, with "Waiting for a decision" in
-    the warning tone where it waits for the treasurer's decision and "Disputed" in the danger tone where the
-    read gives a dispute; under it, in small type, its method and its Reference, the charge's id at the
+    the warning tone where it waits for the treasurer's decision, "Disputed" in the danger tone where the
+    read gives a dispute and "Voided" for a voided payment, which pays nothing; under it, in small type, its method and its Reference, the charge's id at the
     payment company, where it has one. It has no Save. More holds its acts, each
     drawn disabled for a person who may not make the call it makes: while something is left to give back
     ($left), Refund (a payment made through the payment company, with no dispute that stops it,
@@ -20,7 +20,7 @@
     to. Payment: the card Details, the payer, a link to their page; Billed to, the legal name the payment keeps
     where it differs from the payer's name (MEM-13); what is Left as credit; the Dispute, its state as a link
     to it, where the read gives one; the Charge that took it; who Recorded it manually; what it Paid for; Where
-    it came from, Imported; its Note, each where the read gives it; and, where the payment has a posting to
+    it came from, Imported; why it was Voided; its Note, each where the read gives it; and, where the payment has a posting to
     the books the person may read, its posting line (<x-feature::accounting.posting-line>, the part
     #paymentPosting) with Retry where it offers one. Then What it paid, each line it paid on its invoice ($paidLines, every page of the payment's include, as
     $refunds is of its refunds). Refunds: for a payment the import brought
@@ -58,6 +58,9 @@
             @endif
             @if ($payment->dispute !== null)
                 <x-status tone="danger" data-testid="paymentDisputed">Disputed</x-status>
+            @endif
+            @if ($payment->voidedAt !== null)
+                <x-status data-testid="paymentVoided">Voided</x-status>
             @endif
             <span class="text-secondary" data-testid="paymentLine">{{ MoneyWords::money($payment->amount) }} from {{ $payment->payer->name }}, received {{ MembershipWords::day($payment->receivedOn) }}.</span>
         </x-slot:line>
@@ -144,6 +147,9 @@
                         @endif
                         @if ($payment->broughtByImport)
                             <dt>Where it came from</dt><dd data-testid="imported">Imported</dd>
+                        @endif
+                        @if ($payment->voidedAt !== null)
+                            <dt>Voided</dt><dd data-testid="paymentVoidReason">{{ $payment->voidReason }}</dd>
                         @endif
                         @if ($payment->note !== null)
                             <dt>Note</dt><dd data-testid="note">{{ $payment->note }}</dd>

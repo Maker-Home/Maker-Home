@@ -44,12 +44,14 @@ use Illuminate\Database\Eloquent\Builder;
  * own; a record that gives no first day is brought as what the import itself saw, from the day of the run,
  * so no paid day before the first run is claimed and no lapse is filled in. A person who changes level
  * brings a new record, and the membership their old record led to is ended on the day before the new
- * record's first day, or before the run, with its links ended as moved; a record simply gone from the source
- * ends nothing. Only a record the source has in force is a membership: one switched off opens nothing,
- * writes no span and is counted, and one linked to a membership the source bills ends it at once, on the
- * day before the run or the last paid day where that is earlier, so it reads ended and never in grace,
- * unless another record read in the run that leads to it is in force. What the source says of every record
- * is kept beside it, and nothing here reads the first day joined or whether it renews automatically.
+ * record's first day, or before the run, with its links ended as moved. Only a record the source has in
+ * force is a membership: one switched off opens nothing, writes no span and is counted, and one linked to a
+ * membership the source bills ends it at once, on the day before the run or the last paid day where that is
+ * earlier, so it reads ended and never in grace, unless another record read in the run that leads to it is
+ * in force. A whole run ends in the same way a membership the source bills that no record read leads to,
+ * its links ended as gone, and leaves one this system bills, listed (MIG-3, MIG-25). What the source says of
+ * every record is kept beside it, and nothing here reads the first day joined or whether it renews
+ * automatically.
  */
 final readonly class MembershipImport
 {
@@ -75,15 +77,17 @@ final readonly class MembershipImport
     /**
      * Place every record of memberships a run read: those of a household's members after the rest, so a
      * household's membership is placed from its payer's record before its members' are linked to it;
-     * then end what the people who moved to another plan held on the old one.
+     * then end what the people who moved to another plan held on the old one, and for a whole run what no
+     * record read leads to.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  list<ImportedRecord>  $records  The records, in the source's order.
      * @param  array<string, Plan>  $planMap  The source's plans mapped to plans here.
      * @param  ImportTally  $tally  What the run has done.
      * @param  array<string, string>  $noPlan  Why each of the source's plans that maps to none gives none, by the source's id for it, where that is known.
+     * @param  bool  $wholeSource  Whether the run read the whole source, so what it did not give is ended.
      */
-    public function placeAll(int $pluginId, array $records, array $planMap, ImportTally $tally, array $noPlan = []): void
+    public function placeAll(int $pluginId, array $records, array $planMap, ImportTally $tally, array $noPlan = [], bool $wholeSource = false): void
     {
         $inForce = [];
         foreach ($records as $record) {
@@ -108,6 +112,110 @@ final readonly class MembershipImport
             $this->place($pluginId, $record, $planMap, $tally, true, $written, $placed, $inForce, $noPlan);
         }
         $this->endMoved($pluginId, $written, $placed, $tally);
+        if ($wholeSource) {
+            $this->endGone($pluginId, $tally);
+        }
+    }
+
+    /**
+     * End each membership the source bills whose links a whole run did not read and that no record read
+     * leads to (MIG-3): a household's membership one member's record stopped leading to is still given by
+     * the others', and that record's link alone ends. It ends as one the source switched off does
+     * ({@see end()}), on the day before the run, or its last paid day where that is earlier, every link that
+     * led to it ending as gone, counted changed and listed by its holder, or by who pays for a household's.
+     * One this system bills is listed and left. One that has ended already, or that the run ended for a move
+     * to another plan, has its links ended and nothing more. A read that gave no membership ends none. While
+     * the migration that lets a link end so is pending, each is listed and left.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  ImportTally  $tally  What the run has done.
+     */
+    private function endGone(int $pluginId, ImportTally $tally): void
+    {
+        $type = ImportType::Memberships->value;
+        $read = $tally->readOf(ImportType::Memberships);
+        if ($read === []) {
+            // A source that gives no membership at all ends none, as one that gives no plan ends no plan.
+            return;
+        }
+        $byMembership = [];
+        foreach ($this->links->notAmong($pluginId, ImportLinkType::Membership, $read) as $link) {
+            $byMembership[$link->localId()][] = $link;
+        }
+        $ledTo = $this->stillLedTo($pluginId, array_keys($byMembership), $read);
+        $yesterday = MembershipDetails::addDays($this->days->today(), -1);
+        foreach ($byMembership as $membershipId => $links) {
+            $membership = Membership::query()->whereKey($membershipId)->first();
+            $holder = $membership === null ? null : $this->holderOf($membership);
+            $reference = $links[0]->source_reference;
+            if (! $this->links->canEndGone()) {
+                $tally->difference($type, $reference, PeopleImport::UPGRADE_PENDING, $holder);
+
+                continue;
+            }
+            $history = $membership === null || isset($ledTo[$membershipId]) || $tally->wasEnded($membershipId)
+                || ($membership->ends_on !== null && $membership->ends_on < $this->days->today());
+            if (! $history && ! $membership->isInChargeElsewhere()) {
+                $tally->count(ImportOutcome::Unchanged);
+                $tally->difference($type, $reference, 'The source no longer gives it, but this system bills it, so the import leaves it.', $holder);
+
+                continue;
+            }
+            if ($history) {
+                $this->connections->connection()->transaction(function () use ($links): void {
+                    foreach ($links as $link) {
+                        $this->links->end($link, ImportLinkEnd::Gone);
+                    }
+                });
+
+                continue;
+            }
+            $paidThrough = self::latestOf(array_values(array_map(fn (MembershipPeriod $period): ?string => $this->memberships->getPaidThrough($period), MembershipPeriod::query()->where('membership_id', $membership->id)->get()->all())));
+            $endsOn = $paidThrough !== null && $paidThrough < $yesterday ? $paidThrough : $yesterday;
+            $outcome = $this->end($membership, $endsOn, $this->links->toMemberships($pluginId, [$membership->id]), ImportLinkEnd::Gone, $tally, $reference);
+            $tally->count($outcome);
+            if ($outcome === ImportOutcome::Changed) {
+                // The day it ended on is a field of its holder's account that a line's readers may not see (SEC-10, API-5).
+                $tally->difference($type, $reference, 'The source no longer gives it, so it was ended.', $holder);
+            }
+        }
+    }
+
+    /**
+     * The memberships among some that a record read in the run still leads to: a household's membership
+     * that one member's record stopped leading to is still given by the others'.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  list<int>  $membershipIds  The memberships' row keys.
+     * @param  list<string>  $read  The source's ids of the records read.
+     * @return array<int, true> By the membership's row key.
+     */
+    private function stillLedTo(int $pluginId, array $membershipIds, array $read): array
+    {
+        $given = array_fill_keys($read, true);
+        $ledTo = [];
+        foreach ($this->links->toMemberships($pluginId, $membershipIds) as $link) {
+            if (isset($given[$link->source_reference])) {
+                $ledTo[$link->localId()] = true;
+            }
+        }
+
+        return $ledTo;
+    }
+
+    /**
+     * The person a membership's line names: its holder, or who pays for a household's now.
+     *
+     * @param  Membership  $membership  The membership.
+     */
+    private function holderOf(Membership $membership): ?int
+    {
+        if ($membership->household_id === null) {
+            return $membership->person_id;
+        }
+        $payer = Household::query()->whereKey($membership->household_id)->value('payer_person_id');
+
+        return is_int($payer) ? $payer : null;
     }
 
     /**
@@ -312,9 +420,35 @@ final readonly class MembershipImport
         }
         $yesterday = MembershipDetails::addDays($this->days->today(), -1);
         $endsOn = $imported->paidThrough !== null && $imported->paidThrough < $yesterday ? $imported->paidThrough : $yesterday;
+        $outcome = $this->end($membership, $endsOn, $links, ImportLinkEnd::NotInForce, $tally, $imported->externalId);
+        if ($outcome === ImportOutcome::Changed) {
+            // The day it ended on is a field of its holder's account that a line's readers may not see (SEC-10, API-5).
+            $tally->difference(ImportType::Memberships->value, $imported->externalId, 'The source has disabled it, so it was ended.', $holder->id);
+        }
+
+        return $outcome;
+    }
+
+    /**
+     * End a membership the source bills on a last day, in one transaction: every span that reads later is
+     * corrected down to that day, never below its own first day; its last day is set through the writer, so
+     * it reads ended from the day after and never in grace; and each live link given that led to it ends,
+     * while the migration that allows that end is not pending. A refusal of the writer writes nothing and is
+     * listed.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  string  $endsOn  Its last day, `Y-m-d`, before today.
+     * @param  list<ImportLink>  $links  The live links that led to it.
+     * @param  ImportLinkEnd  $why  Why they end.
+     * @param  ImportTally  $tally  What the run has done.
+     * @param  string  $reference  The source's id the line of a refusal names.
+     * @return ImportOutcome Changed, unchanged where nothing was written, or refused.
+     */
+    private function end(Membership $membership, string $endsOn, array $links, ImportLinkEnd $why, ImportTally $tally, string $reference): ImportOutcome
+    {
         $before = $membership->ends_on;
         try {
-            $written = $this->connections->connection()->transaction(function () use ($membership, $endsOn, $links): bool {
+            $written = $this->connections->connection()->transaction(function () use ($membership, $endsOn, $links, $why): bool {
                 $any = false;
                 foreach (MembershipPeriod::query()->where('membership_id', $membership->id)->orderBy('id')->get() as $period) {
                     $any = $this->shorten($period, $this->memberships->getPaidThrough($period), $endsOn) || $any;
@@ -323,9 +457,9 @@ final readonly class MembershipImport
                 if ($ended instanceof Refusal) {
                     throw new RecordRefused($ended);
                 }
-                if ($this->links->canEndNotInForce()) {
+                if ($this->links->canEndAs($why)) {
                     foreach ($links as $link) {
-                        $this->links->end($link, ImportLinkEnd::NotInForce);
+                        $this->links->end($link, $why);
                         $any = true;
                     }
                 }
@@ -333,17 +467,12 @@ final readonly class MembershipImport
                 return $any;
             });
         } catch (RecordRefused $refused) {
-            $tally->refused(ImportType::Memberships->value, $imported->externalId, $refused->refusal->message);
+            $tally->refused(ImportType::Memberships->value, $reference, $refused->refusal->message);
 
             return ImportOutcome::Refused;
         }
-        if (! $written && $before === $membership->ends_on) {
-            return ImportOutcome::Unchanged;
-        }
-        // The day it ended on is a field of its holder's account that a line's readers may not see (SEC-10, API-5).
-        $tally->difference(ImportType::Memberships->value, $imported->externalId, 'The source has disabled it, so it was ended.', $holder->id);
 
-        return ImportOutcome::Changed;
+        return ! $written && $before === $membership->ends_on ? ImportOutcome::Unchanged : ImportOutcome::Changed;
     }
 
     /**
@@ -611,12 +740,12 @@ final readonly class MembershipImport
      * for, that the source bills, that a live link of this source leads to from a record of the same
      * person at the source as a record placed now, and that no record read in this run leads to; one that
      * only another of the person's records led to, as with a person merged from two records one of which
-     * is gone, is listed as gone and never ended (MIG-3). Each such membership ends as a correction of each span that reads later, never
+     * is gone, is the whole run's to end as gone (MIG-3). Each such membership ends as a correction of each span that reads later, never
      * below the span's own first day: on the day before the earliest first day of their records placed
      * now where that day comes after the old membership began, as with a source that gives each level its
      * own first day; else on the day before the run, since a source that keeps one member-since day across
      * a change of level, or gives no first day at all, says nothing of when the level changed. Every live link that led to it ends, as
-     * moved to another plan, in the transaction that corrects its spans, so later runs neither count it
+     * moved to another plan, in the transaction that corrects its spans, so later runs neither end it
      * as gone nor list it again; while the migration that allows that end is pending the links
      * stay live. The difference says only that it was ended, since the day a membership is paid through
      * is a field of its holder's account that a line's readers may not see (SEC-10, API-5). One this
@@ -651,7 +780,7 @@ final readonly class MembershipImport
                     continue;
                 }
                 if (array_filter($links, fn (ImportLink $link): bool => isset($references[$this->links->personReferenceOf($link) ?? ''])) === []) {
-                    // No record of this person at the source leads to it, as when a merged person's other record is gone: listed as gone, never ended (MIG-3).
+                    // No record of this person at the source leads to it, as when a merged person's other record is gone: a whole run ends it as gone (MIG-3).
                     continue;
                 }
                 $reference = $links[0]->source_reference;

@@ -502,7 +502,6 @@ enum PermissionKey: string
     case SystemImportLinkCreate = 'system.importLink.create';
     case SystemImportLinkDelete = 'system.importLink.delete';
     case SystemImportRunCreate = 'system.importRun.create';
-    case SystemImportRunSettleGoneRecord = 'system.importRun.settleGoneRecord';
     case SystemImportRunView = 'system.importRun.view';
     case SystemIncomingWebhookReplay = 'system.incomingWebhook.replay';
     case SystemIncomingWebhookView = 'system.incomingWebhook.view';

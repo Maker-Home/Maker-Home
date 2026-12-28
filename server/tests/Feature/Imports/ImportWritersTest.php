@@ -22,6 +22,7 @@ use App\Models\People\Person;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Imports\HandLinks;
 use App\Services\Imports\ImportLinkColumns;
+use App\Services\Imports\PeopleImport;
 use App\Services\Memberships\MembershipStatusService;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
@@ -148,7 +149,7 @@ final class ImportWritersTest extends ImportsTestCase
         $this->assertSame(1, $listed, 'The transaction around the reads is still usable.');
     }
 
-    public function test_links_read_as_live_and_the_hand_settlements_are_refused_while_the_link_end_migration_is_pending(): void
+    public function test_links_read_as_live_and_a_hand_unlink_is_refused_while_the_link_end_migration_is_pending(): void
     {
         $source = $this->source();
         $plan = $this->memberships->plan();
@@ -162,7 +163,7 @@ final class ImportWritersTest extends ImportsTestCase
         // The link columns and the services built remember what they saw, so both are forgotten around the rename.
         $forget = $this->forgetBuiltServices(...);
 
-        [$charged, $brought, $unlinked, $settled, $listed] = DB::transaction(static function () use ($window, $app, $forget, $source, $person, $membership): array {
+        [$charged, $brought, $unlinked, $listed] = DB::transaction(static function () use ($window, $app, $forget, $source, $person, $membership): array {
             $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN ended_at TO ended_at_aside'));
             $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN person_reference TO person_reference_aside'));
             $app->forgetInstance(ImportLinkColumns::class);
@@ -172,7 +173,6 @@ final class ImportWritersTest extends ImportsTestCase
                 $app->make(ContactDetailsOwnership::class)->isManagedExternally($person),
                 $app->make(MembershipImportFreshness::class)->getLastImportedAt([$membership])[$membership->id] !== null,
                 $links->unlinkPerson($source, $person),
-                $links->settleGone($source, 'memberships', 'w1:one', null),
                 $app->make(MembershipRepository::class)->views([$membership])[0]->status,
             ];
             $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN ended_at_aside TO ended_at'));
@@ -184,14 +184,12 @@ final class ImportWritersTest extends ImportsTestCase
         $this->assertTrue($charged, 'Every link reads as live.');
         $this->assertTrue($brought);
         $this->assertSame(MembershipStatus::Good, $listed);
-        foreach ([$unlinked, $settled] as $refused) {
-            $this->assertInstanceOf(Refusal::class, $refused);
-            $this->assertSame(RefusalCode::Unavailable, $refused->code);
-        }
+        $this->assertInstanceOf(Refusal::class, $unlinked);
+        $this->assertSame(RefusalCode::Unavailable, $unlinked->code);
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'w1')->sole()->ended_at, 'Nothing was ended.');
     }
 
-    public function test_the_hand_settlements_are_refused_and_nothing_is_ended_while_only_the_person_of_a_link_is_pending(): void
+    public function test_the_hand_links_are_refused_and_nothing_is_ended_while_only_the_person_of_a_link_is_pending(): void
     {
         $source = $this->source();
         $this->mapPlans($source, ['one' => $this->memberships->plan()]);
@@ -214,7 +212,6 @@ final class ImportWritersTest extends ImportsTestCase
             $links = $app->make(HandLinks::class);
             $answer = [
                 $links->unlinkPerson($source, $person),
-                $links->settleGone($source, 'memberships', 'w2:one', null),
                 $links->linkPerson($source, 'w2', $other),
             ];
             $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links RENAME COLUMN person_reference_aside TO person_reference'));
@@ -227,6 +224,37 @@ final class ImportWritersTest extends ImportsTestCase
             $this->assertSame(RefusalCode::Unavailable, $refused->code);
         }
         $this->assertSame(0, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->whereNotNull('ended_at')->count(), 'Nothing was ended.');
+    }
+
+    public function test_while_the_migration_that_lets_a_link_end_as_gone_is_pending_a_run_ends_nothing_as_gone_and_lists_it(): void
+    {
+        $source = $this->source();
+        $this->mapPlans($source, ['one' => $this->memberships->plan()]);
+        $kept = [self::personRecord('w4', 'Staying Sample'), self::membershipRecord('w4:one', 'w4', 'one', $this->day(-5), $this->day(25))];
+        $this->held->hold($source->name(), self::personRecord('w3', 'Leaving Sample'), self::membershipRecord('w3:one', 'w3', 'one', $this->day(-5), $this->day(25)), ...$kept);
+        $this->importFrom($source);
+        $person = $this->linked($source, 'w3');
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), ...$kept);
+        $window = $this->app->make(MigrationWindow::class);
+        // Other tests' links may have ended as gone already, so the check as it stood is put back without reading them.
+        $check = static fn (string $ends): bool => $window->during(static fn (): bool => DB::statement('ALTER TABLE import_links DROP CONSTRAINT import_links_end_known')
+            && DB::statement("ALTER TABLE import_links ADD CONSTRAINT import_links_end_known CHECK ((ended_at IS NULL) = (end_type IS NULL) AND (end_type IS NULL OR end_type IN ({$ends}))) NOT VALID"));
+        $check("'undone', 'leftHousehold', 'movedPlan', 'notInForce'");
+        $this->app->forgetInstance(ImportLinkColumns::class);
+        $this->forgetBuiltServices();
+        try {
+            $run = $this->importFrom($source);
+        } finally {
+            $check("'undone', 'leftHousehold', 'movedPlan', 'notInForce', 'gone'");
+            $this->app->forgetInstance(ImportLinkColumns::class);
+            $this->forgetBuiltServices();
+        }
+
+        $this->assertContains(['people', 'w3', PeopleImport::UPGRADE_PENDING, $person->id], $this->differencesOf($run));
+        $this->assertContains(['memberships', 'w3:one', PeopleImport::UPGRADE_PENDING, $person->id], $this->differencesOf($run));
+        $this->assertSame(2, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->whereIn('source_reference', ['w3', 'w3:one'])->whereNull('ended_at')->count(), 'Nothing was ended.');
+        $this->assertNull($this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'w3:one')->sole()->localId())->sole()->ends_on);
     }
 
     public function test_a_household_is_closed_only_once_its_payer_is_alone_and_a_place_starts_in_order(): void

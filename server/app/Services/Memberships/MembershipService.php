@@ -64,8 +64,7 @@ use Illuminate\Database\Eloquent\Model;
  * guard, inside the write's transaction and on the membership's row read again there under a shared lock:
  * while the import source bills the membership only the import writes its dates, and the import never
  * writes one this system bills. Whether a write is the import's is decided from the actor, whose origin only
- * an import run sets, whatever writer a caller names; an admin's settlement of a record gone from the source
- * is held to the import's side of the guard, and the guard has no override. A merge moving a membership to
+ * an import run sets, whatever writer a caller names, and the guard has no override. A merge moving a membership to
  * the person kept changes no date and does not pass it. The membership keeps the day its present biller
  * took charge of it, and nothing dated before that day is announced. The people a write names are read
  * again under a lock inside its transaction, so nothing is written about a person a merge has just folded
@@ -1103,8 +1102,7 @@ final readonly class MembershipService implements MembershipRepository
 
     /**
      * The biller guard (MIG-14, MIG-25): whether a writer may write a membership's dates. While the
-     * import source bills it only the import does, and an admin's settlement of a record gone from the
-     * source; while this system bills it neither ever does.
+     * import source bills it only the import does; while this system bills it the import never does.
      *
      * @param  Membership  $membership  The membership as stored, read under a lock in the write's transaction.
      * @param  MembershipWriter  $writer  What writes, as {@see writerOf()} decided it.
@@ -1112,7 +1110,7 @@ final readonly class MembershipService implements MembershipRepository
      */
     private function guard(Membership $membership, MembershipWriter $writer): ?Refusal
     {
-        $sourceWriter = $writer === MembershipWriter::Import || $writer === MembershipWriter::Settlement;
+        $sourceWriter = $writer === MembershipWriter::Import;
         if ($membership->isInChargeElsewhere()) {
             return $sourceWriter ? null : $this->inChargeElsewhere(false);
         }

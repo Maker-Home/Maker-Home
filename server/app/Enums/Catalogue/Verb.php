@@ -87,8 +87,6 @@ enum Verb: string
 
     case Repost = 'repost';
 
-    case SettleGoneRecord = 'settleGoneRecord';
-
     case Confirm = 'confirm';
 
     case ReleaseCredit = 'releaseCredit';

@@ -6,6 +6,7 @@ namespace App\Services\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportOutcome;
 use App\Enums\WorkingTable;
@@ -41,8 +42,9 @@ use Illuminate\Database\Query\Builder;
  * canceled at the source is brought and linked, one linked and canceled at the source and live here is
  * canceled ({@see Registrations::cancelBrought()}), one canceled here is left and counted refused with the
  * cause its cancel names, since this system is in charge of it, one live in both has its guests brought up
- * to date and nothing else, one the session's list has stopped giving is listed as gone and left, and a
- * person who already holds a registration here for the session keeps that one seat, the source's linked to
+ * to date and nothing else, one the session's list has stopped giving is canceled as one canceled at the
+ * source is, its link ended as gone, unless its person was checked in here, which is listed and left, or the
+ * session is over, which keeps it as history with its link ended, and a person who already holds a registration here for the session keeps that one seat, the source's linked to
  * nothing and listed. A session changed here still takes its registrations, each a record of its own, and a
  * session canceled here takes none, listed. More registrations than the seats left are all brought, since
  * each person holds a seat there and paid or owes there: the session stands full, its seats left never below
@@ -79,8 +81,14 @@ final readonly class ImportedRegistrations
     /** What the run lists of a session canceled here whose source gives registrations not brought. */
     public const string EVENT_CANCELED_HERE = 'It was canceled here, so no registration is brought to it.';
 
-    /** What the run lists of a linked registration the session's list has stopped giving. */
-    public const string GONE = 'The source no longer gives it; the import ends nothing here for it, so it waits for an admin to settle.';
+    /** What the run lists of a linked registration the session's list has stopped giving, which it canceled. */
+    public const string GONE = 'The source no longer gives it, so it was canceled here.';
+
+    /** What the run lists of a linked registration the session's list has stopped giving whose person was checked in here. */
+    public const string GONE_CHECKED_IN = 'The source no longer gives it, but the person was checked in here, so the import leaves it.';
+
+    /** What the run lists of a linked registration the source canceled whose person was checked in here. */
+    public const string CANCELED_CHECKED_IN = 'The source canceled it, but the person was checked in here, so the import leaves it.';
 
     /** The comparison's line of the registrations of the sessions read. */
     public const string COMPARED = 'registrations';
@@ -130,8 +138,9 @@ final readonly class ImportedRegistrations
      * @param  ImportLink  $sessionLink  The session's link, whose moment says when the import first brought it.
      * @param  ImportedRecord  $record  The session in full.
      * @param  ImportTally  $tally  What the run has done.
+     * @param  bool  $over  Whether the session is over, so what its list stopped giving is kept as history.
      */
-    public function place(int $pluginId, Session $session, ImportLink $sessionLink, ImportedRecord $record, ImportTally $tally): void
+    public function place(int $pluginId, Session $session, ImportLink $sessionLink, ImportedRecord $record, ImportTally $tally, bool $over = false): void
     {
         if (! $this->ready()) {
             return;
@@ -164,7 +173,7 @@ final readonly class ImportedRegistrations
             $reference = (string) $externalId;
             $link = $links[$reference] ?? null;
             if ($link !== null) {
-                $this->bringUpToDate($session, $linked[$link->localId()] ?? null, $reference, $one, $record->externalId, $tally);
+                $this->bringUpToDate($session, $linked[$link->localId()] ?? null, $reference, $one, $record->externalId, $over, $tally);
             } elseif (! $one['canceled']) {
                 $this->bringOne($pluginId, $session, $reference, $one, $record->externalId, $tally);
             } else {
@@ -172,7 +181,7 @@ final readonly class ImportedRegistrations
                 $tally->count(ImportOutcome::Unchanged);
             }
         }
-        $this->listGone($pluginId, $session, array_map(strval(...), array_keys($read)), $tally);
+        $this->endGone($pluginId, $session, array_map(strval(...), array_keys($read)), $over, $tally);
         $this->passOverEndedBefore($session, $sessionLink);
         $this->listOver($session, $record->externalId, $tally);
     }
@@ -223,6 +232,32 @@ final readonly class ImportedRegistrations
 
         return array_values(array_map(intval(...), Registration::query()->where('session_id', $session->id)->whereNull('canceled_at')
             ->whereExists(fn (Builder $links): Builder => $this->registrationLinks($links))->pluck('id')->all()));
+    }
+
+    /**
+     * Cancel every live registration of a session that an import brought, as one the source canceled is
+     * ({@see Registrations::cancelBrought()}), and end every live link of a registration of the session as
+     * gone, inside the open transaction: for a session the source deleted, which the run cancels here.
+     *
+     * @param  int  $pluginId  The source's plugin record.
+     * @param  Session  $session  The session.
+     */
+    public function endAllOf(int $pluginId, Session $session): void
+    {
+        if (! $this->ready()) {
+            return;
+        }
+        foreach (Registration::query()->whereKey($this->broughtOf($session))->orderBy('id')->get() as $registration) {
+            if (Registrations::wasBrought($registration)) {
+                $this->registrations->cancelBrought($registration);
+            }
+        }
+        $links = $this->columns->live(ImportLink::query())->where('plugin_id', $pluginId)->where('type', ImportLinkType::Registration->value)
+            ->whereIn('registration_id', static fn (Builder $registrations): Builder => $registrations->select('id')->from('registrations')->where('session_id', $session->id))
+            ->orderBy('id')->get();
+        foreach ($links as $link) {
+            $this->links->end($link, ImportLinkEnd::Gone);
+        }
     }
 
     /**
@@ -382,7 +417,8 @@ final readonly class ImportedRegistrations
 
     /**
      * Bring a linked registration up to date: cancel it where the source canceled it and it is live here,
-     * leave it and count it refused for one canceled here that the source still gives live, and
+     * unless the session is over, which keeps it as history, or its person was checked in here, which is
+     * this system's record, listed and left; leave it and count it refused for one canceled here that the source still gives live, and
      * otherwise bring its guests up to date where they differ.
      *
      * @param  Session  $session  The session.
@@ -390,9 +426,10 @@ final readonly class ImportedRegistrations
      * @param  string  $externalId  The source's id for it.
      * @param  array{person: ?string, guests: int, canceled: bool}  $one  What was read of it.
      * @param  string  $sessionId  The source's id for the session.
+     * @param  bool  $over  Whether the session is over.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function bringUpToDate(Session $session, ?Registration $registration, string $externalId, array $one, string $sessionId, ImportTally $tally): void
+    private function bringUpToDate(Session $session, ?Registration $registration, string $externalId, array $one, string $sessionId, bool $over, ImportTally $tally): void
     {
         if ($registration === null || $registration->session_id !== $session->id) {
             $tally->count(ImportOutcome::Unchanged);
@@ -410,6 +447,17 @@ final readonly class ImportedRegistrations
             return;
         }
         if ($one['canceled']) {
+            if ($over) {
+                $tally->count(ImportOutcome::Unchanged);
+
+                return;
+            }
+            if (CheckIn::query()->where('registration_id', $registration->id)->whereNotNull('checked_in_at')->exists()) {
+                $tally->count(ImportOutcome::Unchanged);
+                $tally->difference(self::LINE_TYPE, $externalId, self::CANCELED_CHECKED_IN, $registration->person_id);
+
+                return;
+            }
             $this->registrations->cancelBrought($registration);
             $tally->count(ImportOutcome::Changed);
 
@@ -428,15 +476,21 @@ final readonly class ImportedRegistrations
     }
 
     /**
-     * List each registration of a session, linked from the source, that the session's list has stopped
-     * giving, by its person, and leave it (MIG-3).
+     * End each registration of a session, linked from the source, that the session's list has stopped
+     * giving, in the session's open transaction (MIG-3, MIG-22): one live here is canceled as one the source
+     * canceled is ({@see Registrations::cancelBrought()}), its seat freed and nothing told, and its link ends
+     * as gone, counted changed and listed by its person; one whose person was checked in here is this
+     * system's record, listed and left; and of a session that is over, or one canceled already, the link
+     * alone ends, nothing else of it changing. While the migration that lets a link end so is pending, each
+     * is listed and left.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  Session  $session  The session.
      * @param  list<string>  $given  The source's ids of the registrations the session's list gives.
+     * @param  bool  $over  Whether the session is over.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function listGone(int $pluginId, Session $session, array $given, ImportTally $tally): void
+    private function endGone(int $pluginId, Session $session, array $given, bool $over, ImportTally $tally): void
     {
         $query = $this->columns->live(ImportLink::query())
             ->where('plugin_id', $pluginId)->where('type', ImportLinkType::Registration->value)
@@ -448,10 +502,31 @@ final readonly class ImportedRegistrations
         if ($gone === []) {
             return;
         }
-        $people = Registration::query()->whereKey(array_map(static fn (ImportLink $link): int => $link->localId(), $gone))->pluck('person_id', 'id')->all();
+        $registrations = Registration::query()->whereKey(array_map(static fn (ImportLink $link): int => $link->localId(), $gone))->get()->keyBy('id');
+        $checkedIn = array_fill_keys(CheckIn::query()->whereIn('registration_id', $registrations->keys()->all())->whereNotNull('checked_in_at')->pluck('registration_id')->all(), true);
         foreach ($gone as $link) {
-            $person = $people[$link->localId()] ?? null;
-            $tally->gone(self::LINE_TYPE, $link->source_reference, self::GONE, is_int($person) ? $person : null);
+            $registration = $registrations->get($link->localId());
+            $person = $registration instanceof Registration ? $registration->person_id : null;
+            if (! $this->links->canEndGone()) {
+                $tally->difference(self::LINE_TYPE, $link->source_reference, PeopleImport::UPGRADE_PENDING, $person);
+
+                continue;
+            }
+            if (! $over && isset($checkedIn[$link->localId()])) {
+                $tally->count(ImportOutcome::Unchanged);
+                $tally->difference(self::LINE_TYPE, $link->source_reference, self::GONE_CHECKED_IN, $person);
+
+                continue;
+            }
+            $live = ! $over && $registration instanceof Registration && $registration->canceled_at === null && Registrations::wasBrought($registration);
+            if ($live) {
+                $this->registrations->cancelBrought($registration);
+            }
+            $this->links->end($link, ImportLinkEnd::Gone);
+            $tally->count($live ? ImportOutcome::Changed : ImportOutcome::Unchanged);
+            if ($live) {
+                $tally->difference(self::LINE_TYPE, $link->source_reference, self::GONE, $person);
+            }
         }
     }
 

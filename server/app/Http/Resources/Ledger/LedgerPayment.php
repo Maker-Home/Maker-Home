@@ -36,9 +36,10 @@ use App\Support\Purchases\PaidPurchase;
  * purchase names it, with where it stands and why it was not given, so a payment that could not be applied
  * says what it was for. A payment a plugin took names its charge, the dispute of that charge to a caller who
  * may read disputes, and, by the read alone, each order to refund it that is not settled yet (PAY-11,
- * PAY-16). The payer is named whole, by id and name, so it is given only to a caller who may see both.
+ * PAY-16). A payment an import brought whose record the source deleted is voided, with when and why, and
+ * pays nothing (PAY-5, MIG-3). The payer is named whole, by id and name, so it is given only to a caller who may see both.
  */
-#[Example(['id' => 'Bs5kD8tL', 'reference' => 'PAY-BS5KD8', 'payerLegalName' => 'Sample Q. Member', 'method' => 'plugin', 'receivedOn' => '2030-05-04', 'note' => null, 'awaitingDecision' => false, 'broughtByImport' => false, 'recordedByPersonId' => null, 'providerReference' => 'ch_sample_8812', 'chargeId' => 'Wd8fJ5kE'])]
+#[Example(['id' => 'Bs5kD8tL', 'reference' => 'PAY-BS5KD8', 'payerLegalName' => 'Sample Q. Member', 'method' => 'plugin', 'receivedOn' => '2030-05-04', 'note' => null, 'awaitingDecision' => false, 'broughtByImport' => false, 'recordedByPersonId' => null, 'providerReference' => 'ch_sample_8812', 'chargeId' => 'Wd8fJ5kE', 'voidedAt' => null, 'voidReason' => null])]
 final readonly class LedgerPayment implements PersonRecordResource
 {
     /**
@@ -61,6 +62,8 @@ final readonly class LedgerPayment implements PersonRecordResource
      * @param  ?LedgerPaymentDispute  $dispute  The newest dispute of its charge; null for none. Given only to a caller who may read disputes (`money.dispute.view`).
      * @param  ?Money  $refundable  What may be refunded of it now, tax included: what is left of each line it paid, which a later line that gave back part of a line, as a change of plan's credit, takes off, and of the credit it left awaiting a decision, never more than the payment less what its refunds gave back and its refunds under way hold. The most a refund of it takes. Given by the read alone.
      * @param  ?Reference  $recordedByIntegrationKey  The integration key that recorded it by hand, where a key did; null where a person or the system did.
+     * @param  ?\DateTimeInterface  $voidedAt  When it was voided, after which it pays nothing and leaves no credit; null where it stands.
+     * @param  ?string  $voidReason  Why it was voided; null where it stands.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (API-25). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<PaymentInclude>  $includable  Every include this caller may be given for this payment, asked for or not, one that waits among them (API-25). Given only by a read that sent `include`.
      * @param  ?list<PaymentInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (API-25, SEC-59). Given only by a read that sent `include`.
@@ -87,6 +90,8 @@ final readonly class LedgerPayment implements PersonRecordResource
         /** @var Money|null What may be refunded of it now; given by the read alone. */
         #[Visibility(VisibilityClass::Admin)] #[ReadAlone] #[Derived] public ?Money $refundable,
         #[Visibility(VisibilityClass::Admin)] #[References('integrationKey')] public ?Reference $recordedByIntegrationKey,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $voidedAt,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?string $voidReason,
         /** @var array<string, object> */
         #[Visibility(VisibilityClass::Money)] #[IncludeDependent(PaymentInclude::class)] public ?array $included = null,
         /** @var list<PaymentInclude> */
@@ -157,6 +162,8 @@ final readonly class LedgerPayment implements PersonRecordResource
             $dispute,
             $refundable === null ? null : new Money($refundable, $currency),
             $recordedByIntegrationKey,
+            $view->void?->created_at,
+            $view->void?->reason,
         );
     }
 
