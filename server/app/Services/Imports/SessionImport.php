@@ -29,6 +29,7 @@ use App\Http\Requests\Sessions\SessionFields;
 use App\Jobs\Hooks\RunHookListener;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledSession;
 use App\Listeners\Registrations\TellRegistrationsOfMovedSession;
+use App\Models\Areas\Area;
 use App\Models\Categories\Category;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
@@ -55,6 +56,7 @@ use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
+use App\Support\Sessions\BookedAreaInput;
 use App\Support\Sessions\PricingLevelDetails;
 use App\Support\Sessions\ProgramDetails;
 use App\Support\Sessions\SessionInput;
@@ -87,7 +89,10 @@ use Psr\Clock\ClockInterface;
  * from the session's rows so that a merge of an instructor is no change, decides whether it was changed
  * here and is to be left and listed; a refusal of any step writes nothing of the session, while its
  * registrations are still brought as records of their own. A move gives the reason that it moved in the
- * old member system, and a session with no start, end, place or category, or a value past the operation's
+ * old member system. A session the source gives no place is held in the root area, the first area at the top
+ * not retired, for its whole span, and is satisfied by being in any area here, so the import never moves it
+ * from one area to another; a place the source later gives moves it elsewhere at those words. A session with
+ * no start, end or category, one with no place where no area is at the top, or a value past the operation's
  * own limits, is listed not placed. Nothing is announced or charged; a run tells anybody three things only:
  * a session it publishes ends the open requests for its program, as the system; a move of a session that
  * had not ended tells the people who registered here, never those whose registrations an import brought;
@@ -96,7 +101,7 @@ use Psr\Clock\ClockInterface;
  * and told as after an admin's cancel, by the system (MIG-3, EVT-8). From a source that gives outlines, an
  * ended session is read in full once after it ends, and a session not placed on every run, after the others.
  *
- * @phpstan-type Wanted array{title: ?string, description: string, place: string, audience: ProgramAudience, published: bool, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, startsAt: \DateTimeImmutable, endsAt: \DateTimeImmutable, tags: list<string>, hosts: list<string>}
+ * @phpstan-type Wanted array{title: ?string, description: string, place: string|Area, audience: ProgramAudience, published: bool, memberPrice: ?Money, nonmemberPrice: ?Money, seats: ?int, startsAt: \DateTimeImmutable, endsAt: \DateTimeImmutable, tags: list<string>, hosts: list<string>}
  */
 final readonly class SessionImport
 {
@@ -130,7 +135,7 @@ final readonly class SessionImport
     /** What the run lists of a class it publishes with no instructor, because people registered for it at the source. */
     public const string PUBLISHED_UNTAUGHT = 'Published with no instructor: people registered for it at the source, and none of its hosts can teach it here.';
 
-    /** Why a session the source gives no place is not placed. */
+    /** Why a session the source gives no place is not placed where no area is at the top to hold it. */
     private const string NO_PLACE = 'It gives no place.';
 
     /** Why a published session the source now shows to its admins alone is not changed. */
@@ -266,6 +271,7 @@ final readonly class SessionImport
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
         $general = $this->generalMarks($sourceName);
         $untagged = $this->untaggedCategory($sourceName);
+        $root = self::rootArea();
         $toBring = 0;
         $kept = $read->fromOutlines ? $this->documents->keptRowsOf($pluginId, ImportType::Events) : [];
         foreach ($read->listed as $record) {
@@ -283,7 +289,7 @@ final readonly class SessionImport
 
                 continue;
             }
-            $brought = $this->place($pluginId, $sourceName, $full, $currency, $general, $untagged, $tally);
+            $brought = $this->place($pluginId, $sourceName, $full, $currency, $general, $untagged, $root, $tally);
             if (! $read->fromOutlines) {
                 continue;
             }
@@ -499,12 +505,13 @@ final readonly class SessionImport
      * @param  string  $currency  The organization's currency.
      * @param  EventProgramMarks  $general  What marks the source's events as of type Event.
      * @param  ?Category  $untagged  The category a session with no tag is given; null for none.
+     * @param  ?Area  $root  The root area, which holds a session the source gives no place; null where no area is at the top.
      * @param  ImportTally  $tally  What the run has done.
      * @return bool Whether the session is linked here once it is placed.
      */
-    private function place(int $pluginId, string $sourceName, ImportedRecord $record, string $currency, EventProgramMarks $general, ?Category $untagged, ImportTally $tally): bool
+    private function place(int $pluginId, string $sourceName, ImportedRecord $record, string $currency, EventProgramMarks $general, ?Category $untagged, ?Area $root, ImportTally $tally): bool
     {
-        $wanted = $this->wanted($record, $currency);
+        $wanted = $this->wanted($record, $currency, $root);
         $link = $this->links->find($pluginId, ImportLinkType::Event, $record->externalId);
         if (is_string($wanted)) {
             $step = $wanted === self::NO_PLACE ? "Give it a place at {$sourceName}" : "Correct it at {$sourceName}";
@@ -573,10 +580,11 @@ final readonly class SessionImport
             if ($people === [] && $program->isClass()) {
                 $notes[] = $published ? self::PUBLISHED_UNTAUGHT : self::BROUGHT_AS_DRAFT;
             }
+            $inArea = $wanted['place'] instanceof Area;
             $made = $this->repository->bring(
                 new SessionInput(['programId'], programId: $program->id),
-                new SessionPlaceInput(SessionPlaceType::Elsewhere, words: $wanted['place']),
-                new SessionTimesInput($wanted['startsAt'], $wanted['endsAt']),
+                self::placeInputOf($wanted['place']),
+                new SessionTimesInput($wanted['startsAt'], $wanted['endsAt'], $inArea ? [new BookedAreaInput($wanted['place']->public_id)] : []),
                 $published,
                 $people,
                 $registered,
@@ -950,7 +958,7 @@ final readonly class SessionImport
             }
         }
         if (! self::sameSchedule($session, $wanted)) {
-            $moved = $this->repository->schedule($session, new SessionSchedule($wanted['startsAt'], $wanted['endsAt'], [], new SessionPlaceInput(SessionPlaceType::Elsewhere, words: $wanted['place']), self::MOVE_REASON, byMove: true), true);
+            $moved = $this->repository->schedule($session, self::scheduleOf($session, $wanted), true);
             if ($moved instanceof Refusal) {
                 return $moved;
             }
@@ -1070,12 +1078,62 @@ final readonly class SessionImport
      * Whether a linked session's place, start and end are what was read.
      *
      * @param  Session  $session  The session.
-     * @param  array{place: string, startsAt: \DateTimeImmutable, endsAt: \DateTimeImmutable}  $wanted  What was read.
+     * @param  array{place: string|Area, startsAt: \DateTimeImmutable, endsAt: \DateTimeImmutable}  $wanted  What was read.
      */
     private static function sameSchedule(Session $session, array $wanted): bool
     {
-        return $session->place_type === SessionPlaceType::Elsewhere && $session->place_words === $wanted['place']
+        return self::samePlace($session, $wanted['place'])
             && $session->starts_at->getTimestamp() === $wanted['startsAt']->getTimestamp() && $session->ends_at->getTimestamp() === $wanted['endsAt']->getTimestamp();
+    }
+
+    /**
+     * Whether a linked session is where what was read puts it: elsewhere at the same words, or, for a session
+     * the source gives no place, in any area here, so an admin's choice of area stands.
+     *
+     * @param  Session  $session  The session.
+     * @param  string|Area  $place  The words of a place elsewhere, or the root area.
+     */
+    private static function samePlace(Session $session, string|Area $place): bool
+    {
+        return $place instanceof Area
+            ? $session->place_type === SessionPlaceType::Area
+            : $session->place_type === SessionPlaceType::Elsewhere && $session->place_words === $place;
+    }
+
+    /**
+     * The move that gives a linked session what was read: its start and end, and its place where it is not
+     * there already ({@see samePlace()}); a session moved into the root area books it for its whole span, and
+     * one in an area here keeps its areas, each part moved with its start.
+     *
+     * @param  Session  $session  The session.
+     * @param  array{place: string|Area, startsAt: \DateTimeImmutable, endsAt: \DateTimeImmutable}  $wanted  What was read.
+     */
+    private static function scheduleOf(Session $session, array $wanted): SessionSchedule
+    {
+        $place = $wanted['place'];
+        if (self::samePlace($session, $place)) {
+            return new SessionSchedule($wanted['startsAt'], $wanted['endsAt'], null, null, self::MOVE_REASON, byMove: true);
+        }
+
+        return new SessionSchedule($wanted['startsAt'], $wanted['endsAt'], $place instanceof Area ? [new BookedAreaInput($place->public_id)] : [], self::placeInputOf($place), self::MOVE_REASON, byMove: true);
+    }
+
+    /**
+     * The place a session is given from what was read: elsewhere at the words the source gives, or in the root area.
+     *
+     * @param  string|Area  $place  The words of a place elsewhere, or the root area.
+     */
+    private static function placeInputOf(string|Area $place): SessionPlaceInput
+    {
+        return $place instanceof Area ? new SessionPlaceInput(SessionPlaceType::Area) : new SessionPlaceInput(SessionPlaceType::Elsewhere, words: $place);
+    }
+
+    /**
+     * The root area: the first area at the top, by when it was made, that is not retired; null where there is none.
+     */
+    private static function rootArea(): ?Area
+    {
+        return Area::query()->whereNull('parent_id')->whereNull('retired_at')->orderBy('id')->first();
     }
 
     /**
@@ -1107,9 +1165,10 @@ final readonly class SessionImport
      *
      * @param  ImportedRecord  $record  The session in full.
      * @param  string  $currency  The organization's currency.
+     * @param  ?Area  $root  The root area, which holds a session the source gives no place; null where no area is at the top, when such a session is not placed.
      * @return Wanted|string
      */
-    private function wanted(ImportedRecord $record, string $currency): array|string
+    private function wanted(ImportedRecord $record, string $currency, ?Area $root): array|string
     {
         $fields = $record->fields;
         $start = ImportFields::moment($fields, ImportFields::STARTS_AT);
@@ -1120,7 +1179,7 @@ final readonly class SessionImport
         if (! $end instanceof \DateTimeImmutable) {
             return $end === false ? 'Its end is not a moment with an offset.' : 'It gives no end.';
         }
-        $place = ImportFields::text($fields, ImportFields::PLACE);
+        $place = ImportFields::text($fields, ImportFields::PLACE) ?? $root;
         if ($place === null) {
             return self::NO_PLACE;
         }
@@ -1187,17 +1246,17 @@ final readonly class SessionImport
      *
      * @param  ?string  $title  The title.
      * @param  string  $description  The description.
-     * @param  string  $place  The words of where it is.
+     * @param  string|Area  $place  The words of a place elsewhere, or the root area.
      * @param  array<string, ?Money>  $prices  The prices given, by whose.
      * @param  ?int  $seats  The seat limit.
      * @param  \DateTimeImmutable  $start  Its start.
      * @param  \DateTimeImmutable  $end  Its end.
      */
-    private function beyondLimits(?string $title, string $description, string $place, array $prices, ?int $seats, \DateTimeImmutable $start, \DateTimeImmutable $end): ?string
+    private function beyondLimits(?string $title, string $description, string|Area $place, array $prices, ?int $seats, \DateTimeImmutable $start, \DateTimeImmutable $end): ?string
     {
         $body = [
             'description' => $description,
-            'place' => ['type' => SessionPlaceType::Elsewhere->value, 'words' => $place],
+            'place' => $place instanceof Area ? ['type' => SessionPlaceType::Area->value] : ['type' => SessionPlaceType::Elsewhere->value, 'words' => $place],
             'startsAt' => $start->format(\DateTimeInterface::ATOM),
             'endsAt' => $end->format(\DateTimeInterface::ATOM),
         ];
@@ -1373,8 +1432,8 @@ final readonly class SessionImport
         if ($session->ends_at->getTimestamp() !== $wanted['endsAt']->getTimestamp()) {
             $differences[] = ['field' => 'endsAt', 'source' => $moment($wanted['endsAt']), 'here' => $moment($session->ends_at)];
         }
-        if ($session->place_type !== SessionPlaceType::Elsewhere || $session->place_words !== $wanted['place']) {
-            $differences[] = ['field' => 'place', 'source' => $wanted['place'], 'here' => $session->place_words ?? $session->place_type?->value];
+        if (! self::samePlace($session, $wanted['place'])) {
+            $differences[] = ['field' => 'place', 'source' => is_string($wanted['place']) ? $wanted['place'] : null, 'here' => $session->place_words ?? $session->place_type?->value];
         }
         $published = $session->published_at !== null;
         if ($published !== $wanted['published']) {

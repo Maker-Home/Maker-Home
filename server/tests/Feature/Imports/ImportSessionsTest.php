@@ -28,6 +28,7 @@ use App\Enums\Sessions\SessionRegistration;
 use App\Enums\Sessions\SessionState;
 use App\Jobs\Hooks\RunHookListener;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledSession;
+use App\Models\Areas\Area;
 use App\Models\Categories\Category;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
@@ -42,6 +43,7 @@ use App\Models\Programs\ProgramCategory;
 use App\Models\Registrations\Registration;
 use App\Models\SessionRequests\SessionRequest;
 use App\Models\Sessions\Session;
+use App\Models\Sessions\SessionArea;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Categories\Categories;
 use App\Services\Imports\ImportComparison;
@@ -70,13 +72,16 @@ use App\Support\Programs\NewProgram;
 use App\Support\Programs\ProgramChange;
 use App\Support\PublicId;
 use App\Support\SessionRequests\SessionRequestAsk;
+use App\Support\Sessions\BookedAreaInput;
 use App\Support\Sessions\PricingLevelInput;
 use App\Support\Sessions\ProgramDetails;
 use App\Support\Sessions\SessionInput;
 use App\Support\Sessions\SessionPlaceInput;
+use App\Support\Sessions\SessionSchedule;
 use App\Support\Sessions\SessionTimesInput;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\AreaFixture;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\ProgramFixture;
 use Database\Fixtures\SessionFixture;
@@ -183,8 +188,9 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->assertNull($this->links()->where('source_reference', 'ev-only')->where('plugin_id', $source->recordId)->first());
     }
 
-    public function test_an_event_with_no_tag_no_place_or_no_end_is_listed_not_placed(): void
+    public function test_an_event_with_no_tag_or_no_end_is_listed_not_placed_and_one_with_no_place_is_held_in_the_root_area(): void
     {
+        $root = $this->rootArea();
         $source = $this->sessionSource();
         $start = $this->moment(5);
         $noTag = self::sessionRecord('ev-no-tag', $start);
@@ -197,11 +203,76 @@ final class ImportSessionsTest extends ImportsTestCase
 
         $this->assertSame([
             ['events', 'ev-no-tag', 'It has no tag, and an event here names at least one category.'],
-            ['events', 'ev-no-place', 'It gives no place.'],
             ['events', 'ev-no-end', 'It gives no end.'],
         ], self::lines($this->notPlacedOf($run)));
         $this->assertSame([], array_values(array_filter($this->sessionRequests($source), static fn (ImportRequest $request): bool => in_array('ev-no-end', $request->onlyRecords ?? [], true))), 'An outline that gives no end is never read in full.');
-        $this->assertSame(0, $this->links()->where('plugin_id', $source->recordId)->count());
+        $session = $this->broughtSession($source, 'ev-no-place');
+        $this->assertHeldInTheRootArea($session, $root);
+        $this->assertNotNull($session->published_at, 'Published, as the source shows it to everyone.');
+        $this->assertSame(['ev-no-place'], $this->links()->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Event->value)->pluck('source_reference')->all(), 'Only the session with no place is brought.');
+    }
+
+    public function test_a_place_the_source_later_gives_moves_a_session_from_the_root_area_to_elsewhere_at_those_words(): void
+    {
+        $root = $this->rootArea();
+        $source = $this->sessionSource();
+        $start = $this->moment(5);
+        $this->held->hold($source->name(), self::sessionRecord('ev-no-place', $start, [ImportFields::PLACE => null]));
+        $this->importFrom($source);
+        $this->assertHeldInTheRootArea($this->broughtSession($source, 'ev-no-place'), $root);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::sessionRecord('ev-no-place', $start, [ImportFields::PLACE => 'The sample hall']));
+
+        $run = $this->importFrom($source);
+
+        $session = $this->broughtSession($source, 'ev-no-place');
+        $this->assertSame([SessionPlaceType::Elsewhere, 'The sample hall', null, SessionImport::MOVE_REASON], [$session->place_type, $session->place_words, $this->firstAreaKey($session), $session->move_reason]);
+        $this->assertSame(0, $this->stored(SessionArea::class)->where('session_id', $session->id)->count(), 'It books no area.');
+        $this->assertSame([1, 0], [$run->changedCount, $run->madeCount]);
+    }
+
+    public function test_an_event_with_no_place_is_listed_not_placed_where_no_area_is_at_the_top(): void
+    {
+        $source = $this->sessionSource();
+        $this->held->hold($source->name(), self::sessionRecord('ev-no-place', $this->moment(5), [ImportFields::PLACE => null]));
+        DB::beginTransaction();
+        try {
+            // Every area at the top is retired in one statement outside the audit path, and rolled back with the run.
+            $this->app->make(MigrationWindow::class)->during(static fn (): int => DB::table('areas')->whereNull('parent_id')->whereNull('retired_at')->update(['retired_at' => now()]));
+            $this->assertSame(0, $this->stored(Area::class)->whereNull('parent_id')->whereNull('retired_at')->count(), 'No area is at the top.');
+
+            $run = $this->importFrom($source);
+
+            $this->assertSame([['events', 'ev-no-place', 'It gives no place.']], self::lines($this->notPlacedOf($run)));
+            $this->assertSame("Give it a place at {$source->name()}", $this->entryOf($run, 'events', 'ev-no-place')->step);
+            $this->assertSame(0, $this->links()->where('plugin_id', $source->recordId)->count());
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    public function test_a_session_an_admin_moved_from_the_root_area_to_another_area_is_left_there_by_the_next_run(): void
+    {
+        $root = $this->rootArea();
+        $shop = $this->app->make(AreaFixture::class)->area('Shop');
+        $source = $this->sessionSource();
+        $record = self::sessionRecord('ev-no-place', $this->moment(5), [ImportFields::PLACE => null]);
+        $this->held->hold($source->name(), $record);
+        $this->importFrom($source);
+        $session = $this->broughtSession($source, 'ev-no-place');
+        $this->assertHeldInTheRootArea($session, $root);
+        $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->schedule($session, new SessionSchedule(null, null, [new BookedAreaInput($shop->id)], null, 'Moved to the shop.', byMove: true)));
+        $this->assertSame($shop->key, $this->firstAreaKey($session));
+        $before = $this->broughtSession($source, 'ev-no-place')->getAttributes();
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), $record);
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame($before, $this->broughtSession($source, 'ev-no-place')->getAttributes());
+        $this->assertSame([$shop->key], $this->stored(SessionArea::class)->where('session_id', $session->id)->pluck('area_id')->all(), 'It stays in the area it was moved to.');
+        $this->assertSame([0, 0, 1], [$run->madeCount, $run->changedCount, $run->unchangedCount]);
+        $this->assertSame([], $this->differencesOf($run), 'Nothing is listed.');
     }
 
     public function test_an_event_the_source_shows_to_its_admins_alone_is_made_a_draft(): void
@@ -1037,6 +1108,7 @@ final class ImportSessionsTest extends ImportsTestCase
 
     public function test_a_line_says_its_step_and_where_it_is_done(): void
     {
+        $root = $this->rootArea();
         $source = $this->classSource();
         $program = $this->program();
         $start = $this->moment(5);
@@ -1052,8 +1124,10 @@ final class ImportSessionsTest extends ImportsTestCase
         $session = $this->broughtSession($source, 'ev-draft');
         $this->assertSame([$program->name, SessionImport::NAME_AN_INSTRUCTOR, ImportStepPlace::Here, PluginReferenceType::Session, $session->public_id], [$draft->name, $draft->step, $draft->stepAt, $draft->recordType, $draft->record?->id->value]);
         $this->assertSame($start->getTimestamp(), $draft->at?->getTimestamp());
-        $noPlace = $this->entryOf($run, 'events', 'ev-no-place');
-        $this->assertSame(["Give it a place at {$source->name()}", ImportStepPlace::Source, null], [$noPlace->step, $noPlace->stepAt, $noPlace->record]);
+        $noPlace = $this->entryOf($run, 'events', 'ev-no-place', SessionImport::BROUGHT_AS_DRAFT);
+        $held = $this->broughtSession($source, 'ev-no-place');
+        $this->assertHeldInTheRootArea($held, $root);
+        $this->assertSame([SessionImport::NAME_AN_INSTRUCTOR, ImportStepPlace::Here, $held->public_id], [$noPlace->step, $noPlace->stepAt, $noPlace->record?->id->value], 'A class with no host is brought as a draft in the root area.');
 
         $this->assertInstanceOf(Session::class, $this->app->make(SessionRepository::class)->cancel($session, 'Canceled here.'));
         $this->held->clear($source->name());
@@ -1376,6 +1450,33 @@ final class ImportSessionsTest extends ImportsTestCase
     private function moment(int $days): CarbonImmutable
     {
         return CarbonImmutable::now()->utc()->addDays($days)->setTime(18, 0);
+    }
+
+    /**
+     * The root area of the run's database, as the import reads it: the first area at the top not retired, one
+     * of the test's own made where there is none.
+     */
+    private function rootArea(): Area
+    {
+        $top = fn (): ?Area => $this->stored(Area::class)->whereNull('parent_id')->whereNull('retired_at')->orderBy('id')->first();
+        if ($top() === null) {
+            $this->app->make(AreaFixture::class)->area('Top');
+        }
+
+        return $top() ?? throw new \LogicException('An area at the top was made.');
+    }
+
+    /**
+     * Assert that a session is held in the root area for its whole span: in an area, booking that one area alone, with no part times (EVT-25).
+     *
+     * @param  Session  $session  The session.
+     * @param  Area  $root  The root area.
+     */
+    private function assertHeldInTheRootArea(Session $session, Area $root): void
+    {
+        $this->assertSame(SessionPlaceType::Area, $this->stored(Session::class)->whereKey($session->id)->sole()->place_type);
+        $booked = $this->stored(SessionArea::class)->where('session_id', $session->id)->get()->all();
+        $this->assertSame([[$root->id, null, null]], array_map(static fn (SessionArea $row): array => [$row->area_id, $row->starts_at, $row->ends_at], $booked), 'One area, the root area, for the whole session.');
     }
 
     /**
