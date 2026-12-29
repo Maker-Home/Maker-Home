@@ -75,7 +75,7 @@ use Illuminate\Http\Response;
  * who may not ask; Withdraw and a request sent redraw the section ({@see self::REIMBURSEMENTS}). Remove the
  * card acts in place (public/assets/parts.js), redrawing the saved card and the invoices to pay, whose
  * buttons follow it ({@see self::METHOD}); Keep membership and Cancel change redraw the membership's card and
- * What you owe ({@see self::MEMBERSHIP}); End and Stop on the card Recurring redraw it and What you owe
+ * Balance ({@see self::MEMBERSHIP}); End and Stop on the card Recurring redraw it and Balance
  * ({@see self::RECURRING}). Save a card, Replace the card and each way to pay start a checkout or a charge,
  * so each is a page of its own and never acts in place. Each form that pays carries a key of its own
  * ({@see self::savedMethodPayForm()}, {@see self::newCardPayForm()}), so the key kept after an unsure refusal
@@ -98,7 +98,7 @@ final readonly class ShowPayments
     /** The parts Remove the card redraws: the saved card, with its refusal, and the invoices to pay, whose ways to pay follow whether a card is saved. */
     public const string METHOD = 'savedCard toPay';
 
-    /** The parts Keep membership and Cancel change redraw: the membership's card, with its refusal, and What you owe, which says when a canceled membership ends. */
+    /** The parts Keep membership and Cancel change redraw: the membership's card, with its refusal, and Balance, which says when a canceled membership ends. */
     public const string MEMBERSHIP = 'membershipCard paymentsOwedCard';
 
     /** The part Withdraw and Ask for a reimbursement redraw: the person's reimbursement requests, with a refusal. */
@@ -110,7 +110,7 @@ final readonly class ShowPayments
     /** How many reimbursement requests are read. */
     public const int REIMBURSEMENTS_SHOWN = 25;
 
-    /** The parts End and Stop redraw: the card Recurring, with its refusal, and What you owe, whose next charge holds what recurs. */
+    /** The parts End and Stop redraw: the card Recurring, with its refusal, and Balance, whose next charge holds what recurs. */
     public const string RECURRING = RecurringPage::PART.' paymentsOwedCard';
 
     /**

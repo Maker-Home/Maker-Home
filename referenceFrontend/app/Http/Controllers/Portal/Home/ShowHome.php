@@ -56,7 +56,7 @@ use Psr\Clock\ClockInterface;
  * with the way to send its link again (`sendEmailConfirmationLink`); a role held with no second factor,
  * which every admin signs in with (SEC-2); and an agreement the person is not current in
  * (`listPersonAgreements`), with the way to its signing page, which comes back here; it is not drawn when
- * nothing is left. What you owe is owed, overdue and in credit, as the person's record carries them
+ * nothing is left. The balance is owed, overdue and in credit, as the person's record carries them
  * (`readPerson`), not drawn when all are nothing. Your children is each child the person is a guardian of,
  * leading to the child's page. The other cards are those other parts add through the portal's slots
  * (App\Support\Portal\PortalSlots). The home is the shell every other page is reached from, so it always

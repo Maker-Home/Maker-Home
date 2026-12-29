@@ -12,7 +12,7 @@
     own, since its invoice is paid from To pay on the same page; a sponsored one offers nothing; one that lapsed or
     ended offers "Join again"; with none, "Become a member". A record the API refused ($membershipRefused) says so
     in the card. Keep membership and Cancel change act in place (public/assets/parts.js): each redraws the card,
-    with its refusal, and What you owe, which says when a canceled membership ends (ShowPayments::MEMBERSHIP).
+    with its refusal, and Balance, which says when a canceled membership ends (ShowPayments::MEMBERSHIP).
 --}}
 @use('App\Http\Controllers\Portal\Membership\ReactivateMembership')
 @use('App\Support\Admin\MembershipWords')

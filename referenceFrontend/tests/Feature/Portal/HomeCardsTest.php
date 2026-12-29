@@ -255,7 +255,7 @@ final class HomeCardsTest extends PortalTestCase
     {
         $this->signInAsMember(['balance' => self::balanceResponse(4500, 2000, 1250)]);
 
-        $this->get('/portal')->assertOk()->assertDontSee('data-testid="balance"', false)->assertDontSee('What you owe');
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="balance"', false)->assertDontSee('Amount due');
         $this->assertSame([], $this->api->callsTo('GET', $this->path('balance')), 'Nothing of the balance is asked for the home.');
     }
 

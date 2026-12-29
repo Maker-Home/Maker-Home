@@ -254,6 +254,23 @@ final class PaymentsTest extends CheckoutTestCase
             ->assertSee('data-testid="paymentsPlanChange">Your plan changes to Family on '.CarbonImmutable::now('UTC')->modify('+21 days')->format('j M Y').', and is charged at that plan\'s price from then.</p>', false);
     }
 
+    public function test_a_balance_with_nothing_owed_says_so_and_draws_only_the_credit_it_holds(): void
+    {
+        $this->signInAsMember();
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+        $this->api->respond('GET', $this->person().'/account', 200, IncludedPages::fold(['personId' => $this->personId, 'etag' => '"rd528b4dfdd572742dd755cb7f4403be3"', 'legacySubscriptions' => [], 'billingDay' => null, 'nextCharge' => null,
+            'owed' => $money(0), 'overdue' => $money(0), 'inCredit' => $money(50000), 'savedMethod' => null, 'things' => []], ['things', 'legacySubscriptions']));
+        $this->api->respond('GET', $this->person().'/invoices', 200, A::list([]));
+        $this->api->respond('GET', $this->person().'/paymentMethods', 200, A::list([$this->method()]));
+
+        $this->get('/portal/payments')->assertOk()
+            ->assertSee('data-testid="paymentsInCredit">$500.00</dd>', false)
+            ->assertSee('data-testid="paymentsNothingDue">No balance due.</p>', false)
+            ->assertSee('data-testid="paymentsNoNextCharge">No upcoming charges.</p>', false)
+            ->assertDontSee('data-testid="paymentsOwedAmount"', false)
+            ->assertDontSee('data-testid="paymentsOverdue"', false);
+    }
+
     public function test_a_canceled_membership_is_said_to_be_charged_no_more_with_the_day_it_ends(): void
     {
         $this->signInAsMember([], [['endsOn' => self::day('+20 days'), 'canceledAt' => A::MOMENT] + self::membershipResponse('good')]);

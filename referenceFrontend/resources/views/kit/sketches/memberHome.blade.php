@@ -24,7 +24,7 @@
             </ul>
         </x-card>
     </x-slot:first>
-    <x-card title="What you owe" id="sketchBalanceTitle" testid="sketchBalance" :href="$here" more="Payments">
-        <p class="mb-0">You owe $35.00.</p>
+    <x-card title="Balance" id="sketchBalanceTitle" testid="sketchBalance" :href="$here" more="Payments">
+        <p class="mb-0">Amount due: $35.00</p>
     </x-card>
 </x-calendar>

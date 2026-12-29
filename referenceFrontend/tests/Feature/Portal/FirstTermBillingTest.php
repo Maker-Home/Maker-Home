@@ -26,7 +26,7 @@ final class FirstTermBillingTest extends PortalTestCase
             ->assertSee('data-testid="membershipStanding">Your membership starts when you complete Sample orientation, or on '.CarbonImmutable::now('UTC')->modify('+50 days')->format('j M Y').' at the latest.</p>', false)
             ->assertDontSee('data-testid="membershipPaidThrough"', false)
             ->assertSee('disabled title="Once your first term has started" data-testid="changePlanLink">Switch plan', false)
-            ->assertSee('data-testid="paymentsNoNextCharge">Nothing is due until your first term starts.</p>', false)
+            ->assertSee('data-testid="paymentsNoNextCharge">No charges until your first term starts.</p>', false)
             ->assertSee('data-testid="cancelMembershipLink"', false);
     }
 

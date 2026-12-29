@@ -1,7 +1,7 @@
 {{--
     The member's Billing page (App\Http\Controllers\Portal\Payments\ShowPayments): first, beside each other
     where the screen is wide enough, the membership's card with its buttons (portal.payments.membership), what
-    they owe with the next charge and each of its lines, followed by the changes that made its price (a free
+    they owe, what of it is past due and what they have in credit, each drawn only where it holds an amount, and "No balance due." where nothing is owed, with the next charge and each of its lines, followed by the changes that made its price (a free
     month among them, by the server's words and amount), and, under its lines, the taxes they include by name, and the saved card with the payment company that keeps it with Replace and Remove, or Add card; then, for the
     payer of a plan that covers more than one person, the people on the plan (portal.membership.people); then
     each invoice still owed on, under its heading the line that it was raised for the household's former payer
@@ -20,8 +20,8 @@
     the kit's "are you sure" beside one that waits; then Ask for a reimbursement, which opens its form in the modal
     (portal.reimbursements.ask) and is drawn disabled with the kit's sentence for a person who may not ask. Both
     redraw the card in place. Remove the card acts in place (public/assets/parts.js), redrawing the saved card and To pay, the parts
-    ShowPayments::METHOD; Keep membership redraws the membership's card, with its refusal, and What you owe
-    (ShowPayments::MEMBERSHIP); End and Stop on the card Recurring redraw it and What you owe
+    ShowPayments::METHOD; Keep membership redraws the membership's card, with its refusal, and Balance
+    (ShowPayments::MEMBERSHIP); End and Stop on the card Recurring redraw it and Balance
     (ShowPayments::RECURRING). Add card, Replace the card, Pay with your saved card and Pay with a new card
     each start a checkout or a charge, so each is marked a page of its own (data-mh-page). Each form that starts a
     checkout draws the ways to pay offered for it where there is more than one (<x-feature::billing.pay-with>, $methodChoice and
@@ -47,18 +47,29 @@
 
     <x-grid>
         @include('portal.payments.membership')
-        <x-card title="What you owe" id="owedTitle" part="paymentsOwedCard" testid="paymentsOwed">
+        <x-card title="Balance" id="owedTitle" part="paymentsOwedCard" testid="paymentsOwed">
             @if ($accountRefused !== null)
                 <x-refusal :refusal="$accountRefused" />
             @else
-                <dl class="row mb-0">
-                    <dt class="col-7">You owe</dt>
-                    <dd class="col-5 text-end" data-testid="paymentsOwedAmount">{{ $money($account->owed) }}</dd>
-                    <dt class="col-7">Of that, overdue</dt>
-                    <dd class="col-5 text-end" data-testid="paymentsOverdue">{{ $money($account->overdue) }}</dd>
-                    <dt class="col-7">In credit</dt>
-                    <dd class="col-5 text-end" data-testid="paymentsInCredit">{{ $money($account->inCredit) }}</dd>
-                </dl>
+                @if ($account->owed->amount > 0 || $account->inCredit->amount > 0)
+                    <dl class="row mb-0">
+                        @if ($account->owed->amount > 0)
+                            <dt class="col-7">Amount due</dt>
+                            <dd class="col-5 text-end" data-testid="paymentsOwedAmount">{{ $money($account->owed) }}</dd>
+                        @endif
+                        @if ($account->overdue->amount > 0)
+                            <dt class="col-7">Past due</dt>
+                            <dd class="col-5 text-end" data-testid="paymentsOverdue">{{ $money($account->overdue) }}</dd>
+                        @endif
+                        @if ($account->inCredit->amount > 0)
+                            <dt class="col-7">Credit</dt>
+                            <dd class="col-5 text-end" data-testid="paymentsInCredit">{{ $money($account->inCredit) }}</dd>
+                        @endif
+                    </dl>
+                @endif
+                @if ($account->owed->amount <= 0)
+                    <p class="mb-0" data-testid="paymentsNothingDue">No balance due.</p>
+                @endif
                 @if ($account->nextCharge !== null)
                     <h3 class="h4 mt-3">Next charge, on {{ MembershipWords::day($account->nextCharge->dueOn) }}</h3>
                     <ul class="list-unstyled mb-2" data-testid="paymentsNextCharge">
@@ -78,9 +89,9 @@
                     @endif
                     <p class="mb-0 fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="paymentsNextChargeTotal">{{ $money($account->nextCharge->total) }}</span></p>
                 @elseif ($canceled === null && $membership !== null && \App\Support\Portal\MembershipChoices::firstTermWaits($membership))
-                    <p class="text-secondary mt-3 mb-0" data-testid="paymentsNoNextCharge">Nothing is due until your first term starts.</p>
+                    <p class="text-secondary mt-3 mb-0" data-testid="paymentsNoNextCharge">No charges until your first term starts.</p>
                 @elseif ($canceled === null)
-                    <p class="text-secondary mt-3 mb-0" data-testid="paymentsNoNextCharge">Nothing is due to be charged next.</p>
+                    <p class="text-secondary mt-3 mb-0" data-testid="paymentsNoNextCharge">No upcoming charges.</p>
                 @endif
                 @if ($scheduledPlan !== null)
                     <p class="text-secondary mt-3 mb-0" data-testid="paymentsPlanChange">Your plan changes to {{ $scheduledPlan->toPlan->name }} on {{ MembershipWords::day($scheduledPlan->effectiveOn) }}, and is charged at that plan's price from then.</p>
