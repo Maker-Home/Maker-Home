@@ -19,14 +19,15 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A correction of one paid span (MEM-6, MIG-3, MIG-25): the span it corrects, the day that
- * span now ends, earlier than it was recorded, and what recorded the correction. A span is never changed
+ * span now ends, earlier than it was recorded, and what recorded the correction. A correction to the day
+ * before the span's first day withdraws the span, which then covers no day. A span is never changed
  * once recorded; standing reads it by its latest correction, the one with the highest row key. Recorded
  * only through {@see MembershipService}.
  *
  * @property int $id
  * @property string $public_id
  * @property int $membership_period_id
- * @property string $paid_through The span's last paid day now, `Y-m-d`.
+ * @property string $paid_through The span's last paid day now, `Y-m-d`; the day before its first day for a span withdrawn.
  * @property PeriodSource $recorded_by
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at

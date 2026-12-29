@@ -458,6 +458,11 @@ final readonly class MembershipStatusService implements MembershipStatuses
             $periodKey = (int) $period->id;
             $startsOn = (string) $period->starts_on;
             $paidThrough = $period->paid_through === null ? null : (string) $period->paid_through;
+            $readsTo = array_key_exists($periodKey, $corrected) ? $corrected[$periodKey] : $paidThrough;
+            if (PeriodCorrections::isWithdrawn($startsOn, $readsTo)) {
+                // A withdrawn span is passed by as if it were not recorded.
+                continue;
+            }
             $term = $startsOn.'/'.($paidThrough ?? '');
             if (($givenBack[$membershipKey][$term] ?? 0) > 0) {
                 // The span of a term given back counts for nothing, the earliest first.
@@ -468,7 +473,7 @@ final readonly class MembershipStatusService implements MembershipStatuses
             // A span its payment recorded with no last day and that no correction ended is a first term that waits for a program (MEM-24).
             $waits = $paidThrough === null && $period->recorded_by === PeriodSource::Payment->value && ! array_key_exists($periodKey, $corrected);
             // A first term that waited covers from the day it started, so the days it waited read pending afterwards too.
-            $spans[$membershipKey][] = new PaidSpan($startedOn[$periodKey] ?? $startsOn, array_key_exists($periodKey, $corrected) ? $corrected[$periodKey] : $paidThrough, $waits);
+            $spans[$membershipKey][] = new PaidSpan($startedOn[$periodKey] ?? $startsOn, $readsTo, $waits);
         }
         $details = [];
         foreach ($memberships as $membership) {

@@ -24,6 +24,7 @@ use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlans;
+use App\Services\Memberships\PeriodCorrections;
 use App\Support\Imports\ImportedMembership;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\LineDetails;
@@ -187,7 +188,11 @@ final readonly class MembershipImport
 
                 continue;
             }
-            $paidThrough = self::latestOf(array_values(array_map(fn (MembershipPeriod $period): ?string => $this->memberships->getPaidThrough($period), MembershipPeriod::query()->where('membership_id', $membership->id)->get()->all())));
+            $periods = array_values(MembershipPeriod::query()->where('membership_id', $membership->id)->get()->all());
+            $ends = $this->memberships->getPaidThroughByPeriod($periods);
+            // A withdrawn span is passed by, so a membership whose spans are all withdrawn reads as having none.
+            $standing = array_filter($periods, static fn (MembershipPeriod $period): bool => ! PeriodCorrections::isWithdrawn($period->starts_on, $ends[$period->id]));
+            $paidThrough = self::latestOf(array_values(array_map(static fn (MembershipPeriod $period): ?string => $ends[$period->id], $standing)));
             $endsOn = $paidThrough !== null && $paidThrough < $yesterday ? $paidThrough : $yesterday;
             $outcome = $this->end($membership, $endsOn, $this->links->toMemberships($pluginId, [$membership->id]), ImportLinkEnd::Gone, $tally, $reference, $holder);
             $tally->count($outcome);
@@ -676,11 +681,9 @@ final readonly class MembershipImport
         if ($imported->startsOn === null) {
             return $imported->paidThrough !== null && $this->recordSeenSpan($membership, $imported->paidThrough);
         }
-        $recorded = MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Import->value)->orderBy('id')->get();
-        $ends = [];
+        [$recorded, $ends] = $this->standingSpans($membership);
         $sameStart = [];
         foreach ($recorded as $period) {
-            $ends[$period->id] = $this->memberships->getPaidThrough($period);
             if ($period->starts_on === $imported->startsOn) {
                 $sameStart[] = $ends[$period->id];
             }
@@ -721,15 +724,11 @@ final readonly class MembershipImport
      */
     private function recordSeenSpan(Membership $membership, string $paidThrough): bool
     {
-        $recorded = MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Import->value)->orderBy('id')->get();
-        $ends = [];
-        foreach ($recorded as $period) {
-            $ends[$period->id] = $this->memberships->getPaidThrough($period);
-        }
+        [$recorded, $ends] = $this->standingSpans($membership);
         $latest = self::latestOf(array_values($ends));
         $seenFrom = min($this->days->today(), $paidThrough);
         $startsOn = null;
-        if ($recorded->isEmpty()) {
+        if ($recorded === []) {
             $startsOn = $seenFrom;
         } elseif ($latest !== null && $paidThrough > $latest) {
             $startsOn = max(MembershipDetails::addDays($latest, 1), $seenFrom);
@@ -747,6 +746,22 @@ final readonly class MembershipImport
         }
 
         return $written;
+    }
+
+    /**
+     * The spans the import itself recorded of a membership that stand, in row order, and the day each ends
+     * as read now: a withdrawn one is passed by as if it were not recorded.
+     *
+     * @param  Membership  $membership  The membership.
+     * @return array{0: list<MembershipPeriod>, 1: array<int, ?string>} The spans, and each one's day by its row key.
+     */
+    private function standingSpans(Membership $membership): array
+    {
+        $recorded = array_values(MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Import->value)->orderBy('id')->get()->all());
+        $ends = $this->memberships->getPaidThroughByPeriod($recorded);
+        $standing = array_values(array_filter($recorded, static fn (MembershipPeriod $period): bool => ! PeriodCorrections::isWithdrawn($period->starts_on, $ends[$period->id])));
+
+        return [$standing, array_intersect_key($ends, array_flip(array_map(static fn (MembershipPeriod $period): int => $period->id, $standing)))];
     }
 
     /**

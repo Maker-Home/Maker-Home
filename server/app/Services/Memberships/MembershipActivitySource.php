@@ -169,7 +169,10 @@ final readonly class MembershipActivitySource implements ActivitySource
         $corrected = $this->corrections->latest($periodIds);
         $spansOf = [];
         foreach ($periods as $period) {
-            $spansOf[$period->membership_id][] = ['period' => $period, 'paidThrough' => array_key_exists($period->id, $corrected) ? $corrected[$period->id] : $period->paid_through];
+            $readsTo = array_key_exists($period->id, $corrected) ? $corrected[$period->id] : $period->paid_through;
+            if (! PeriodCorrections::isWithdrawn($period->starts_on, $readsTo)) {
+                $spansOf[$period->membership_id][] = ['period' => $period, 'paidThrough' => $readsTo];
+            }
         }
         $placesBegan = $this->households->getMemberSinceDates([$person->id], $today)[$person->id] ?? [];
 

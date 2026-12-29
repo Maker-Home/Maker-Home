@@ -34,6 +34,7 @@ use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlans;
+use App\Services\Memberships\PeriodCorrections;
 use App\Support\Billing\BillingDay;
 use App\Support\Imports\ImportedMembership;
 use App\Support\Imports\ImportedMoneyFigures;
@@ -63,13 +64,15 @@ use Illuminate\Database\ConnectionResolverInterface;
  * where none is on record. Terms are counted as the billing day is (PAY-33): the newest ends on the last
  * paid day, an earlier one ends the day before the next begins where its day is within two of its own
  * terms of that beginning, since the source dates a renewal invoice ahead of its term, and otherwise runs
- * one of its own terms from its own day, the days between claimed by nobody. Every first day is counted
+ * one of its own terms from the day after its own day, since a document is dated on the last paid day of
+ * the term before the one it pays for, the days between claimed by nobody. Every first day is counted
  * back in whole months from an anchor and never from the term beside it, and a renewal day of the 29th to
  * the 31st is counted by the day of the month the terms recorded before fall on, so a later run derives
  * the same days. An invoice paid in part, one dated after the last paid day and one dated inside a term
  * placed already give no term and are listed by the payer with why. A term recorded before with the same
  * first day is left, one that reads later than derived is corrected down, and one whose first day is not
- * derived now is left and listed. The company's record is read once a whole run, before anything is placed, for the last
+ * derived is withdrawn ({@see MembershipRepository::correctPeriod()}), so a run clears its own earlier
+ * terms. The company's record is read once a whole run, before anything is placed, for the last
  * {@see PROVIDER_MONTHS} months, from each payment plugin in use with a subscription on record; a plugin
  * that cannot answer has its subscriptions listed, and of each payment only its day and the company's id
  * are held, for the run.
@@ -400,8 +403,8 @@ final readonly class ImportedTerms
         if ($derived['apart']) {
             $figures['invoicesApart']++;
         }
-        $this->write($membership, $derived['terms'], (string) $imported->paidThrough, PeriodSource::Invoices, $imported, $payer, $tally);
-        $figures['invoiceTerms'] += MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Invoices->value)->count();
+        $this->write($membership, $derived['terms'], PeriodSource::Invoices, $imported, $payer, $tally);
+        $figures['invoiceTerms'] += count($this->standing($membership, PeriodSource::Invoices)[0]);
     }
 
     /**
@@ -481,8 +484,8 @@ final readonly class ImportedTerms
         if ($derived['apart']) {
             $figures['companyApart']++;
         }
-        $this->write($membership, $derived['terms'], (string) $imported->paidThrough, PeriodSource::ProviderPayments, $imported, $payer, $tally);
-        $figures['companyTerms'] += MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::ProviderPayments->value)->count();
+        $this->write($membership, $derived['terms'], PeriodSource::ProviderPayments, $imported, $payer, $tally);
+        $figures['companyTerms'] += count($this->standing($membership, PeriodSource::ProviderPayments)[0]);
     }
 
     /**
@@ -492,7 +495,9 @@ final readonly class ImportedTerms
      * terms before the day after the last paid day, so it does not end on it. A document dated within two of
      * its own terms before the first day of the term it would end against ends the day before that day, and
      * its first day is counted back from the anchor by the months of every term chained to it so far and its
-     * own; any other resets the anchor to its own day and runs one of its own terms from it. The day after
+     * own; any other resets the anchor to the day after its own day and runs one of its own terms from it,
+     * since a renewal invoice or a payment is dated on the last paid day of the term before the one it pays
+     * for, so the term it gives begins the day after. The day after
      * the last paid day is the first anchor, counted back by the billing day of the month given (PAY-33), so
      * a renewal day of the 31st is the 30th of April and the 28th of February, and by its own day where none
      * is given.
@@ -535,11 +540,11 @@ final readonly class ImportedTerms
             if ($terms === []) {
                 $apart = true;
             }
-            $anchor = $day;
-            $billing = new BillingDay($day);
+            $anchor = MembershipDetails::addDays($day, 1);
+            $billing = new BillingDay($anchor);
             $back = 0;
-            $next = $day;
-            $terms[] = [$day, MembershipDetails::addDays($billing->monthsAfter($day, $months), -1)];
+            $next = $anchor;
+            $terms[] = [$anchor, MembershipDetails::addDays($billing->monthsAfter($anchor, $months), -1)];
         }
 
         return ['terms' => $terms, 'after' => $after, 'overlaps' => $overlaps, 'apart' => $apart];
@@ -559,7 +564,7 @@ final readonly class ImportedTerms
     /**
      * The billing day of the month the day after a last paid day is counted back by: its own day, or, where
      * it is the last day of a short month, the later day of the month that the terms of this mark recorded
-     * before fall on most, so a renewal day of the 29th to the 31st counts the same days in every month
+     * before that stand fall on most, so a renewal day of the 29th to the 31st counts the same days in every month
      * (PAY-33) and a later run derives the days it derived before.
      *
      * @param  Membership  $membership  The membership.
@@ -573,7 +578,7 @@ final readonly class ImportedTerms
         if (substr(MembershipDetails::addDays($anchor, 1), 8, 2) !== '01') {
             return $own;
         }
-        $starts = array_values(array_map(strval(...), MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', $mark->value)->pluck('starts_on')->all()));
+        $starts = array_map(static fn (MembershipPeriod $period): string => $period->starts_on, $this->standing($membership, $mark)[0]);
         $best = $own;
         $most = -1;
         for ($day = $own; $day <= 31; $day++) {
@@ -588,28 +593,43 @@ final readonly class ImportedTerms
     }
 
     /**
-     * Write a membership's terms of one mark, in a transaction of its own: each derived term not recorded
-     * is recorded; one recorded with the same first day that reads later is corrected to the day derived;
-     * one whose first day is not derived now is left and listed, and corrected to the last paid day where
-     * it reads later. A write the writer refuses is listed with its words, and nothing of it is kept.
+     * The terms of one mark recorded for a membership that stand, in row order, and the day each ends as
+     * read now: a withdrawn one is passed by as if it were not recorded.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  PeriodSource  $mark  What marks the terms.
+     * @return array{0: list<MembershipPeriod>, 1: array<int, ?string>} The terms, and each one's day by its row key.
+     */
+    private function standing(Membership $membership, PeriodSource $mark): array
+    {
+        $recorded = array_values(MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', $mark->value)->orderBy('id')->get()->all());
+        $ends = $this->memberships->getPaidThroughByPeriod($recorded);
+        $standing = array_values(array_filter($recorded, static fn (MembershipPeriod $period): bool => ! PeriodCorrections::isWithdrawn($period->starts_on, $ends[$period->id])));
+
+        return [$standing, $ends];
+    }
+
+    /**
+     * Write a membership's terms of one mark, in a transaction of its own, reading only the recorded terms
+     * that stand: each derived term is recorded where no term stands with its first day, or the one that
+     * does reads earlier; one with a derived first day that reads later is corrected to the day derived;
+     * one whose first day is not derived is withdrawn. A write the writer refuses is listed with its
+     * words, and nothing of it is kept.
      *
      * @param  Membership  $membership  The membership, which the source bills.
      * @param  list<array{0: string, 1: string}>  $terms  The terms derived, each its first and last day.
-     * @param  string  $paidThrough  The record's last paid day, `Y-m-d`.
      * @param  PeriodSource  $mark  What worked them out.
      * @param  ImportedMembership  $imported  The record that writes the membership.
      * @param  Person  $payer  Who pays for it.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function write(Membership $membership, array $terms, string $paidThrough, PeriodSource $mark, ImportedMembership $imported, Person $payer, ImportTally $tally): void
+    private function write(Membership $membership, array $terms, PeriodSource $mark, ImportedMembership $imported, Person $payer, ImportTally $tally): void
     {
         try {
-            $moved = $this->connections->connection()->transaction(function () use ($membership, $terms, $paidThrough, $mark): bool {
-                $recorded = MembershipPeriod::query()->where('membership_id', $membership->id)->where('recorded_by', $mark->value)->orderBy('id')->get()->all();
-                $ends = [];
+            $this->connections->connection()->transaction(function () use ($membership, $terms, $mark): void {
+                [$recorded, $ends] = $this->standing($membership, $mark);
                 $latest = [];
                 foreach ($recorded as $period) {
-                    $ends[$period->id] = $this->memberships->getPaidThrough($period);
                     $latest[$period->starts_on] = max($latest[$period->starts_on] ?? '', (string) $ends[$period->id]);
                 }
                 $derived = [];
@@ -622,15 +642,9 @@ final readonly class ImportedTerms
                         }
                     }
                 }
-                $moved = false;
                 foreach ($recorded as $period) {
-                    $most = $derived[$period->starts_on] ?? null;
-                    if ($most === null) {
-                        $moved = true;
-                        $most = $paidThrough;
-                    }
+                    $target = $derived[$period->starts_on] ?? MembershipDetails::addDays($period->starts_on, -1);
                     $end = $ends[$period->id];
-                    $target = max($most, $period->starts_on);
                     if ($end !== null && $target < $end) {
                         $correction = $this->memberships->correctPeriod($period, $target, MembershipWriter::Import);
                         if ($correction instanceof Refusal) {
@@ -638,16 +652,9 @@ final readonly class ImportedTerms
                         }
                     }
                 }
-
-                return $moved;
             });
         } catch (RecordRefused $refused) {
             $tally->refused(ImportType::Memberships->value, $imported->externalId, $refused->refusal->message, $payer->id, $this->membershipLine($membership, 'Correct it here'));
-
-            return;
-        }
-        if ($moved) {
-            $tally->difference(ImportType::Memberships->value, $imported->externalId, 'A term worked out before no longer begins where the source now says, so it is left as it was.', $payer->id, $this->membershipLine($membership, 'Correct the term here'));
         }
     }
 

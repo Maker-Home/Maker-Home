@@ -176,6 +176,20 @@ final class BillingDaysTest extends MembershipsTestCase
         $this->assertSame(0, $this->stored(AccountBillingDay::class)->where('person_id', $membership->payer_person_id)->count(), 'No row is kept for what the source bills.');
     }
 
+    public function test_a_source_billed_accounts_day_comes_from_the_span_that_stands_where_the_newest_is_withdrawn(): void
+    {
+        [$membership] = $this->billedElsewhere(-20, 30);
+        $newest = $this->actors->actingAs(self::importActor(), fn (): MembershipPeriod|Refusal => $this->memberships->recordPeriod($membership, $this->fixture->day(40), $this->fixture->day(60), MembershipWriter::Import));
+        $this->assertInstanceOf(MembershipPeriod::class, $newest);
+        $this->assertSame($this->fixture->day(61), $this->billingDays->forMembership($membership)?->countedFrom);
+
+        $withdrawal = $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($newest, $this->fixture->day(39), MembershipWriter::Import));
+        $this->assertInstanceOf(MembershipPeriodCorrection::class, $withdrawal);
+
+        $this->assertSame($this->fixture->day(31), $this->billingDays->forMembership($membership)?->countedFrom, 'The withdrawn span is passed by.');
+        $this->assertSame([$this->fixture->day(31)], array_map(static fn (?BillingDay $day): ?string => $day?->countedFrom, array_values($this->billingDays->forMemberships([$membership]))));
+    }
+
     public function test_a_source_billed_membership_with_no_paid_span_has_no_day(): void
     {
         $membership = $this->actors->actingAs(self::importActor(), fn (): Membership|Refusal => $this->memberships->create(new NewMembership($this->people->person(), $this->fixture->plan(), billedBy: MembershipBiller::ImportSource)));

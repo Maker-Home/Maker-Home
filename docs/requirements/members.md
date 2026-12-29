@@ -30,7 +30,7 @@ The people on record and their memberships: one record a person, households, pla
   | suspended | Admins suspended the person | No |
   | ended | Canceled and past its last paid day, or assigned and past its end date, whether that date was set when it was assigned or by an admin ending it early (MEM-11) | No |
 
-  The paid-through date is read from the paid periods on record and the corrections to them, each of which only shortens a period (MIG-3). A span with no last day covers every day from its first, as a sponsored membership's does (MEM-11), and a paid first term whose days wait for a class covers none until it starts (MEM-24).
+  The paid-through date is read from the paid periods on record and the corrections to them, each of which only shortens a period (MIG-3); one that ends a period the day before it began withdraws it, so that it covers no day and nothing reads it. A span with no last day covers every day from its first, as a sponsored membership's does (MEM-11), and a paid first term whose days wait for a class covers none until it starts (MEM-24).
 
   An agreement required for membership holds a membership at pending only until each agreement so required on the day its cover began has been signed once for that person (MEM-4, AGR-4), and a tick made today holds only the covers that begin tomorrow or later (AGR-3). Nothing later returns a member to pending, not a birthday (AGR-8), a signature that ran out or a new agreement: such a member is not current and still in good standing, and what needs a current signature asks for it (AGR-4, AGR-6). A membership whose cover began before agreements took effect here is not held for them (MIG-24, R188).
 

@@ -627,7 +627,7 @@ final readonly class MembershipService implements MembershipRepository
     }
 
     /**
-     * Correct a paid span that ends earlier than recorded.
+     * Correct a paid span that ends earlier than recorded, or withdraw it with the day before its first.
      */
     #[\Override]
     public function correctPeriod(MembershipPeriod $period, string $paidThrough, MembershipWriter $writer): MembershipPeriodCorrection|Refusal
@@ -641,8 +641,8 @@ final readonly class MembershipService implements MembershipRepository
                 return $refusal;
             }
             $now = $this->getPaidThrough($period);
-            if ($paidThrough < $period->starts_on || ($now !== null && $paidThrough >= $now)) {
-                return StandardRefusals::invalidArgument(['paidThrough' => 'A correction ends a span on or after its first day and before the day it ends now.']);
+            if ($paidThrough < MembershipDetails::addDays($period->starts_on, -1) || ($now !== null && $paidThrough >= $now)) {
+                return StandardRefusals::invalidArgument(['paidThrough' => 'A correction ends a span no earlier than the day before its first day, and before the day it ends now.']);
             }
             $correction = new MembershipPeriodCorrection([
                 'membership_period_id' => $period->id,
@@ -1020,7 +1020,7 @@ final readonly class MembershipService implements MembershipRepository
     }
 
     /**
-     * Every membership with the two days a list can be ordered by, derived from its spans: the last day
+     * Every membership with the two days a list can be ordered by, derived from its spans that stand: the last day
      * paid for, each span read by its latest correction and none past the membership's end, and the
      * first day, each the last day of all where it has none or no end, as {@see MembershipDetails} reads
      * them.
@@ -1032,9 +1032,12 @@ final readonly class MembershipService implements MembershipRepository
         // While the corrections' migration is pending a span is ordered by its own day.
         $end = $this->corrections->available() ? self::SPAN_END : 'spans.paid_through';
 
+        // A withdrawn span counts for neither day.
+        $spans = 'from membership_periods spans where spans.membership_id = memberships.id and '.PeriodCorrections::standsSql('spans.starts_on', $end);
+
         return Membership::query()->select('memberships.*')
-            ->selectRaw('coalesce(case when exists (select 1 from membership_periods spans where spans.membership_id = memberships.id) then least((select case when bool_or('.$end.' is null) then null else max('.$end.') end from membership_periods spans where spans.membership_id = memberships.id), memberships.ends_on) end, ?::date) as paid_through_order', [self::LAST_DAY])
-            ->selectRaw('coalesce((select min(spans.starts_on) from membership_periods spans where spans.membership_id = memberships.id), ?::date) as started_on_order', [self::LAST_DAY]);
+            ->selectRaw('coalesce(case when exists (select 1 '.$spans.') then least((select case when bool_or('.$end.' is null) then null else max('.$end.') end '.$spans.'), memberships.ends_on) end, ?::date) as paid_through_order', [self::LAST_DAY])
+            ->selectRaw('coalesce((select min(spans.starts_on) '.$spans.'), ?::date) as started_on_order', [self::LAST_DAY]);
     }
 
     /**

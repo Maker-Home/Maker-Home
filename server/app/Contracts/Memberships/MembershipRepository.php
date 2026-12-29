@@ -203,16 +203,17 @@ interface MembershipRepository
 
     /**
      * Correct a paid span that ends earlier than recorded: a correction of its own names the span and the
-     * day it now ends, and the span is read by its latest correction from then on. The span's own row is
-     * never changed.
+     * day it now ends, and the span is read by its latest correction from then on. A correction to the day
+     * before its first day withdraws the span: it covers no day, and every reader passes it by as if it were
+     * not recorded. The span's own row is never changed.
      *
      * @param  MembershipPeriod  $period  The span.
-     * @param  string  $paidThrough  The day it now ends, `Y-m-d`: on or after its first day, and before the
-     *                               day it ends as read now.
+     * @param  string  $paidThrough  The day it now ends, `Y-m-d`: no earlier than the day before its first
+     *                               day, and before the day it ends as read now.
      * @param  MembershipWriter  $writer  What corrects it: the import or a payment's refund; an import run's write is the import's.
      * @return MembershipPeriodCorrection|Refusal A refusal: `inChargeElsewhere` from the biller guard, or
-     *                                            `invalidArgument` when the day is before the span's first day or
-     *                                            not before the day it ends now.
+     *                                            `invalidArgument` when the day is before the day before the
+     *                                            span's first day or not before the day it ends now.
      */
     public function correctPeriod(MembershipPeriod $period, string $paidThrough, MembershipWriter $writer): MembershipPeriodCorrection|Refusal;
 

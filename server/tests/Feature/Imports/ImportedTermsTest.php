@@ -76,7 +76,7 @@ final class ImportedTermsTest extends ImportsTestCase
         $this->assertContains([ImportedTerms::INVOICES_APART, 0, 0], $this->comparison($run));
     }
 
-    public function test_an_invoice_more_than_two_terms_before_the_next_runs_one_term_from_its_own_day_and_the_gap_is_claimed_by_nobody(): void
+    public function test_an_invoice_more_than_two_terms_before_the_next_runs_one_term_from_the_day_after_its_own_day_and_the_gap_is_claimed_by_nobody(): void
     {
         $source = $this->moneySource();
         $this->mapPlans($source, ['level' => $this->memberships->plan()]);
@@ -89,8 +89,9 @@ final class ImportedTermsTest extends ImportsTestCase
         $this->importFrom($source);
 
         $membership = $this->linkedMembership($source, 'b1:level');
-        $floating = [$old, $this->offset((new \DateTimeImmutable($old))->modify('+1 month')->format('Y-m-d'), -1)];
-        $this->assertSame([$floating, [$this->firstOf(1), $this->endOf(1)]], $this->termsOf($membership, PeriodSource::Invoices));
+        $from = $this->offset($old, 1);
+        $floating = [$from, $this->offset((new \DateTimeImmutable($from))->modify('+1 month')->format('Y-m-d'), -1)];
+        $this->assertSame([$floating, [$this->firstOf(1), $this->endOf(1)]], $this->termsOf($membership, PeriodSource::Invoices), 'The invoice is dated on the last paid day of the term before, so its term begins the day after.');
         $this->assertNotSame(MembershipStatus::Good, $this->getStatusOn($membership, $this->firstOf(3)), 'The days between are not claimed as paid.');
     }
 
@@ -157,13 +158,13 @@ final class ImportedTermsTest extends ImportsTestCase
         ], $this->termsOf($this->linkedMembership($source, 'y2:level'), PeriodSource::Invoices), 'Where plans of two terms share the price, the invoice gives one term of the membership\'s plan.');
     }
 
-    public function test_a_later_run_derives_the_same_days_and_writes_nothing_and_a_term_that_moved_is_corrected_and_listed(): void
+    public function test_a_later_run_derives_the_same_days_and_writes_nothing_and_a_term_whose_first_day_is_not_derived_is_withdrawn(): void
     {
         $source = $this->moneySource();
         $this->mapPlans($source, ['level' => $this->memberships->plan()]);
-        [$first1, $end1, $end2] = [$this->firstOf(1), $this->endOf(1), $this->endOf(2)];
-        $invoices = ['i1' => [$first1, -7], 'i2' => [$this->firstOf(2), -7]];
-        $this->held->hold($source->name(), ...$this->member('d1', $end1, $invoices));
+        [$first1, $first2, $end0] = [$this->firstOf(1), $this->firstOf(2), $this->endOf(0)];
+        $invoices = ['i1' => [$first1, -7], 'i2' => [$first2, -7]];
+        $this->held->hold($source->name(), ...$this->member('d1', $this->endOf(1), $invoices));
         $this->importFrom($source);
         $membership = $this->linkedMembership($source, 'd1:level');
         $written = $this->periodRows($membership);
@@ -172,19 +173,54 @@ final class ImportedTermsTest extends ImportsTestCase
         $again = $this->importFrom($source);
 
         $this->assertSame($written, $this->periodRows($membership), 'The same days are derived, so nothing is written.');
-        $this->assertSame(0, $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->select('id'))->count(), 'None of its terms is corrected.');
-        $this->assertSame([], array_values(array_filter($this->differencesOf($again), static fn (array $line): bool => $line[0] === ImportType::Memberships->value)));
+        $this->assertSame(0, $this->correctionsOf($membership), 'None of its terms is corrected.');
+        $this->assertSame([], $this->membershipLines($again));
 
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), ...$this->member('d1', $end2, $invoices, ['i1']));
+        $this->held->hold($source->name(), ...$this->member('d1', $end0, $invoices, ['i2']));
         $moved = $this->importFrom($source);
 
         $memberships = $this->app->make(MembershipRepository::class);
-        $newest = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Invoices->value)->where('starts_on', $first1)->sole();
-        $this->assertSame($first1, $memberships->getPaidThrough($newest), 'A term the source no longer gives is corrected, never below its own first day, and never edited.');
-        $this->assertSame($end1, $newest->paid_through);
-        $this->assertContains(['memberships', 'd1:level', 'A term worked out before no longer begins where the source now says, so it is left as it was.', $membership->person_id], $this->differencesOf($moved));
-        $this->assertSame(['Correct the term here', 'here'], $this->stepOf($moved, 'memberships', 'd1:level'));
+        $from = $this->offset($first1, -6);
+        $derived = [$from, $this->offset((new \DateTimeImmutable($from))->modify('+1 month')->format('Y-m-d'), -1)];
+        foreach ([$first1, $first2] as $firstDay) {
+            $old = $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->where('recorded_by', PeriodSource::Invoices->value)->where('starts_on', $firstDay)->sole();
+            $this->assertSame($this->offset($firstDay, -1), $memberships->getPaidThrough($old), 'A term whose first day is not derived is withdrawn: it reads as ending the day before it began.');
+            $this->assertSame($this->offset((new \DateTimeImmutable($firstDay))->modify('+1 month')->format('Y-m-d'), -1), $old->paid_through, 'Its own row is never edited.');
+        }
+        $this->assertContains($derived, $this->termsOf($membership, PeriodSource::Invoices), 'The term derived is recorded.');
+        $this->assertNotSame(MembershipStatus::Good, $this->getStatusOn($membership, $first2), 'A withdrawn term covers no day.');
+        $this->assertSame([], $this->membershipLines($moved), 'Nothing is listed for a withdrawal.');
+
+        $rows = $this->periodRows($membership);
+        $corrections = $this->correctionsOf($membership);
+        $this->importFrom($source);
+
+        $this->assertSame($rows, $this->periodRows($membership), 'A third run writes nothing.');
+        $this->assertSame($corrections, $this->correctionsOf($membership));
+    }
+
+    public function test_a_renewal_day_moved_a_term_past_the_newest_paid_invoice_derives_the_same_terms_and_writes_nothing(): void
+    {
+        $source = $this->moneySource();
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        $invoices = ['i1' => [$this->firstOf(1), -1], 'i2' => [$this->firstOf(2), -1]];
+        $this->held->hold($source->name(), ...$this->member('m1', $this->endOf(1), $invoices));
+        $this->importFrom($source);
+        $membership = $this->linkedMembership($source, 'm1:level');
+        $terms = [[$this->firstOf(2), $this->endOf(2)], [$this->firstOf(1), $this->endOf(1)]];
+        $this->assertSame($terms, $this->termsOf($membership, PeriodSource::Invoices));
+        $written = $this->periodRows($membership);
+
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), ...$this->member('m1', $this->endOf(0), $invoices));
+        $run = $this->importFrom($source);
+
+        $this->assertSame($terms, $this->termsOf($membership, PeriodSource::Invoices), 'The newest invoice, dated on the last day of the month before its term, still gives that term.');
+        $invoiceRows = static fn (array $rows): array => array_values(array_filter($rows, static fn (array $row): bool => $row['recorded_by'] === PeriodSource::Invoices->value));
+        $this->assertSame($invoiceRows($written), $invoiceRows($this->periodRows($membership)), 'No term is written beside another.');
+        $this->assertSame(0, $this->correctionsOf($membership), 'None of its terms is corrected.');
+        $this->assertSame([], $this->membershipLines($run));
     }
 
     public function test_the_newest_term_meets_the_span_the_import_saw_itself(): void
@@ -496,6 +532,27 @@ final class ImportedTermsTest extends ImportsTestCase
         usort($terms, static fn (array $one, array $other): int => $one <=> $other);
 
         return $terms;
+    }
+
+    /**
+     * How many corrections a membership's spans have.
+     *
+     * @param  Membership  $membership  The membership.
+     */
+    private function correctionsOf(Membership $membership): int
+    {
+        return $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->select('id'))->count();
+    }
+
+    /**
+     * What a run listed of the memberships, as differences.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @return list<array<int, mixed>>
+     */
+    private function membershipLines(ImportRunRecord $run): array
+    {
+        return array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === ImportType::Memberships->value));
     }
 
     /**

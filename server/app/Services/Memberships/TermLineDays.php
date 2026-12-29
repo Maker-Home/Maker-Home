@@ -54,7 +54,7 @@ final readonly class TermLineDays
 
     /**
      * The last day of each of some open lines of a membership's first term: its span's latest correction, null
-     * while the term waits or where no span of it is recorded (a line not paid yet).
+     * while the term waits, where no span of it is recorded (a line not paid yet), or where its span is withdrawn.
      *
      * @param  array<int, array{forRecord: string, startsOn: string}>  $open  Each line's membership public id and first day, by the line's row key.
      * @return array<int, ?string> By the line's row key.
@@ -79,7 +79,9 @@ final readonly class TermLineDays
         foreach ($open as $lineKey => $line) {
             $membershipKey = $memberships[$line['forRecord']] ?? null;
             $periodKey = $membershipKey === null ? null : ($byStart[$membershipKey.'/'.$line['startsOn']] ?? null);
-            $ends[$lineKey] = $periodKey === null ? null : ($latest[$periodKey] ?? null);
+            $end = $periodKey === null ? null : ($latest[$periodKey] ?? null);
+            // A withdrawn span gives no end.
+            $ends[$lineKey] = PeriodCorrections::isWithdrawn($line['startsOn'], $end) ? null : $end;
         }
 
         return $ends;

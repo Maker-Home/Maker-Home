@@ -25,7 +25,8 @@ use Illuminate\Database\Eloquent\Builder;
  * one that covers a household covers whoever has a place in it today. Good and grace need a membership with
  * a span paid to no earlier than today less a day more than the longest grace any plan has had, by the
  * span's own day or a correction of it, or a span with no end, or an admin's extension of its grace whose
- * last day is today or later (PAY-26). Pending, lapsed and ended need any membership. Suspended is the
+ * last day is today or later (PAY-26); a withdrawn span still counts here, and the standing function passes it
+ * by. Pending, lapsed and ended need any membership. Suspended is the
  * people suspended now, whatever covers them, and no other standing holds for one of them.
  */
 final readonly class StatusCandidates

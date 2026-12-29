@@ -18,6 +18,7 @@ use App\Models\Memberships\MembershipPeriod;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\Memberships\MembershipDays;
+use App\Services\Memberships\PeriodCorrections;
 use App\Services\People\UnmergedPeople;
 use App\Support\Audit\RecordGone;
 use App\Support\Billing\BillingAccount;
@@ -549,7 +550,7 @@ final readonly class BillingDays implements PersonReferenceHolder
      * The day after the mirror's last paid-through day of a membership, from the spans the import
      * recorded, each read by its latest correction: counted from that span's first day where that gives
      * the same billing day, so a day the source counted from the 31st and paid through a short month's
-     * end stays the 31st; null where the import recorded no span, or a span with no last day.
+     * end stays the 31st; null where the import recorded no span that stands, or a span with no last day.
      *
      * @param  Membership  $membership  The membership.
      */
@@ -563,7 +564,7 @@ final readonly class BillingDays implements PersonReferenceHolder
     /**
      * The day after the last paid-through day of some spans the import recorded for one membership, in
      * row order, counted from that span's first day where that gives the same billing day; null where
-     * there is none, or one has no last day.
+     * none stands, or one has no last day. A withdrawn span is passed by.
      *
      * @param  list<MembershipPeriod>  $periods  The spans, in row order.
      * @param  array<int, ?string>  $paidThrough  Each span's last paid day as read now, by its row key.
@@ -576,6 +577,9 @@ final readonly class BillingDays implements PersonReferenceHolder
             $through = $paidThrough[$period->id] ?? null;
             if ($through === null) {
                 return null;
+            }
+            if (PeriodCorrections::isWithdrawn($period->starts_on, $through)) {
+                continue;
             }
             if ($latestThrough === null || $through >= $latestThrough) {
                 [$latest, $latestThrough] = [$period, $through];

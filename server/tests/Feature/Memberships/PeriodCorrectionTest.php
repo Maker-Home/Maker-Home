@@ -6,7 +6,9 @@ namespace Tests\Feature\Memberships;
 
 use App\Contracts\Memberships\MembershipRepository;
 use App\Contracts\Memberships\MembershipStatuses;
+use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Memberships\MembershipActivity;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\MembershipSort;
 use App\Enums\Memberships\MembershipStatus;
@@ -16,8 +18,12 @@ use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
 use App\Models\Memberships\Plan;
+use App\Models\People\Person;
+use App\Services\Activity\ActivitySources;
 use App\Services\Audit\AuditRecordNames;
 use App\Services\Memberships\MembershipService;
+use App\Support\Activity\ActivityLine;
+use App\Support\Api\MergedBound;
 use App\Support\Api\PageRequest;
 use App\Support\Memberships\MembershipFilter;
 use App\Support\Memberships\MembershipView;
@@ -27,7 +33,7 @@ use App\Support\System\SystemSettings;
 
 /**
  * A paid span that ends earlier than recorded is corrected by a record of its own, never changed, and standing reads it
- * by its latest correction (MEM-6, MIG-3, MIG-25).
+ * by its latest correction; one corrected to the day before its first day is withdrawn (MEM-6, MIG-3, MIG-25).
  */
 final class PeriodCorrectionTest extends MembershipsTestCase
 {
@@ -111,11 +117,36 @@ final class PeriodCorrectionTest extends MembershipsTestCase
         $here = $this->fixture->inGoodStanding();
         $herePeriod = $this->stored(MembershipPeriod::class)->where('membership_id', $here->id)->firstOrFail();
 
-        $this->assertRefused(RefusalCode::InvalidArgument, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(-11), MembershipWriter::Import)));
+        $this->assertRefused(RefusalCode::InvalidArgument, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(-12), MembershipWriter::Import)));
         $this->assertRefused(RefusalCode::InvalidArgument, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(30), MembershipWriter::Import)));
         $this->assertRefused(RefusalCode::InChargeElsewhere, $this->memberships->correctPeriod($period, $this->fixture->day(5), MembershipWriter::Payment));
         $this->assertRefused(RefusalCode::InChargeElsewhere, $this->actors->actingAs(self::importActor(), fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($herePeriod, $this->fixture->day(1), MembershipWriter::Import)));
         $this->assertSame(0, $this->stored(MembershipPeriodCorrection::class)->whereIn('membership_period_id', [$period->id, $herePeriod->id])->count());
+    }
+
+    public function test_a_span_withdrawn_by_a_correction_to_the_day_before_its_first_day_is_read_as_if_it_were_not_recorded(): void
+    {
+        $plan = $this->fixture->plan();
+        [$membership, $period] = $this->billedElsewhere(-10, 30, $plan);
+        [$longer] = $this->billedElsewhere(-10, 400, $plan);
+        [$shorter] = $this->billedElsewhere(-10, 300, $plan);
+        $withdraw = fn (): MembershipPeriodCorrection|Refusal => $this->memberships->correctPeriod($period, $this->fixture->day(-11), MembershipWriter::Import);
+
+        $this->assertInstanceOf(MembershipPeriodCorrection::class, $this->actors->actingAs(self::importActor(), $withdraw));
+
+        $this->assertSame(MembershipStatus::Pending, $this->statuses->getMembershipStatusAt($membership, $this->noonOn(0)), 'With its only span withdrawn, the membership stands as one with none: pending, never grace or lapsed.');
+        $this->assertSame($this->fixture->day(-11), $this->memberships->getPaidThrough($period));
+        $this->assertSame($this->fixture->day(30), $this->stored(MembershipPeriod::class)->whereKey($period->id)->sole()->paid_through, 'The span itself is never changed.');
+        $this->assertRefused(RefusalCode::InvalidArgument, $this->actors->actingAs(self::importActor(), $withdraw));
+        $this->assertSame(1, $this->stored(MembershipPeriodCorrection::class)->where('membership_period_id', $period->id)->count(), 'A second withdrawal is refused.');
+
+        $page = $this->app->make(MembershipService::class)->page(new MembershipFilter(planId: $plan->public_id, sort: MembershipSort::PaidThroughDescending), new PageRequest(null, 10));
+        $this->assertNotInstanceOf(Refusal::class, $page);
+        $this->assertSame([$membership->id, $longer->id, $shorter->id], array_map(static fn (MembershipView $view): int => $view->membership->id, $page->items), 'Ordered by the last paid day, it is placed as having none.');
+
+        $holder = $this->stored(Person::class)->whereKey($membership->person_id)->sole();
+        $lines = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Membership)->listLines($holder, MergedBound::newest(), 50);
+        $this->assertSame([], array_values(array_filter($lines, static fn (ActivityLine $line): bool => $line->what === MembershipActivity::Started)), 'The activity list gives it no started line.');
     }
 
     public function test_the_audit_trail_names_a_correction_by_its_periods_membership(): void
