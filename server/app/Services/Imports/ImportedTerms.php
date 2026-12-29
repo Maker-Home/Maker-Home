@@ -55,16 +55,21 @@ use Illuminate\Database\ConnectionResolverInterface;
  * gives a last paid day and no first day. Each term is a paid span marked by what worked it out, written
  * once through the memberships part's writer as the import and corrected, never edited; standing reads it
  * whatever marked it. An invoice counts where the import brought it for the payer, of type joining or
- * renewal, with one membership term line of one term's amount, nothing owed and not voided. Each term is
- * one plan term long, counted as the billing day is (PAY-33): the newest ends on the last paid day, an
- * earlier one ends the day before the next begins where its day is within two terms of that beginning,
- * since the source dates a renewal invoice ahead of its term, and otherwise runs one term from its own
- * day, the days between claimed by nobody. Every first day is counted back in whole terms from an anchor
- * and never from the term beside it, and a renewal day of the 29th to the 31st is counted by the day of
- * the month the terms recorded before fall on, so a later run derives the same days. An invoice that gives
- * no term is listed by its payer with why. A term recorded before with the same first day is left, one
- * that reads later than derived is corrected down, and one whose first day is not derived now is left and
- * listed. The company's record is read once a whole run, before anything is placed, for the last
+ * renewal, with one membership term line, nothing owed and not voided at the source or here; one not paid
+ * or voided gives no term and is passed over. A paid invoice gives one term, as long as the term of the
+ * plan whose price is its line's amount where every plan at that price has the same term, and as long as
+ * the term of the membership's plan otherwise, so a payer's invoices of a plan they left still give their
+ * terms. A payment at the company gives one term of the subscription's interval, or of the plan's term
+ * where none is on record. Terms are counted as the billing day is (PAY-33): the newest ends on the last
+ * paid day, an earlier one ends the day before the next begins where its day is within two of its own
+ * terms of that beginning, since the source dates a renewal invoice ahead of its term, and otherwise runs
+ * one of its own terms from its own day, the days between claimed by nobody. Every first day is counted
+ * back in whole months from an anchor and never from the term beside it, and a renewal day of the 29th to
+ * the 31st is counted by the day of the month the terms recorded before fall on, so a later run derives
+ * the same days. An invoice paid in part, one dated after the last paid day and one dated inside a term
+ * placed already give no term and are listed by the payer with why. A term recorded before with the same
+ * first day is left, one that reads later than derived is corrected down, and one whose first day is not
+ * derived now is left and listed. The company's record is read once a whole run, before anything is placed, for the last
  * {@see PROVIDER_MONTHS} months, from each payment plugin in use with a subscription on record; a plugin
  * that cannot answer has its subscriptions listed, and of each payment only its day and the company's id
  * are held, for the run.
@@ -92,17 +97,11 @@ final readonly class ImportedTerms
     /** The most pages read of one period, past which the plugin's read is taken as refused. */
     public const int MOST_PAGES = 100;
 
-    /** How many terms before the next term an earlier one's day may be and still end the day before it. */
+    /** How many of its own terms before the next term an earlier document's day may be and still end the day before it. */
     private const int CHAIN_TERMS = 2;
 
     /** Why an invoice paid in part gives no term. */
     private const string PAID_IN_PART = 'It is paid in part, so it gives no term.';
-
-    /** Why an invoice not paid gives no term. */
-    private const string NOT_PAID = 'It is not paid, so it gives no term.';
-
-    /** Why an invoice whose term is not one of its plan's gives no term. */
-    private const string NOT_ONE_TERM = 'Its membership term is not one term of the plan, so it gives no term.';
 
     /**
      * @param  ConnectionResolverInterface  $connections  Each membership's transaction. Its default connection is asked at each call.
@@ -176,16 +175,16 @@ final readonly class ImportedTerms
      *                                                                                      as for a refresh of one person.
      * @param  bool  $wholeRun  Whether the run read the whole source, not one person.
      * @param  ImportTally  $tally  What the run has done.
-     * @param  string  $sourceName  The source's name, which a step done there names.
      * @return list<array{measure: string, source: int, here: int}> The comparison's lines; none for a refresh.
      */
-    public function placeAll(int $pluginId, array $records, ImportedMoneyFigures $money, ?ImportOutlines $outlines, ?array $providerPayments, bool $wholeRun, ImportTally $tally, string $sourceName): array
+    public function placeAll(int $pluginId, array $records, ImportedMoneyFigures $money, ?ImportOutlines $outlines, ?array $providerPayments, bool $wholeRun, ImportTally $tally): array
     {
         $source = PluginRecord::query()->whereKey($pluginId)->value('public_id');
         if (! is_string($source)) {
             return [];
         }
         $waiting = $this->waitingPayers($outlines);
+        $termsByPrice = $this->termsByPrice();
         $figures = ['invoices' => 0, 'invoiceTerms' => 0, 'invoicesApart' => 0, 'payments' => 0, 'companyTerms' => 0, 'companyApart' => 0];
         $done = [];
         foreach ($records as $record) {
@@ -209,7 +208,7 @@ final readonly class ImportedTerms
                 continue;
             }
             if ($money->readsInvoices && ! ($outlines?->payerWaits($imported->personReference, $waiting) ?? false)) {
-                $this->fromInvoices($source, $sourceName, $membership, $payer, $plan, $imported, $money, $tally, $figures);
+                $this->fromInvoices($source, $membership, $payer, $plan, $termsByPrice, $imported, $money, $tally, $figures);
             }
         }
         if (! $wholeRun) {
@@ -226,6 +225,35 @@ final readonly class ImportedTerms
         }
 
         return $rows;
+    }
+
+    /**
+     * How many months one term is of the plans at each price: the term of every plan on record at that
+     * price where they all have the same one, and null where they differ.
+     *
+     * @return array<string, ?int> By the currency and the amount, as {@see priceKey()} gives them.
+     */
+    private function termsByPrice(): array
+    {
+        $terms = [];
+        foreach (Plan::query()->get(['price_amount', 'price_currency', 'term']) as $plan) {
+            $key = self::priceKey($plan->price_currency, $plan->price_amount);
+            $months = self::months($plan->term);
+            $terms[$key] = array_key_exists($key, $terms) && $terms[$key] !== $months ? null : $months;
+        }
+
+        return $terms;
+    }
+
+    /**
+     * The key of a price among the plans' terms.
+     *
+     * @param  string  $currency  The ISO 4217 code.
+     * @param  int  $amount  The amount, in minor units.
+     */
+    private static function priceKey(string $currency, int $amount): string
+    {
+        return $currency.':'.$amount;
     }
 
     /**
@@ -317,19 +345,20 @@ final readonly class ImportedTerms
     }
 
     /**
-     * Rebuild a membership's terms from its payer's invoices, listing each that gives none.
+     * Rebuild a membership's terms from its payer's invoices, passing over each not paid or voided and
+     * listing each other that gives none.
      *
      * @param  string  $source  The public id of the source's plugin record.
-     * @param  string  $sourceName  The source's name.
      * @param  Membership  $membership  The membership.
      * @param  Person  $payer  Who pays for it.
-     * @param  Plan  $plan  Its plan now.
+     * @param  Plan  $plan  Its plan now, whose term an invoice at a price no plan's term settles is as long as.
+     * @param  array<string, ?int>  $termsByPrice  The plans' terms by their price, as {@see termsByPrice()} gives them.
      * @param  ImportedMembership  $imported  The record that writes it.
      * @param  ImportedMoneyFigures  $money  What the run read of the money.
      * @param  ImportTally  $tally  What the run has done.
      * @param  array<string, int>  $figures  The comparison's counts; added to.
      */
-    private function fromInvoices(string $source, string $sourceName, Membership $membership, Person $payer, Plan $plan, ImportedMembership $imported, ImportedMoneyFigures $money, ImportTally $tally, array &$figures): void
+    private function fromInvoices(string $source, Membership $membership, Person $payer, Plan $plan, array $termsByPrice, ImportedMembership $imported, ImportedMoneyFigures $money, ImportTally $tally, array &$figures): void
     {
         $prefix = MoneyImport::invoiceKey($source, '');
         $voided = array_fill_keys($money->voidedInvoices, true);
@@ -348,21 +377,20 @@ final readonly class ImportedTerms
             }
             $figures['invoices']++;
             $reference = substr((string) $invoice->origin_key, strlen($prefix));
-            $why = $this->whyNoTerm($terms[0], $lines, $plan, isset($voided[$reference]));
+            $why = $this->whyNoTerm($terms[0], $lines, isset($voided[$reference]));
+            if ($why === false) {
+                continue;
+            }
             if ($why !== null) {
-                [$step, $stepAt] = match ($why) {
-                    self::PAID_IN_PART => ['Nothing until it is paid in full', null],
-                    self::NOT_PAID => ['Nothing until it is paid', null],
-                    self::NOT_ONE_TERM => ["Correct the plan's term here, or the invoice at {$sourceName}", ImportStepPlace::Here],
-                    default => [SessionImport::NOTHING_TO_DO, null],
-                };
-                $tally->difference(ImportType::Invoices->value, $reference, $why, $payer->id, $line($invoice, $step, $stepAt));
+                $step = $why === self::PAID_IN_PART ? 'Nothing until it is paid in full' : SessionImport::NOTHING_TO_DO;
+                $tally->difference(ImportType::Invoices->value, $reference, $why, $payer->id, $line($invoice, $step, null));
 
                 continue;
             }
-            $dated[] = ['day' => $this->days->dayOf($invoice->raised_at), 'reference' => $reference];
+            $months = $termsByPrice[self::priceKey($invoice->currency, $terms[0]->amount)] ?? self::months($plan->term);
+            $dated[] = ['day' => $this->days->dayOf($invoice->raised_at), 'reference' => $reference, 'months' => $months];
         }
-        $derived = self::derive($dated, (string) $imported->paidThrough, self::months($plan->term), $this->dayOfMonth($membership, PeriodSource::Invoices, (string) $imported->paidThrough));
+        $derived = self::derive($dated, (string) $imported->paidThrough, $this->dayOfMonth($membership, PeriodSource::Invoices, (string) $imported->paidThrough));
         foreach ($derived['after'] as $reference) {
             $tally->difference(ImportType::Invoices->value, $reference, 'It is dated after the last paid day the source gives, so it gives no term.', $payer->id, isset($byReference[$reference]) ? $line($byReference[$reference], SessionImport::NOTHING_TO_DO, null) : null);
         }
@@ -377,18 +405,19 @@ final readonly class ImportedTerms
     }
 
     /**
-     * Why a joining or renewal invoice with one membership term line gives no term; null where it gives one.
+     * Why a joining or renewal invoice with one membership term line gives no term: the words it is listed
+     * with, false where it is passed over, not paid or voided at the source or here, and null where it gives
+     * one.
      *
      * @param  InvoiceLine  $term  Its membership term line.
      * @param  list<InvoiceLine>  $lines  All its lines.
-     * @param  Plan  $plan  The plan of the membership it would be placed on.
      * @param  bool  $voidedAtSource  Whether the source voided it.
      */
-    private function whyNoTerm(InvoiceLine $term, array $lines, Plan $plan, bool $voidedAtSource): ?string
+    private function whyNoTerm(InvoiceLine $term, array $lines, bool $voidedAtSource): string|false|null
     {
         $figures = $this->reader->figures(array_map(static fn (InvoiceLine $line): int => $line->id, $lines));
         if ($voidedAtSource || ($figures[$term->id] ?? null)?->void === true) {
-            return 'It was voided, so it gives no term.';
+            return false;
         }
         $owed = 0;
         $paid = 0;
@@ -397,10 +426,7 @@ final readonly class ImportedTerms
             $paid += $line->paid;
         }
         if ($owed > 0) {
-            return $paid > 0 ? self::PAID_IN_PART : self::NOT_PAID;
-        }
-        if ($term->amount !== $plan->price_amount) {
-            return self::NOT_ONE_TERM;
+            return $paid > 0 ? self::PAID_IN_PART : false;
         }
 
         return null;
@@ -435,9 +461,10 @@ final readonly class ImportedTerms
 
             return;
         }
+        $months = $subscription->interval_months ?? self::months($plan->term);
         $dated = [];
         foreach ($read[$key] ?? [] as $reference => $day) {
-            $dated[] = ['day' => $day, 'reference' => (string) $reference];
+            $dated[] = ['day' => $day, 'reference' => (string) $reference, 'months' => $months];
         }
         if ($dated === []) {
             // The terms recorded before are left as they are: nothing the company says moves them.
@@ -446,7 +473,7 @@ final readonly class ImportedTerms
             return;
         }
         $figures['payments'] += count($dated);
-        $derived = self::derive($dated, (string) $imported->paidThrough, $subscription->interval_months ?? self::months($plan->term), $this->dayOfMonth($membership, PeriodSource::ProviderPayments, (string) $imported->paidThrough));
+        $derived = self::derive($dated, (string) $imported->paidThrough, $this->dayOfMonth($membership, PeriodSource::ProviderPayments, (string) $imported->paidThrough));
         $outside = count($derived['after']) + count($derived['overlaps']);
         if ($outside > 0) {
             $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, $outside.' of its payments at the payment company fall after the last paid day or inside a term placed already, so they give no term of their own.', $payer->id, new LineDetails(step: SessionImport::NOTHING_TO_DO));
@@ -459,20 +486,23 @@ final readonly class ImportedTerms
     }
 
     /**
-     * The terms some dated documents give, newest first, as the class says: each term's first and last day;
-     * the references of those dated after the last paid day; those of the ones dated inside a term placed
-     * already; and whether the newest that counts is not within two terms before the day after the last
-     * paid day, so it does not end on it. The day after the last paid day is counted back by the billing
-     * day of the month given (PAY-33), so a renewal day of the 31st is the 30th of April and the 28th of
-     * February, and its own day where none is given.
+     * The terms some dated documents give, newest first, each one term of the document's own months: each
+     * term's first and last day; the references of those dated after the last paid day; those of the ones
+     * dated inside a term placed already; and whether the newest that counts is not within two of its own
+     * terms before the day after the last paid day, so it does not end on it. A document dated within two of
+     * its own terms before the first day of the term it would end against ends the day before that day, and
+     * its first day is counted back from the anchor by the months of every term chained to it so far and its
+     * own; any other resets the anchor to its own day and runs one of its own terms from it. The day after
+     * the last paid day is the first anchor, counted back by the billing day of the month given (PAY-33), so
+     * a renewal day of the 31st is the 30th of April and the 28th of February, and by its own day where none
+     * is given.
      *
-     * @param  list<array{day: string, reference: string}>  $dated  The documents that count, each with its day, `Y-m-d`.
+     * @param  list<array{day: string, reference: string, months: int}>  $dated  The documents that count, each with its day, `Y-m-d`, and how many months its term is, above nothing.
      * @param  string  $paidThrough  The record's last paid day, `Y-m-d`.
-     * @param  int  $months  How many months one term is, above nothing.
      * @param  ?int  $dayOfMonth  The billing day of the month the day after the last paid day falls on, 1 to 31; null for that day's own.
      * @return array{terms: list<array{0: string, 1: string}>, after: list<string>, overlaps: list<string>, apart: bool}
      */
-    public static function derive(array $dated, string $paidThrough, int $months, ?int $dayOfMonth = null): array
+    public static function derive(array $dated, string $paidThrough, ?int $dayOfMonth = null): array
     {
         usort($dated, static fn (array $one, array $other): int => [$other['day'], $other['reference']] <=> [$one['day'], $one['reference']]);
         $anchor = MembershipDetails::addDays($paidThrough, 1);
@@ -483,7 +513,7 @@ final readonly class ImportedTerms
         $after = [];
         $overlaps = [];
         $apart = false;
-        foreach ($dated as ['day' => $day, 'reference' => $reference]) {
+        foreach ($dated as ['day' => $day, 'reference' => $reference, 'months' => $months]) {
             if ($day > $paidThrough) {
                 $after[] = $reference;
 
@@ -494,10 +524,10 @@ final readonly class ImportedTerms
 
                 continue;
             }
-            if ($day >= $billing->monthsAfter($anchor, -($back + self::CHAIN_TERMS) * $months)) {
-                $starts = $billing->monthsAfter($anchor, -($back + 1) * $months);
+            if ($day >= $billing->monthsAfter($anchor, -($back + self::CHAIN_TERMS * $months))) {
+                $starts = $billing->monthsAfter($anchor, -($back + $months));
                 $terms[] = [$starts, MembershipDetails::addDays($next, -1)];
-                $back++;
+                $back += $months;
                 $next = $starts;
 
                 continue;

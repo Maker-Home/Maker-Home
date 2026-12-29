@@ -776,7 +776,7 @@ final readonly class ImportEngine
         }
 
         $money = $this->money->placeAll($pluginId, $plugin->name(), $invoices, $payments, $tally, $wholeSource, $paymentsWhole, $run->dryRun, $outlines);
-        $terms = $plugin->can(ImportType::Memberships->ability()) ? $this->terms->placeAll($pluginId, $memberships, $money, $termsOutlines, $providerPayments, $wholeSource, $tally, $plugin->name()) : [];
+        $terms = $plugin->can(ImportType::Memberships->ability()) ? $this->terms->placeAll($pluginId, $memberships, $money, $termsOutlines, $providerPayments, $wholeSource, $tally) : [];
         if ($run->incremental()) {
             return [];
         }

@@ -14,17 +14,21 @@ use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipStatus;
 use App\Enums\Memberships\PeriodSource;
+use App\Enums\Memberships\PlanTerm;
 use App\Models\Imports\ImportLink;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipPeriod;
 use App\Models\Memberships\MembershipPeriodCorrection;
+use App\Models\Memberships\Plan;
 use App\Services\Imports\ImportedTerms;
+use App\Services\Memberships\PlanService;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
 use App\Support\Imports\ImportTally;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Memberships\Money;
+use App\Support\Memberships\NewPlan;
 use App\Support\System\SystemSettings;
 use Tests\Support\Integrations\FakePaymentGateway;
 
@@ -90,29 +94,67 @@ final class ImportedTermsTest extends ImportsTestCase
         $this->assertNotSame(MembershipStatus::Good, $this->getStatusOn($membership, $this->firstOf(3)), 'The days between are not claimed as paid.');
     }
 
-    public function test_an_unpaid_an_other_amount_and_an_overlapping_invoice_give_no_term_and_are_listed_by_the_payer(): void
+    public function test_an_unpaid_and_a_voided_invoice_are_passed_over_an_overlapping_one_is_listed_by_the_payer_and_one_at_an_amount_no_plan_has_gives_a_term_of_the_plan(): void
     {
         $source = $this->moneySource();
         $this->mapPlans($source, ['level' => $this->memberships->plan()]);
-        $this->held->hold($source->name(), ...[
+        $records = [
             ...$this->member('c1', $this->endOf(1), ['i1' => [$this->firstOf(1), 10], 'twice' => [$this->firstOf(1), 3]]),
-            self::invoice('unpaid', 'c1', $this->offset($this->firstOf(2), -7), self::PRICE),
-            self::invoice('other', 'c1', $this->offset($this->firstOf(3), -7), 3000),
-            self::payment('pay-other', 'c1', 3000, $this->offset($this->firstOf(3), -7), 'other'),
-        ]);
+            self::invoice('other', 'c1', $this->offset($this->firstOf(2), -7), 3000),
+            self::payment('pay-other', 'c1', 3000, $this->offset($this->firstOf(2), -7), 'other'),
+            self::invoice('unpaid', 'c1', $this->offset($this->firstOf(3), -7), self::PRICE),
+        ];
+        $voidedOn = $this->offset($this->firstOf(3), -5);
+        $this->held->hold($source->name(), ...[...$records, self::invoice('voided', 'c1', $voidedOn, self::PRICE)]);
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), ...[...$records, self::invoice('voided', 'c1', $voidedOn, self::PRICE, [ImportFields::VOIDED_ON => $voidedOn])]);
 
         $run = $this->importFrom($source);
 
         $membership = $this->linkedMembership($source, 'c1:level');
-        $this->assertSame([[$this->firstOf(1), $this->endOf(1)]], $this->termsOf($membership, PeriodSource::Invoices));
-        $person = $membership->person_id;
+        $this->assertSame([[$this->firstOf(2), $this->endOf(2)], [$this->firstOf(1), $this->endOf(1)]], $this->termsOf($membership, PeriodSource::Invoices), 'The invoice at an amount no plan has gives one term of the membership\'s plan, and the unpaid and the voided ones give none.');
         $listed = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === ImportType::Invoices->value));
         $this->assertEqualsCanonicalizing([
-            ['invoices', 'unpaid', 'It is not paid, so it gives no term.', $person],
-            ['invoices', 'other', 'Its membership term is not one term of the plan, so it gives no term.', $person],
-            ['invoices', 'twice', 'It is dated inside a term placed already, so it gives no term of its own.', $person],
-        ], $listed);
-        $this->assertContains([ImportedTerms::INVOICE_TERMS, 4, 1], $this->comparison($run));
+            ['invoices', 'voided', 'The source voided it, so what was still owed of it was voided here.', $membership->person_id],
+            ['invoices', 'twice', 'It is dated inside a term placed already, so it gives no term of its own.', $membership->person_id],
+        ], $listed, 'Of the invoices that give no term only the overlapping one is listed; the voided one carries the money\'s own line alone.');
+        $this->assertContains([ImportedTerms::INVOICE_TERMS, 5, 2], $this->comparison($run));
+    }
+
+    public function test_a_paid_invoice_at_the_price_of_a_yearly_plan_gives_a_year_unless_a_plan_of_another_term_shares_that_price(): void
+    {
+        $source = $this->moneySource();
+        $this->mapPlans($source, ['level' => $this->memberships->plan()]);
+        $this->planOf(PlanTerm::Yearly, 30000);
+        $this->held->hold($source->name(), ...[
+            ...$this->member('y1', $this->endOf(1), ['i1' => [$this->firstOf(1), -7], 'i2' => [$this->firstOf(2), -7]]),
+            self::invoice('year', 'y1', $this->offset($this->firstOf(14), -7), 30000),
+            self::payment('pay-year', 'y1', 30000, $this->offset($this->firstOf(14), -7), 'year'),
+        ]);
+
+        $this->importFrom($source);
+
+        $this->assertSame([
+            [$this->firstOf(14), $this->endOf(3)],
+            [$this->firstOf(2), $this->endOf(2)],
+            [$this->firstOf(1), $this->endOf(1)],
+        ], $this->termsOf($this->linkedMembership($source, 'y1:level'), PeriodSource::Invoices), 'The invoice at the yearly plan\'s price gives a term twelve months long, ending the day before the monthly ones.');
+
+        $this->planOf(PlanTerm::Monthly, 30000);
+        $this->held->hold($source->name(), ...[
+            ...$this->member('y2', $this->endOf(1), ['j1' => [$this->firstOf(1), -7], 'j2' => [$this->firstOf(2), -7]]),
+            self::invoice('shared', 'y2', $this->offset($this->firstOf(3), -7), 30000),
+            self::payment('pay-shared', 'y2', 30000, $this->offset($this->firstOf(3), -7), 'shared'),
+        ]);
+
+        $this->importFrom($source);
+
+        $this->assertSame([
+            [$this->firstOf(3), $this->endOf(3)],
+            [$this->firstOf(2), $this->endOf(2)],
+            [$this->firstOf(1), $this->endOf(1)],
+        ], $this->termsOf($this->linkedMembership($source, 'y2:level'), PeriodSource::Invoices), 'Where plans of two terms share the price, the invoice gives one term of the membership\'s plan.');
     }
 
     public function test_a_later_run_derives_the_same_days_and_writes_nothing_and_a_term_that_moved_is_corrected_and_listed(): void
@@ -243,6 +285,28 @@ final class ImportedTermsTest extends ImportsTestCase
         $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'h1:level'), PeriodSource::ProviderPayments));
         $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: the payment company could not be read: Let the plugin search the account\'s transactions in the company\'s settings.'], $this->notPlacedLines($run));
         $this->assertNull($this->reread($run)->failure, 'The run goes on.');
+    }
+
+    /**
+     * A plan of a term and a price, beside the membership's.
+     *
+     * @param  PlanTerm  $term  Its term.
+     * @param  int  $price  Its price for one term, in minor units.
+     */
+    private function planOf(PlanTerm $term, int $price): Plan
+    {
+        $plan = $this->app->make(PlanService::class)->create(new NewPlan(
+            name: 'Sample Plan '.bin2hex(random_bytes(4)),
+            price: new Money($price, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)),
+            term: $term,
+            peopleCovered: 1,
+            gracePeriodSeconds: 7 * Plan::SECONDS_A_DAY,
+            needsApproval: false,
+            publicCanBuy: true,
+        ));
+        $this->assertInstanceOf(Plan::class, $plan);
+
+        return $plan;
     }
 
     /**
