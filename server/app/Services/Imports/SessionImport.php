@@ -35,6 +35,7 @@ use App\Models\People\Person;
 use App\Models\Programs\Program;
 use App\Models\Sessions\Session;
 use App\Models\Sessions\SessionInstructor;
+use App\Services\Programs\ProgramInstructors;
 use App\Services\SessionRequests\SessionRequests;
 use App\Services\Sessions\SessionInstructors;
 use App\Services\Sessions\SessionRepository;
@@ -78,8 +79,10 @@ use Psr\Clock\ClockInterface;
  * seat limit that differs is listed with both values. An Event program the import made follows the source
  * until one of its facts is changed here, which the digest kept on its link tells. A session the source
  * holds a registration for is published where the source publishes it, taught or not; one with none is
- * published only once a host of it is on its class's list of instructors, and is a draft until then. Hosts
- * become instructors, never seats, and their registration codes are never read. Each session is placed in a
+ * published only once a host of it can teach it, and is a draft until then. A host who is a person here is
+ * added to a class's list of instructors as the import adds one, by the import's grant of its certification,
+ * under the session's lock, one taken off the list here included, so a host is taken off at the source.
+ * Hosts become instructors, never seats, and their registration codes are never read. Each session is placed in a
  * transaction of its own under the session's lock, where a digest of what the import last wrote, taken
  * from the session's rows so that a merge of an instructor is no change, decides whether it was changed
  * here and is to be left and listed; a refusal of any step writes nothing of the session, while its
@@ -164,6 +167,7 @@ final readonly class SessionImport
      * @param  HookQueue  $queue  The queue that job goes on.
      * @param  ClockInterface  $clock  When that cancel happened.
      * @param  SessionRules  $rules  The title of a session gone from the source.
+     * @param  ProgramInstructors  $classLists  Adds a host to a class's list of instructors.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -187,6 +191,7 @@ final readonly class SessionImport
         private HookQueue $queue,
         private ClockInterface $clock,
         private SessionRules $rules,
+        private ProgramInstructors $classLists,
     ) {}
 
     /**
@@ -516,7 +521,8 @@ final readonly class SessionImport
         $session = $link === null ? null : Session::query()->whereKey($link->localId())->first();
         if ($session === null) {
             $type = $general->isGeneral($wanted['title'], $wanted['tags']) ? ProgramType::EventProgram : ProgramType::ClassProgram;
-            [$hosts] = $this->hostsOf($pluginId, $wanted['hosts'], null, []);
+            [$hosts, $hostNotes] = $this->hostsOf($pluginId, $wanted['hosts'], null, []);
+            $hosts = self::mostOf($hosts, $hostNotes);
             $program = $this->programImport->programFor($pluginId, $sourceName, $record->externalId, $wanted, $hosts, $tally, $type, $untagged);
             if (is_string($program)) {
                 [$step, $stepAt] = match ($program) {
@@ -540,7 +546,8 @@ final readonly class SessionImport
      * Make a session of its program, not linked yet, with its hosts named its instructors, from the program's
      * list for a class and from the roll for an event, and published where the source publishes it, over or
      * not, in one call of the sessions part and one transaction, so a refusal of any step writes nothing. A
-     * class none of whose hosts is on that list is published with no instructor where the source holds a
+     * class's host who is not on its list is added to it first, in the same transaction ({@see addHosts()}).
+     * A class none of whose hosts can teach it is published with no instructor where the source holds a
      * registration for it, and otherwise brought as a draft with no instructor, which a later run publishes
      * once one of its hosts can teach it ({@see change()}); either is listed so. Its registrations are brought
      * in the same transaction ({@see ImportedRegistrations}).
@@ -556,15 +563,16 @@ final readonly class SessionImport
     private function bringSession(int $pluginId, string $sourceName, ImportedRecord $record, array $wanted, ProgramDetails $program, ImportTally $tally): bool
     {
         $externalId = $record->externalId;
-        [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $program, []);
+        [$hosts, $notes, $toAdd] = $this->hostsOf($pluginId, $wanted['hosts'], $program, []);
         $registered = $program->isClass() && $this->registrations->holdsAny($record);
-        $published = $wanted['published'] && ($people !== [] || ! $program->isClass() || $registered);
-        if ($people === [] && $program->isClass()) {
-            $notes[] = $published ? self::PUBLISHED_UNTAUGHT : self::BROUGHT_AS_DRAFT;
-        }
         $connection = $this->connections->connection();
         $connection->beginTransaction();
         try {
+            $people = self::mostOf($this->addHosts($program, $hosts, $toAdd, $notes), $notes);
+            $published = $wanted['published'] && ($people !== [] || ! $program->isClass() || $registered);
+            if ($people === [] && $program->isClass()) {
+                $notes[] = $published ? self::PUBLISHED_UNTAUGHT : self::BROUGHT_AS_DRAFT;
+            }
             $made = $this->repository->bring(
                 new SessionInput(['programId'], programId: $program->id),
                 new SessionPlaceInput(SessionPlaceType::Elsewhere, words: $wanted['place']),
@@ -601,15 +609,15 @@ final readonly class SessionImport
     }
 
     /**
-     * The people a session's hosts are linked to here, in the source's order, who are to teach it, with a
-     * note for each host left out: one not linked to a person here, one not on a class's program's list who
-     * is not named on it already, and the hosts past {@see SessionInstructors::MOST}.
+     * The people a session's hosts are linked to here, each once, in the source's order, with a note for each
+     * host not linked to a person here; and of a class's, those to add to its list of instructors: neither on
+     * the list nor named on the session already. Nothing is written.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  list<string>  $hosts  The source's ids for its hosts, in order.
-     * @param  ?ProgramDetails  $program  The session's program: a class's list a person named newly must be on; null for none yet.
+     * @param  ?ProgramDetails  $program  The session's program, whose list a class's host is added to; null for none yet.
      * @param  list<int>  $named  The row keys of the people named on the session already, who stay without being asked again.
-     * @return array{0: list<Person>, 1: list<string>}
+     * @return array{0: list<Person>, 1: list<string>, 2: array<int, string>} The people; the notes; the source's id of each host to add, by the person's row key.
      */
     private function hostsOf(int $pluginId, array $hosts, ?ProgramDetails $program, array $named): array
     {
@@ -627,22 +635,103 @@ final readonly class SessionImport
             $people[$person->id] ??= $person;
             $references[$person->id] ??= $host;
         }
+        $toAdd = [];
         if ($program !== null && $program->isClass()) {
             $listed = $this->programInstructors->listInstructors($program->key, array_keys($people));
-            foreach (array_keys($people) as $key) {
+            foreach ($references as $key => $reference) {
                 if (! in_array($key, $listed, true) && ! in_array($key, $named, true)) {
-                    unset($people[$key]);
-                    $notes[] = "Its host {$references[$key]} is not on the list of instructors of the program {$program->name} here, so they are not named an instructor.";
+                    $toAdd[$key] = $reference;
                 }
             }
         }
-        $people = array_values($people);
-        if (count($people) > SessionInstructors::MOST) {
-            $notes[] = 'It has more than '.SessionInstructors::MOST.' hosts here, so only the first '.SessionInstructors::MOST.' are its instructors.';
-            $people = array_slice($people, 0, SessionInstructors::MOST);
+
+        return [array_values($people), $notes, $toAdd];
+    }
+
+    /**
+     * Add each of a class's hosts to add to its list of instructors, in the open transaction, as the import
+     * adds one ({@see ProgramInstructors::addFromImport()}), so they hold its certification for its teachers
+     * (CERT-11), whatever it carries, one taken off the list here included. One added, or on the list
+     * already, teaches it; one the addition refuses is left out, with a note for an admin.
+     *
+     * @param  ProgramDetails  $program  The session's program.
+     * @param  list<Person>  $people  The people its hosts are here, as {@see hostsOf()} found them.
+     * @param  array<int, string>  $toAdd  The source's id of each host to add, by the person's row key.
+     * @param  list<string>  $notes  The notes listed for the session, to which one is added for each left out.
+     * @return list<Person> Of the people, those who may teach it, in the source's order.
+     */
+    private function addHosts(ProgramDetails $program, array $people, array $toAdd, array &$notes): array
+    {
+        if ($toAdd === []) {
+            return $people;
+        }
+        $class = Program::query()->whereKey($program->key)->firstOrFail();
+        $teachers = [];
+        foreach ($people as $person) {
+            $reference = $toAdd[$person->id] ?? null;
+            if ($reference === null) {
+                $teachers[] = $person;
+
+                continue;
+            }
+            $added = $this->classLists->addFromImport($class, $person);
+            if ($added instanceof Refusal) {
+                $notes[] = "Its host {$reference} could not be added to the list of instructors of the program {$program->name} here, so they are not named an instructor: {$added->message}";
+            } else {
+                $teachers[] = $person;
+            }
         }
 
-        return [$people, $notes];
+        return $teachers;
+    }
+
+    /**
+     * Of the people to teach a session, the first {@see SessionInstructors::MOST}, with a note where more are given.
+     *
+     * @param  list<Person>  $people  The people, in the source's order.
+     * @param  list<string>  $notes  The notes listed for the session, to which that one is added.
+     * @return list<Person>
+     */
+    private static function mostOf(array $people, array &$notes): array
+    {
+        if (count($people) <= SessionInstructors::MOST) {
+            return $people;
+        }
+        $notes[] = 'It has more than '.SessionInstructors::MOST.' hosts here, so only the first '.SessionInstructors::MOST.' are its instructors.';
+
+        return array_slice($people, 0, SessionInstructors::MOST);
+    }
+
+    /**
+     * Hold what was read of a linked session to who may teach it (EVT-18). A class not published that nobody
+     * teaches is published where the source publishes it and holds a registration for it, taught or not, with
+     * a note where nobody teaches it; and otherwise where the source publishes it once one of its hosts can
+     * teach it. While none can, it stays a draft and one line says so in place of every other about its
+     * hosts, whether the source publishes it or not; and one that is over stays a draft, since a session over
+     * is never published.
+     *
+     * @param  Session  $session  The linked session.
+     * @param  bool  $untaught  Whether it is a class not published that nobody teaches.
+     * @param  bool  $registered  Whether the source holds a registration for it.
+     * @param  Wanted  $wanted  What was read.
+     * @param  list<Person>  $people  Who of its hosts may teach it.
+     * @param  list<string>  $notes  The notes listed for it.
+     * @return array{0: Wanted, 1: list<string>} What was read, held so; the notes.
+     */
+    private function heldToTeachers(Session $session, bool $untaught, bool $registered, array $wanted, array $people, array $notes): array
+    {
+        if ($untaught && $registered && $wanted['published']) {
+            if ($people === []) {
+                $notes[] = self::PUBLISHED_UNTAUGHT;
+            }
+        } elseif ($untaught && $people === []) {
+            $wanted['published'] = false;
+            $notes = [self::STILL_A_DRAFT];
+        } elseif ($untaught && $wanted['published'] && $this->repository->isOver($session)) {
+            $wanted['published'] = false;
+        }
+
+        return [$wanted, $notes];
     }
 
     /**
@@ -680,16 +769,14 @@ final readonly class SessionImport
      * written, so a change an admin saves while the run reads is never written over: one changed here has
      * nothing of the session written, and is counted refused and listed. What was read before the lock (its
      * program, who teaches it, its hosts) is safe to act on, since a change of who teaches it meanwhile is a
-     * change here. Its registrations are brought in the same transaction, under the same lock, whether the
+     * change here. A class's host who is not on its list is added to it under the lock, with the session's own
+     * changes, so a refusal of those undoes the addition too ({@see addHosts()}). Its registrations are brought in the same transaction, under the same lock, whether the
      * session was changed, left as changed here, or refused a change ({@see ImportedRegistrations}), since each
      * is a record of its own.
      *
      * A draft session with no instructor, as one brought with no host who can teach it is, has its hosts named
-     * before it is published, and is published where the source publishes it once one of them can teach it,
-     * which tells the people waiting on its program. While none can, it is not published and one line says so
-     * in place of every other about its hosts, whether the source publishes it or not; and one that is over stays a draft, since a session
-     * over is never published. A class the source holds a registration for is published where the source
-     * publishes it, over or not and taught or not, as it would have been brought ({@see bringSession()}).
+     * before it is published, and is published as {@see heldToTeachers()} decides from who may teach it once
+     * its hosts are added, which tells the people waiting on its program.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  string  $sourceName  The source's name.
@@ -705,27 +792,20 @@ final readonly class SessionImport
         $externalId = $record->externalId;
         $program = $this->programs->getByKeys([$session->program_id])[$session->program_id] ?? throw new \LogicException('A session names a program that is on record.');
         $named = array_map(static fn (Person $person): int => $person->id, $this->instructors->of([$session])[$session->id] ?? []);
-        [$people, $notes] = $this->hostsOf($pluginId, $wanted['hosts'], $program, $named);
+        [$hosts, $notes, $toAdd] = $this->hostsOf($pluginId, $wanted['hosts'], $program, $named);
         $wasPublished = $session->published_at !== null;
         $untaught = $program->isClass() && ! $wasPublished && $named === [];
         $registered = $program->isClass() && $this->registrations->holdsAny($record);
-        if ($untaught && $registered && $wanted['published']) {
-            if ($people === []) {
-                $notes[] = self::PUBLISHED_UNTAUGHT;
-            }
-        } elseif ($untaught && $people === []) {
-            $wanted['published'] = false;
-            $notes = [self::STILL_A_DRAFT];
-        } elseif ($untaught && $wanted['published'] && $this->repository->isOver($session)) {
-            $wanted['published'] = false;
-        }
         $connection = $this->connections->connection();
         $level = $connection->transactionLevel();
         $connection->beginTransaction();
         try {
             $session = Session::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
             if ($this->changedHere($link->refresh(), $session)) {
-                $tally->refused(self::LINE_TYPE, $externalId, self::CHANGED_HERE, details: self::wantedLine($wanted, $session->id, self::NOTHING_TO_DO, null, $this->differencesHere($session, $wanted, $people, $named)));
+                // Nobody is added to a session left as changed here, so it is set against those who teach it without one.
+                $listed = self::mostOf(array_values(array_filter($hosts, static fn (Person $person): bool => ! isset($toAdd[$person->id]))), $notes);
+                [$asRead] = $this->heldToTeachers($session, $untaught, $registered, $wanted, $listed, $notes);
+                $tally->refused(self::LINE_TYPE, $externalId, self::CHANGED_HERE, details: self::wantedLine($asRead, $session->id, self::NOTHING_TO_DO, null, $this->differencesHere($session, $asRead, $listed, $named)));
                 $this->registrations->place($pluginId, $sourceName, $session, $link, $record, $tally, $this->repository->isOver($session));
                 $connection->commit();
 
@@ -733,6 +813,8 @@ final readonly class SessionImport
             }
             // The session's own changes are undone alone where one is refused, so its registrations are still brought.
             $connection->beginTransaction();
+            $people = self::mostOf($this->addHosts($program, $hosts, $toAdd, $notes), $notes);
+            [$wanted, $notes] = $this->heldToTeachers($session, $untaught, $registered, $wanted, $people, $notes);
             // A program of type event the import made follows the source from a session still to come, until it is changed here.
             $followed = $this->repository->isOver($session) ? false : $this->programImport->follow($pluginId, $program, $wanted, $untagged);
             if ($followed === null) {

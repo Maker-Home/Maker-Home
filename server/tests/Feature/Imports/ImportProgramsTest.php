@@ -10,6 +10,7 @@ use App\Contracts\Certifications\CertificationRepository;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonAges;
 use App\Contracts\Sessions\ProgramRepository;
+use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
@@ -150,13 +151,14 @@ final class ImportProgramsTest extends ImportsTestCase
         $teachers = $program->instructor_certification_id;
         $this->assertNotNull($teachers, 'Its certification for teachers is made with its first instructor.');
         $this->assertSame([$host->id], $this->stored(CertificationHolding::class)->where('certification_id', $teachers)->whereNull('revoked_at')->pluck('person_id')->all());
+        $this->assertSame([GrantMethod::Import, null], $this->grantOf($teachers, $host), 'Granted as the import grants one, by nobody on record.');
         $this->assertSame(0, DB::table('certification_permissions')->where('certification_id', $teachers)->count(), 'It carries no permissions.');
         $lines = array_column($this->differencesOf($run), 2);
         $this->assertContains('Its host pe-nobody is not a person here yet, so they are not named an instructor.', $lines);
         $this->assertNotEmpty(array_filter($lines, static fn (string $line): bool => str_contains($line, ', 1 instructor, their certification in no area, and it grants')));
     }
 
-    public function test_later_events_of_the_title_are_classes_of_the_made_program_nothing_is_made_twice_and_no_host_is_added_to_its_list(): void
+    public function test_later_events_of_the_title_are_classes_of_the_made_program_nothing_is_made_twice_and_a_new_host_is_added_to_its_list(): void
     {
         $source = $this->classSource();
         $title = 'Sewing Machine Basics '.$this->tail();
@@ -167,7 +169,7 @@ final class ImportProgramsTest extends ImportsTestCase
         ];
         $this->held->hold($source->name(), ...$records);
         $this->importFrom($source);
-        [, $secondReference] = $this->host($source);
+        [$second, $secondReference] = $this->host($source);
         $this->held->clear($source->name());
         $this->held->hold($source->name(), ...[...$records, self::sessionRecord('ev-3', $this->moment(7), [ImportFields::TITLE => $title, ImportFields::instructorField(0) => $secondReference])]);
 
@@ -180,7 +182,13 @@ final class ImportProgramsTest extends ImportsTestCase
             $this->assertSame($program->key, $this->broughtSession($source, $externalId)->program_id, "{$externalId} is a class of it.");
         }
         $teachers = (int) $this->stored(Program::class)->whereKey($program->key)->value('instructor_certification_id');
-        $this->assertSame([$first->id], $this->stored(CertificationHolding::class)->where('certification_id', $teachers)->whereNull('revoked_at')->pluck('person_id')->all(), 'A later run adds nobody to its list.');
+        $holders = $this->stored(CertificationHolding::class)->where('certification_id', $teachers)->whereNull('revoked_at')->orderBy('id')->pluck('person_id')->all();
+        $this->assertSame([$first->id, $second->id], $holders, 'The later run adds the new host to its list.');
+        $this->assertSame([GrantMethod::Import, null], $this->grantOf($teachers, $second), 'Granted as the import grants one, by nobody on record.');
+        $class = $this->stored(Program::class)->whereKey($program->key)->sole();
+        $this->assertSame([$second->id], $this->app->make(ProgramInstructors::class)->activeOf($class, [$second]), 'Active for the program at once.');
+        $this->assertSame([$second->id], $this->instructorKeys($this->broughtSession($source, 'ev-3')), 'Named on the later session.');
+        $this->assertSame([$first->id], $this->instructorKeys($this->broughtSession($source, 'ev-1')));
         $this->assertContains([ImportComparison::PROGRAMS_MADE, 0, 0], $this->comparison($later));
     }
 

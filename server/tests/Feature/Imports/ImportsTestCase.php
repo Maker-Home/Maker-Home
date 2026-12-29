@@ -13,6 +13,7 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Certifications\GrantMethod;
 use App\Enums\CredentialType;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\ImportType;
@@ -23,6 +24,8 @@ use App\Http\Requests\Imports\ListImportRunsRequest;
 use App\Http\Requests\Imports\StartImportRunRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Imports\ImportComparisonRow;
+use App\Models\Certifications\CertificationGrant;
+use App\Models\Certifications\CertificationHolding;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
@@ -493,6 +496,21 @@ abstract class ImportsTestCase extends ApiTestCase
             (string) getenv('MH_DB_PASSWORD'),
             [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
         );
+    }
+
+    /**
+     * How a person's one grant of a certification was made, and by whom.
+     *
+     * @param  int  $certificationKey  The certification's row key.
+     * @param  Person  $person  The holder.
+     * @return array{0: GrantMethod, 1: ?int} The method, and the row key of the person who granted it, null for nobody.
+     */
+    protected function grantOf(int $certificationKey, Person $person): array
+    {
+        $holding = $this->stored(CertificationHolding::class)->where('certification_id', $certificationKey)->where('person_id', $person->id)->sole();
+        $grant = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole();
+
+        return [$grant->method, $grant->granted_by_person_id];
     }
 
     /**

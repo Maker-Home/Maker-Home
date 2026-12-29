@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Imports;
 
+use App\Contracts\Authorizer;
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Contracts\Capabilities\ImportRequest;
 use App\Contracts\People\PersonMerger;
 use App\Contracts\Sessions\ProgramRepository;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Certifications\GrantMethod;
 use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Imports\ImportRunState;
@@ -27,6 +29,8 @@ use App\Enums\Sessions\SessionState;
 use App\Jobs\Hooks\RunHookListener;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledSession;
 use App\Models\Categories\Category;
+use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Imports\ImportedDocument;
 use App\Models\Imports\ImportLink;
@@ -80,14 +84,19 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Assert;
+use Tests\Support\Certifications\CarriedPermissions;
+use Tests\Support\Roles\GrantsPermissions;
 
 /**
  * The import of a source's events: each a live event of type Event where its tag marks one, and a published
- * session of the program its whole title matches where none does (MIG-6, MIG-22, MIG-23, EVT-1, EVT-6, EVT-28,
- * EVT-29).
+ * session of the program its whole title matches where none does, its hosts here added to a class's list of
+ * instructors (MIG-6, MIG-22, MIG-23, EVT-1, EVT-6, EVT-28, EVT-29, CERT-11).
  */
 final class ImportSessionsTest extends ImportsTestCase
 {
+    use CarriedPermissions;
+    use GrantsPermissions;
+
     /** The tag every session of the tests carries unless it says otherwise. */
     private const string TOPIC = 'Imported Topic';
 
@@ -911,6 +920,99 @@ final class ImportSessionsTest extends ImportsTestCase
 
         $this->assertSame([$host->id], $this->instructorKeys($this->broughtSession($source, 'ev-1')));
         $this->assertContains(['events', 'ev-1', 'Its host pe-nobody is not a person here yet, so they are not named an instructor.', null], $this->differencesOf($run));
+    }
+
+    public function test_a_host_here_not_on_a_classs_list_is_added_to_it_and_named_on_the_session(): void
+    {
+        $source = $this->classSource();
+        $program = $this->program();
+        $this->host($source, $program);
+        [$host, $reference] = $this->host($source);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $program->name, ImportFields::instructorField(0) => $reference]));
+
+        $run = $this->importFrom($source);
+
+        $class = $this->stored(Program::class)->whereKey($program->id)->sole();
+        $this->assertSame([GrantMethod::Import, null], $this->grantOf((int) $class->instructor_certification_id, $host), 'They hold its certification for its teachers by the import\'s grant.');
+        $this->assertSame([$host->id], $this->app->make(ProgramInstructors::class)->activeOf($class, [$host]), 'Active for the program at once.');
+        $session = $this->broughtSession($source, 'ev-1');
+        $this->assertSame([SessionState::Published, [$host->id]], [$session->state(), $this->instructorKeys($session)]);
+        $this->assertSame([], $this->sessionDifferencesOf($run));
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $program->name, ImportFields::instructorField(0) => $reference]));
+
+        $again = $this->importFrom($source);
+
+        $this->assertSame([0, 1, 0], [$again->changedCount, $again->unchangedCount, $again->refusedCount], 'The next run counts the session unchanged.');
+    }
+
+    public function test_a_class_that_names_no_certification_for_its_teachers_is_given_one_in_no_area_held_by_its_host(): void
+    {
+        $source = $this->classSource();
+        $program = $this->program();
+        $this->assertNull($program->instructor_certification_id);
+        [$host, $reference] = $this->host($source);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $program->name, ImportFields::instructorField(0) => $reference]));
+
+        $this->importFrom($source);
+
+        $certification = $this->stored(Certification::class)->whereKey($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'))->sole();
+        $this->assertSame(['Instructor: '.$program->name, null], [$certification->name, $certification->area_id]);
+        $this->assertSame([GrantMethod::Import, null], $this->grantOf($certification->id, $host));
+        $this->assertSame([$host->id], $this->instructorKeys($this->broughtSession($source, 'ev-1')));
+    }
+
+    public function test_a_host_is_added_to_a_class_whose_certification_for_its_teachers_carries_permissions(): void
+    {
+        $source = $this->classSource();
+        $program = $this->program();
+        $this->host($source, $program);
+        $certification = $this->stored(Certification::class)->whereKey($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'))->sole();
+        $this->carry($certification, [Permission::MembersPersonView]);
+        [$host, $reference] = $this->host($source);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $program->name, ImportFields::instructorField(0) => $reference]));
+
+        $run = $this->importFrom($source);
+
+        $this->assertSame([GrantMethod::Import, null], $this->grantOf($certification->id, $host));
+        $this->assertSame([$host->id], $this->instructorKeys($this->broughtSession($source, 'ev-1')));
+        $this->assertSame([], $this->sessionDifferencesOf($run));
+    }
+
+    public function test_a_host_an_admin_took_off_a_classs_list_is_added_again_by_the_next_run_that_finds_them_hosting(): void
+    {
+        $this->swap(Authorizer::class, $this->app->make(PermissionFunction::class));
+        $source = $this->classSource();
+        $program = $this->program();
+        [$host, $reference] = $this->host($source, $program);
+        $admin = $this->people->withSignIn();
+        $this->grantRoleWithEveryPermission($admin);
+        $instructors = $this->app->make(ProgramInstructors::class);
+        $this->assertTrue($instructors->remove($this->app->make(CallerFixture::class)->caller($admin), $program, $host));
+        $this->assertFalse($instructors->lists($program, $host));
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $program->name, ImportFields::instructorField(0) => $reference]));
+
+        $this->importFrom($source);
+
+        $this->assertTrue($instructors->lists($program, $host), 'Back on the list.');
+        $holdings = $this->stored(CertificationHolding::class)->where('certification_id', $program->instructor_certification_id)->where('person_id', $host->id)->orderBy('id')->get();
+        $this->assertSame([true, false], [$holdings[0]->revoked_at !== null, $holdings[1]->revoked_at !== null], 'A new holding beside the one taken off.');
+        $this->assertSame(GrantMethod::Import, $this->stored(CertificationGrant::class)->where('certification_holding_id', $holdings[1]->id)->sole()->method);
+        $this->assertSame([$host->id], $this->instructorKeys($this->broughtSession($source, 'ev-1')));
+    }
+
+    public function test_a_dry_run_adds_no_host_to_a_classs_list(): void
+    {
+        $source = $this->classSource();
+        $program = $this->program();
+        [$host, $reference] = $this->host($source);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $this->moment(5), [ImportFields::TITLE => $program->name, ImportFields::instructorField(0) => $reference]));
+
+        $run = $this->importFrom($source, dryRun: true);
+
+        $this->assertSame(1, $run->madeCount, 'It reports the class a real run would bring.');
+        $this->assertNull($this->stored(Program::class)->whereKey($program->id)->value('instructor_certification_id'), 'No certification is made for its teachers.');
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $host->id)->count(), 'The host holds nothing.');
     }
 
     public function test_an_event_changed_here_and_one_canceled_here_are_left_and_counted_refused(): void

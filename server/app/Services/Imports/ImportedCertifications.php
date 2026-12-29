@@ -27,7 +27,6 @@ use App\Support\Imports\ImportTally;
 use App\Support\Imports\LineDetails;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 
 /**
@@ -43,14 +42,13 @@ use Illuminate\Database\Query\Builder;
  * as the group, never expiring, granted by no program, carrying no permissions and requiring nothing, in the
  * area in use whose name the group's name holds or in none, linked to the group, counted as made and listed,
  * and granted to the group's people in the same run, a dry run making it inside the run's own transaction,
- * which is rolled back. A person placed here who never held the certification is granted it, by the method
- * `import`, from the first day the source gives for them in the group, else the run's day, and once where two
- * groups stand for one, from the earlier day; a person who holds or once held it is left, so a second run
- * changes nothing, but for one whose every holding of it the import revoked, who is granted it again, and
- * one whose holding a person or a key revoked is listed, since nothing revoked here by hand is given back;
- * where the holding then stands is worked out as any holding's is; a day that is not a day grants nothing
- * from that group and is listed by the person; a certification that carries permissions is never granted by
- * an import (PRM-7), the person listed for an admin to grant it by hand. Nothing is announced, and the import
+ * which is rolled back. A person placed here who holds no holding of the certification that counts is
+ * granted it, by the method `import`, whatever it carries and whatever they held before (CERT-12, PRM-7): a
+ * holding that expired or lapsed is renewed as a grant renews it, and a new holding starts from the first day
+ * the source gives for them in the group, else the run's day, and once where two groups stand for one, from
+ * the earlier day; a person who holds one that counts is left, so a second run changes nothing; where the holding then stands
+ * is worked out as any holding's is; a day that is not a day grants nothing from that group and is listed by
+ * the person. Nothing is announced, and the import
  * changes nothing of a certification once it is made. A whole run revokes, as the system, each holding of a
  * certification the map names whose last grant is the import's, of a person placed who is in no group that
  * stands for it now, the person listed once; a holding granted by hand or by a session is never touched, and
@@ -69,18 +67,11 @@ final readonly class ImportedCertifications
     /** What sets a group's name apart into the area and the rest. */
     private const string NAME_DASH = ' - ';
 
-    /**
-     * Why the import revoked a holding it granted, which a later grant from a group reads as its own. It is
-     * compared against the revocations already stored, so a change of its words makes every earlier one read
-     * as a revoke by hand.
-     */
+    /** Why the import revoked a holding it granted, because its person left a group at the source. */
     public const string LEFT_GROUP_REASON = 'Left the group at the old member system.';
 
     /** What the run lists of a person placed whose holding it revoked because they left a group. */
     public const string REVOKED = 'They left a group at the source, so the certification it stands for was revoked.';
-
-    /** What the run lists of a person a group gives a certification that a person or a key revoked here. */
-    public const string REVOKED_BY_HAND = 'The source puts them in a group that stands for a certification revoked here by hand, so the import grants it again to nobody.';
 
     /**
      * @param  SettingsReader  $settings  The certification map.
@@ -190,8 +181,6 @@ final readonly class ImportedCertifications
         $wanted = [];
         /** @var array<int, string> $records The source's id of the record each person placed was met by. */
         $records = [];
-        /** @var array<int, true> $byHand The people listed for a holding revoked here by hand. */
-        $byHand = [];
         foreach ($people as $record) {
             $imported = ImportedPerson::from($record);
             if (is_string($imported)) {
@@ -215,10 +204,6 @@ final readonly class ImportedCertifications
                     $tally->unplaced(ImportTally::GROUP_TYPE, $imported->externalId, $made->message, false, $person->id, new LineDetails(self::groupOf($imported, $map, $names, $certificationId), null, PluginReferenceType::Certification, $certificationId, 'Correct it here', ImportStepPlace::Here));
 
                     continue;
-                }
-                if (! $made && ! isset($byHand[$person->id]) && $this->revokedByHand($person, $certification)) {
-                    $byHand[$person->id] = true;
-                    $tally->difference(ImportTally::GROUP_TYPE, $imported->externalId, self::REVOKED_BY_HAND, $person->id, new LineDetails(step: SessionImport::NOTHING_TO_DO));
                 }
                 $tally->count($made ? ImportOutcome::Made : ImportOutcome::Unchanged);
             }
@@ -255,24 +240,6 @@ final readonly class ImportedCertifications
         }
 
         return null;
-    }
-
-    /**
-     * Whether a person holds a certification only as revoked, and a person or a key revoked one of their
-     * holdings of it, or the system did for another reason than leaving a group at the source.
-     *
-     * @param  Person  $person  The person.
-     * @param  Certification  $certification  The certification.
-     */
-    private function revokedByHand(Person $person, Certification $certification): bool
-    {
-        $held = CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id);
-        if ((clone $held)->whereNull('revoked_at')->exists()) {
-            return false;
-        }
-
-        return $held->whereNotNull('revoked_at')->where(static fn (EloquentBuilder $other): EloquentBuilder => $other->whereNotNull('revoked_by_person_id')
-            ->orWhereNotNull('revoked_by_integration_key_id')->orWhere('revocation_reason', '<>', self::LEFT_GROUP_REASON))->exists();
     }
 
     /**

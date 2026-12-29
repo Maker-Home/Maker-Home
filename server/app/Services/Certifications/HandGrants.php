@@ -15,6 +15,7 @@ use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Memberships\MembershipDays;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\CursorPager;
@@ -33,7 +34,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  *
  * It defines through {@see Certifications} and grants and revokes through {@see CertificationHoldings},
  * asking the one permission function of the caller what granting and revoking ask, so a caller who may not
- * grant a certification on its own page may not grant it here either. Who holds one is read from the
+ * grant a certification on its own page may not grant it here either; an import's grant has no caller and
+ * is the system's own act (PRM-7). Who holds one is read from the
  * holdings each time, a holding current or due for renewal counting (CERT-6).
  */
 final readonly class HandGrants implements CertificationRepository
@@ -46,6 +48,7 @@ final readonly class HandGrants implements CertificationRepository
      * @param  KeyColumns  $keyColumns  Whether the grant and the holding keep the key yet.
      * @param  Authorizer  $permissions  Whether the caller may grant, revoke and define.
      * @param  CursorPager  $pager  Pages the holders.
+     * @param  MembershipDays  $days  The organization's today, which an import's grant starts on.
      */
     public function __construct(
         private Certifications $certifications,
@@ -55,6 +58,7 @@ final readonly class HandGrants implements CertificationRepository
         private KeyColumns $keyColumns,
         private Authorizer $permissions,
         private CursorPager $pager,
+        private MembershipDays $days,
     ) {}
 
     /**
@@ -132,6 +136,19 @@ final readonly class HandGrants implements CertificationRepository
         $granted = $this->holdings->grant($person, $certification, GrantMethod::Hand, $by, null);
 
         return $granted instanceof Refusal ? $granted : true;
+    }
+
+    /**
+     * Grant it as an import grants one ({@see CertificationHoldings::grantFromImport()}), its period starting
+     * on the organization's today.
+     *
+     * @param  Person  $person  Who is granted it.
+     * @param  Certification  $certification  What.
+     */
+    #[\Override]
+    public function grantFromImport(Person $person, Certification $certification): bool|Refusal
+    {
+        return $this->holdings->grantFromImport($person, $certification, $this->days->today());
     }
 
     /**

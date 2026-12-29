@@ -28,7 +28,7 @@ use App\Support\Refusal;
  * Whether a certification is guarded is read from what it carries as stored, never from what it gives at
  * this moment, so one whose area or program is retired, or whose permissions cannot be limited to its
  * type, is guarded all the same: a later change would give every holder its powers. One that carries
- * nothing asks nothing, nor does the system's own act (the samples and the command line). Nobody grants
+ * nothing asks nothing, nor does the system's own act (the samples, the command line and an import). Nobody grants
  * one to themselves, a renewal included, and a key never grants one to its maker. A renewal of a holding
  * that still stands asks nothing more. A first grant, or one after a lapse or a revocation, of one that
  * carries something and gives nothing now is refused until a system admin changes what it carries. A person
@@ -106,21 +106,6 @@ final readonly class CarriedPermissionGrants
             : $this->coveredForKey($grants, $this->keys->listGranted($by->key->publicId()));
 
         return $covered ? null : self::refuseNotGranted($certification);
-    }
-
-    /**
-     * The refusal of an import's grant of a certification that carries permissions, which no person stands
-     * behind, so it is never made: the words list the person for an admin to grant it by hand.
-     *
-     * @param  Certification  $certification  The certification.
-     */
-    public static function notImported(Certification $certification): Refusal
-    {
-        return new Refusal(
-            RefusalCode::PermissionNotHeld,
-            "Not granted: {$certification->name} carries permissions. Grant it by hand.",
-            'An import grants no certification that carries permissions.',
-        );
     }
 
     /**

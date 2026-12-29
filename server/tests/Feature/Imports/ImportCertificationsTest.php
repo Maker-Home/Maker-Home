@@ -6,8 +6,8 @@ namespace Tests\Feature\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Certifications\CertificationState;
 use App\Enums\Certifications\GrantMethod;
-use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
@@ -31,7 +31,6 @@ use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportSettings;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
-use App\Support\Refusal;
 use App\Support\Requirements\RequirementToSet;
 use App\Support\Settings\SettingChecks;
 use Database\Fixtures\AreaFixture;
@@ -107,7 +106,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertSame(GrantMethod::Import, $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole()->method, 'An import grants it without its requirements (CERT-12, MIG-24).');
     }
 
-    public function test_a_certification_that_carries_permissions_is_never_granted_and_the_person_is_listed(): void
+    public function test_a_group_tied_to_a_certification_that_carries_permissions_grants_it_to_its_people_as_the_imports_grant(): void
     {
         $source = $this->source(['readsGroups']);
         $laser = $this->certification(CertificationSamples::CERTIFICATIONS['laserCutter'][0]);
@@ -118,27 +117,12 @@ final class ImportCertificationsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $person = $this->person($source, 's1');
-        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $laser->id)->count(), 'One that carries nothing is granted as before.');
-        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $steward->id)->count(), 'One that carries permissions is not.');
-        $this->assertEquals([new UnplacedEntry('groups', 's1', "Not granted: {$steward->name} carries permissions. Grant it by hand.")], $this->notPlacedOf($run));
-        $this->assertInstanceOf(Refusal::class, DB::transaction(fn (): bool|Refusal => $this->app->make(CertificationHoldings::class)->grantFromImport($this->people->person(), $steward, $this->day(0))), 'The grant itself refuses it.');
-    }
-
-    public function test_one_that_carries_permissions_whose_area_is_retired_is_not_granted_either(): void
-    {
-        $source = $this->source(['readsGroups']);
-        $fixture = $this->app->make(AreaFixture::class);
-        $areaDetails = $fixture->area();
-        $area = $this->stored(Area::class)->where('public_id', $areaDetails->id)->sole();
-        $steward = $this->carry($this->app->make(Certifications::class)->create(new CertificationDetails('Shop steward '.$this->tail(), '', $area, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null)), [Permission::AccessAreaView], PermissionsWithin::Area);
-        $fixture->retireStillNamed($areaDetails);
-        $this->mapGroups($source, ['g-shop' => [$steward]]);
-        $this->held->hold($source->name(), self::group('g-shop', 'Shop crew'), self::personRecord('s2', 'Tansy Sample', [ImportFields::groupField(0) => 'g-shop']));
-
-        $run = $this->importFrom($source);
-
-        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('certification_id', $steward->id)->count());
-        $this->assertEquals([new UnplacedEntry('groups', 's2', "Not granted: {$steward->name} carries permissions. Grant it by hand.")], $this->notPlacedOf($run));
+        foreach ([$laser, $steward] as $certification) {
+            $holding = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $certification->id)->sole();
+            $grant = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole();
+            $this->assertSame([GrantMethod::Import, null, null], [$grant->method, $grant->granted_by_person_id, $holding->revoked_at], "{$certification->name} is granted as the import grants one.");
+        }
+        $this->assertSame([], $this->unplacedOf($run));
     }
 
     public function test_a_group_the_source_gives_no_day_for_grants_from_the_runs_day(): void
@@ -171,31 +155,27 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertSame($this->day(-300), $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole()->period_starts_on);
     }
 
-    public function test_a_holding_on_record_revoked_or_not_is_left_as_it_is(): void
+    public function test_a_holding_that_counts_is_left_as_it_is_and_a_second_run_changes_nothing(): void
     {
         $source = $this->source(['readsGroups']);
         $laser = $this->certification(CertificationSamples::CERTIFICATIONS['laserCutter'][0]);
-        $shop = $this->certification('Wood shop');
-        $this->mapGroups($source, ['g-laser' => [$laser], 'g-shop' => [$shop]]);
+        $this->mapGroups($source, ['g-laser' => [$laser]]);
         $this->held->hold($source->name(), self::personRecord('d1', 'Dill Sample'));
         $this->importFrom($source);
         $person = $this->person($source, 'd1');
-        $holdings = $this->app->make(CertificationHoldings::class);
-        $byHand = $holdings->grant($person, $laser, GrantMethod::Hand, ActedBy::system(), 'Checked one to one.');
+        $byHand = $this->app->make(CertificationHoldings::class)->grant($person, $laser, GrantMethod::Hand, ActedBy::system(), 'Checked one to one.');
         $this->assertInstanceOf(CertificationHolding::class, $byHand);
-        $revoked = $holdings->grant($person, $shop, GrantMethod::Hand, ActedBy::system(), 'Checked one to one.');
-        $this->assertInstanceOf(CertificationHolding::class, $revoked);
-        $holdings->revoke($revoked, ActedBy::system(), 'Unsafe use.');
+        $held = $byHand->fresh()?->getAttributes();
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::personRecord('d1', 'Dill Sample', [ImportFields::groupField(0) => 'g-laser', ImportFields::groupField(1) => 'g-shop']));
+        $this->held->hold($source->name(), self::personRecord('d1', 'Dill Sample', [ImportFields::groupField(0) => 'g-laser']));
         $grants = $this->rows('certification_grants');
 
         $run = $this->importFrom($source);
+        $again = $this->importFrom($source);
 
-        $this->assertSame($grants, $this->rows('certification_grants'), 'Neither a holding by hand nor a revoked one gains a grant.');
-        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $shop->id)->count(), 'What was revoked here is not given back.');
-        $this->assertNotNull($revoked->fresh()?->revoked_at);
-        $this->assertSame([0, 3], [$run->madeCount, $run->unchangedCount]);
+        $this->assertSame($grants, $this->rows('certification_grants'), 'A holding that counts gains no grant.');
+        $this->assertSame($held, $byHand->fresh()?->getAttributes(), 'It stands as it was.');
+        $this->assertSame([[0, 2], [0, 2]], [[$run->madeCount, $run->unchangedCount], [$again->madeCount, $again->unchangedCount]], 'The person and the holding are left unchanged by each run.');
     }
 
     public function test_a_dry_run_grants_nothing_and_counts_what_a_real_run_would(): void
@@ -260,7 +240,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertSame([], $this->differencesOf($run));
     }
 
-    public function test_a_holding_revoked_here_by_hand_is_not_granted_again_and_the_person_is_listed(): void
+    public function test_a_holding_revoked_here_by_hand_is_granted_again_as_a_new_holding_while_the_group_gives_the_person(): void
     {
         $source = $this->source(['readsGroups']);
         $laser = $this->certification(CertificationSamples::CERTIFICATIONS['laserCutter'][0]);
@@ -275,8 +255,33 @@ final class ImportCertificationsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing revoked by hand is given back.');
-        $this->assertSame([['groups', 'f3', ImportedCertifications::REVOKED_BY_HAND, $person->id]], $this->differencesOf($run));
+        $holdings = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->orderBy('id')->get();
+        $this->assertCount(2, $holdings, 'A new holding beside the one revoked by hand.');
+        $this->assertSame([true, false], [$holdings[0]->revoked_at !== null, $holdings[1]->revoked_at !== null]);
+        $this->assertSame(GrantMethod::Import, $this->stored(CertificationGrant::class)->where('certification_holding_id', $holdings[1]->id)->sole()->method);
+        $this->assertSame([], $this->differencesOf($run));
+    }
+
+    public function test_a_holding_that_expired_is_given_a_new_grant_on_the_same_holding_by_the_next_run_that_finds_the_person_in_the_group(): void
+    {
+        $source = $this->source(['readsGroups']);
+        $laser = $this->certification(CertificationSamples::CERTIFICATIONS['laserCutter'][0]);
+        $this->mapGroups($source, ['g-laser' => [$laser]]);
+        $group = self::group('g-laser', CertificationSamples::CERTIFICATIONS['laserCutter'][0].' sign-off');
+        $this->held->hold($source->name(), $group, self::personRecord('f5', 'Feverfew Sample', [ImportFields::groupField(0) => 'g-laser', ImportFields::groupSinceField(0) => $this->day(-400)]));
+        $this->importFrom($source);
+        $person = $this->person($source, 'f5');
+        $holding = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $laser->id)->sole();
+        $holdings = $this->app->make(CertificationHoldings::class);
+        $this->assertSame(CertificationState::Expired, $this->stateOf($holdings, $holding, $laser), 'A period of 365 days from 400 days ago has ended.');
+
+        $this->importFrom($source);
+
+        $this->assertSame([$holding->id], $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $laser->id)->pluck('id')->all(), 'The same holding.');
+        $grants = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->orderBy('id')->get();
+        $this->assertCount(2, $grants);
+        $this->assertSame([GrantMethod::Import, $this->day(-35)], [$grants[1]->method, $grants[1]->period_starts_on], 'Renewed from the day after its period ended, as a renewal starts.');
+        $this->assertSame(CertificationState::Current, $this->stateOf($holdings, $holding->refresh(), $laser), 'They hold it again.');
     }
 
     public function test_a_holding_granted_by_hand_is_left_when_its_person_is_in_no_group_for_it(): void
@@ -525,6 +530,20 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertNull($checks->problem(ImportSettings::CERTIFICATION_MAP, ['Source' => ['g1' => []]]), 'An empty entry marks a group that is not a certification.');
         $this->assertSame("The certification map's entry for Source's group g1 is a list of certifications, empty for a group that is not a certification.", $checks->problem(ImportSettings::CERTIFICATION_MAP, ['Source' => ['g1' => $laser->public_id]]));
         $this->assertSame("The certification map's entry for Source's group g2 names no certification here.", $checks->problem(ImportSettings::CERTIFICATION_MAP, ['Source' => ['g1' => [$laser->public_id], 'g2' => [$laser->public_id, 'AAAAAAAAAAAAAAAAAAAAAA']]]));
+    }
+
+    /**
+     * Where a holding of a certification stands today.
+     *
+     * @param  CertificationHoldings  $holdings  The holdings.
+     * @param  CertificationHolding  $holding  The holding.
+     * @param  Certification  $certification  Its certification.
+     */
+    private function stateOf(CertificationHoldings $holdings, CertificationHolding $holding, Certification $certification): CertificationState
+    {
+        $last = $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->orderByDesc('id')->firstOrFail();
+
+        return $holdings->getStatus($holding, $certification->refresh(), $last, $holdings->today())->state;
     }
 
     /**

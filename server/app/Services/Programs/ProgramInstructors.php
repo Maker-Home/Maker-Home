@@ -6,6 +6,8 @@ namespace App\Services\Programs;
 
 use App\Contracts\Certifications\CertificationRepository;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Programs\ImportedInstructorResult;
+use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Programs\Program;
 use App\Support\Api\Caller;
@@ -24,7 +26,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * grant and revocation ({@see CertificationRepository}), which asks of the caller what granting and revoking
  * ask. The certification is made with the first instructor added, named "Instructor: " and the program's
  * name, and is an ordinary certification from then on; the program's row is taken for update before it is
- * read, so two additions at once take turns and the certification is made once. A person taken off the list
+ * read, so two additions at once take turns and the certification is made once. An import adds a person
+ * the same way, by the import's grant, the system's own act (PRM-7, MIG-6). A person taken off the list
  * stays on the sessions they are named on. A retired program takes nobody new, and a person is still taken off
  * it. Of the people on the list, those with a row of {@see ProgramActiveInstructors} are active: a person
  * added is active at once, one taken off is active no more, and in between they are marked active or not.
@@ -124,30 +127,11 @@ final readonly class ProgramInstructors
     public function add(?Caller $caller, Program $program, Person $person): true|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($caller, $program, $person): true|Refusal {
-            $locked = Program::query()->whereKey($program->id)->lockForUpdate()->firstOrFail();
-            if ($locked->retired_at !== null) {
-                return new Refusal(RefusalCode::UnknownReference, 'That names nothing on record that is in use.', 'programId names a retired program, which takes no new instructor.', ['programId' => 'No program in use has that id.']);
+            $found = $this->certificationOf($caller, $program);
+            if ($found instanceof Refusal) {
+                return $found;
             }
-            // A program of type event has no list of instructors: its sessions' hosts are anyone on the roll
-            // (EVT-1, EVT-11).
-            $notAClass = ClassOnly::ofProgram($locked);
-            if ($notAClass !== null) {
-                return $notAClass;
-            }
-            $certification = $locked->instructor_certification_id === null ? null : $this->grants->findForUpdate($locked->instructor_certification_id);
-            if ($locked->instructor_certification_id !== null && $certification === null) {
-                return StandardRefusals::notFound();
-            }
-            if ($certification === null) {
-                $may = $caller === null ? true : $this->grants->checkCreateAndGrant($caller);
-                if ($may instanceof Refusal) {
-                    return $may;
-                }
-                $certification = $this->grants->create(mb_substr(self::NAME_START.$locked->name, 0, self::NAME_MAX));
-                $locked->instructor_certification_id = $certification->id;
-                $locked->save();
-            }
-            $program->instructor_certification_id = $certification->id;
+            [$locked, $certification] = $found;
             if ($this->grants->listHolders($certification->id, [$person->id]) !== []) {
                 return true;
             }
@@ -158,6 +142,45 @@ final readonly class ProgramInstructors
             $this->active->make($locked->id, $person->id);
 
             return true;
+        });
+    }
+
+    /**
+     * Add a person to a program's instructors as an import adds one (CERT-11, MIG-6): as {@see add()} adds
+     * one for no caller, the certification made first where the program names none, but by the import's grant
+     * ({@see CertificationRepository::grantFromImport()}), whatever the certification carries: a person taken
+     * off the list here is granted it again, and one whose holding expired or lapsed is given a new grant on
+     * it. A person granted it is made active for the program. The caller has its actor set.
+     *
+     * @param  Program  $program  The program; it is given the certification it names after the addition.
+     * @param  Person  $person  Who is added.
+     * @return ImportedInstructorResult|Refusal Whether they were granted it or were on the list already; or a
+     *                                          refusal with code `unknownReference` naming `programId` for a
+     *                                          retired program, `notAClass` for a program of type event, or
+     *                                          `notFound` where the certification it names is deleted.
+     */
+    public function addFromImport(Program $program, Person $person): ImportedInstructorResult|Refusal
+    {
+        return $this->connections->connection()->transaction(function () use ($program, $person): ImportedInstructorResult|Refusal {
+            $found = $this->certificationOf(null, $program);
+            if ($found instanceof Refusal) {
+                return $found;
+            }
+            [$locked, $certification] = $found;
+            if ($this->grants->listHolders($certification->id, [$person->id]) !== []) {
+                return ImportedInstructorResult::Listed;
+            }
+            $granted = $this->grants->grantFromImport($person, $certification);
+            if ($granted instanceof Refusal) {
+                return $granted;
+            }
+            // The grant leaves alone only a holding that counts, which is one on the list.
+            if (! $granted) {
+                return ImportedInstructorResult::Listed;
+            }
+            $this->active->make($locked->id, $person->id);
+
+            return ImportedInstructorResult::Granted;
         });
     }
 
@@ -221,6 +244,47 @@ final readonly class ProgramInstructors
 
             return $active;
         });
+    }
+
+    /**
+     * The program's row, taken for update, and the certification it names for its teachers, taken for update
+     * too, made first where it names none, in the open transaction.
+     *
+     * @param  ?Caller  $caller  Who is calling, who must be allowed to define and grant a certification where it is yet to be made; null for none.
+     * @param  Program  $program  The program; it is given the certification it names.
+     * @return array{0: Program, 1: Certification}|Refusal A refusal with code `unknownReference` naming
+     *                                                     `programId` for a retired program, `notAClass` for a
+     *                                                     program of type event, `notFound` where the
+     *                                                     certification it names is deleted, or the caller's.
+     */
+    private function certificationOf(?Caller $caller, Program $program): array|Refusal
+    {
+        $locked = Program::query()->whereKey($program->id)->lockForUpdate()->firstOrFail();
+        if ($locked->retired_at !== null) {
+            return new Refusal(RefusalCode::UnknownReference, 'That names nothing on record that is in use.', 'programId names a retired program, which takes no new instructor.', ['programId' => 'No program in use has that id.']);
+        }
+        // A program of type event has no list of instructors: its sessions' hosts are anyone on the roll
+        // (EVT-1, EVT-11).
+        $notAClass = ClassOnly::ofProgram($locked);
+        if ($notAClass !== null) {
+            return $notAClass;
+        }
+        $certification = $locked->instructor_certification_id === null ? null : $this->grants->findForUpdate($locked->instructor_certification_id);
+        if ($locked->instructor_certification_id !== null && $certification === null) {
+            return StandardRefusals::notFound();
+        }
+        if ($certification === null) {
+            $may = $caller === null ? true : $this->grants->checkCreateAndGrant($caller);
+            if ($may instanceof Refusal) {
+                return $may;
+            }
+            $certification = $this->grants->create(mb_substr(self::NAME_START.$locked->name, 0, self::NAME_MAX));
+            $locked->instructor_certification_id = $certification->id;
+            $locked->save();
+        }
+        $program->instructor_certification_id = $certification->id;
+
+        return [$locked, $certification];
     }
 
     /**

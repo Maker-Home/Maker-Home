@@ -57,8 +57,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * lines, which an admin's later change of stands. What a made class grants is read once, as it is made:
  * the program certification map's entry for the title, else the one certification in use whose name is the
  * same words, none or several granting nothing and listed. The event's hosts who are people here become a
- * made class's first instructors through the ordinary addition, the only moment the import adds to a
- * program's list, and their certification is placed once in the area the category area map gives. A
+ * made class's first instructors as the import adds any host to a class's list, by the import's grant, and
+ * their certification is placed once, as the class is made, in the area the category area map gives. A
  * refusal of any step makes nothing and is the reason listed on the session, and a dry run makes it in the
  * run's own rolled-back transaction, so its lines say what a real run would make.
  */
@@ -278,7 +278,7 @@ final readonly class ProgramImport
             $notes = [];
             $added = 0;
             foreach ($hosts as $person) {
-                $done = $this->instructors->add(null, $program, $person);
+                $done = $this->instructors->addFromImport($program, $person);
                 if ($done instanceof Refusal) {
                     $notes[] = 'A host here is not one of the program\'s instructors: '.$done->message;
                 } else {

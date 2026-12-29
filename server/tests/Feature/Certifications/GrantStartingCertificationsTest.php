@@ -177,20 +177,19 @@ final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
         $this->assertSame(0, $this->stored(CertificationHolding::class)->whereIn('certification_id', [$tour->id, $carrying->id, $withinRetired->id])->count());
     }
 
-    public function test_a_certification_made_to_carry_a_permission_while_the_run_writes_stops_it_and_nothing_more_is_granted(): void
+    public function test_the_check_of_what_a_certification_carries_is_made_before_the_run_writes_so_one_made_to_carry_a_permission_meanwhile_is_granted_to_the_rest(): void
     {
         $tour = $this->carrying([]);
-        $this->brought($this->holder($this->memberships->inGoodStanding()));
-        $this->brought($this->holder($this->memberships->inGoodStanding()));
+        $first = $this->brought($this->holder($this->memberships->inGoodStanding()));
+        $second = $this->brought($this->holder($this->memberships->inGoodStanding()));
         $this->afterFirstGrantOf($tour, fn (): Certification => $this->carry($tour, [Permission::MembersPersonView]));
 
         [$exit, $output] = $this->runCommand(self::COMMAND, ['--tour' => $tour->public_id, '--dry-run' => 'no', '--for' => $this->people->person()->public_id]);
 
-        $this->assertSame(1, $exit, $output);
-        $this->assertStringContainsString("Stopped: Not granted: {$tour->name} carries permissions. Grant it by hand.", $output);
-        $this->assertStringContainsString("{$tour->name}: granted 1,", $output);
-        $this->assertStringContainsString('Nothing more was granted.', $output);
-        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('certification_id', $tour->id)->count());
+        $this->assertSame(0, $exit, $output);
+        foreach ([$first, $second] as $person) {
+            $this->assertSame(1, $this->stored(CertificationHolding::class)->where('certification_id', $tour->id)->where('person_id', $person->id)->count(), 'An import\'s grant is the system\'s own act, which asks nothing of what the certification carries.');
+        }
     }
 
     public function test_a_certification_deleted_while_the_run_writes_stops_it_and_is_granted_to_nobody_after(): void

@@ -13,8 +13,8 @@ use App\Support\Refusal;
 
 /**
  * What another part asks of the certifications part to keep a list of people as the holders of one
- * certification (CERT-1, CERT-4, CERT-9, CERT-11): it defines one, grants it by hand and
- * revokes it through the certifications part's own grant and revocation, asking of the caller what the
+ * certification (CERT-1, CERT-4, CERT-9, CERT-11): it defines one, grants it by hand or as an import
+ * grants one, and revokes it through the certifications part's own grant and revocation, asking of the caller what the
  * operations of that part ask, and says who holds it in a state that counts, current or due for renewal
  * (CERT-6). Who holds it is worked out each time from the holdings, and kept nowhere else (P6).
  */
@@ -57,6 +57,18 @@ interface CertificationRepository
      *                      `certificationHeld`, `renewalMethodNotAllowed`, `ownRecord` or `permissionNotHeld`.
      */
     public function grant(?Caller $caller, Person $person, Certification $certification): true|Refusal;
+
+    /**
+     * Grant a person a certification as an import grants one, by nobody on record, its period starting
+     * today (CERT-12, MIG-6): to anyone who does not hold one that counts, whatever it carries, since an import is the
+     * system's own act (PRM-7). The caller has its actor set.
+     *
+     * @param  Person  $person  Who is granted it.
+     * @param  Certification  $certification  What, not deleted.
+     * @return bool|Refusal Whether a grant was made, false where the person holds one that counts; or a refusal with
+     *                      code `notFound` for one deleted since it was read.
+     */
+    public function grantFromImport(Person $person, Certification $certification): bool|Refusal;
 
     /**
      * End a person's holding of a certification that counts, as a revocation with a reason, as the caller,

@@ -16,7 +16,6 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
-use App\Services\Imports\ImportedCertifications;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\Memberships\MembershipDays;
@@ -52,8 +51,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * way of granting asks the one question of the joined list of requirements (CERT-15, ACC-30) at a first grant
  * and after a lapse or a revocation, never at a renewal, and the import asks nothing; a grant by hand alone
  * may be sent past what is unmet, by a caller {@see RequirementOverrides} allows, and records it. A
- * certification that carries permissions is granted only as {@see CarriedPermissionGrants} allows, and never
- * by an import (PRM-7); nobody grants or renews for themselves, nor a key for its maker, a certification a
+ * certification that carries permissions is granted only as {@see CarriedPermissionGrants} allows, which asks
+ * nothing of the system's own act, an import's among them (PRM-7); nobody grants or renews for themselves, nor a key for its maker, a certification a
  * role they hold needs (PRM-7), and the system's own act is not asked.
  */
 final readonly class CertificationHoldings
@@ -207,49 +206,52 @@ final readonly class CertificationHoldings
     }
 
     /**
-     * Record a certification an import brings for a person (CERT-12, MIG-22): a holding with one grant by
-     * the method `import`, by nobody on record and with no note, whose period starts on the day given.
-     * Only a person who has never held the certification is granted it, or one whose every holding of it
-     * the import itself revoked when they left a group at the source, by nobody and with the reason
-     * {@see ImportedCertifications::LEFT_GROUP_REASON}, who is granted it as a new holding: one with any
-     * other holding on record, revoked or not, is left as they are, so an import never gives back what was
-     * revoked here by a person or a key and a second run changes nothing. A certification that carries permissions is never granted so: no person stands
-     * behind an import's grant, so it fails closed, and an admin grants it by hand. One deleted since the
-     * caller read it is never granted. Nothing is announced. The certification's row is taken for update, as
-     * a grant by hand takes it, so the two take turns. The caller has its actor set.
+     * Record a certification an import brings for a person (CERT-12, MIG-6, MIG-22): a grant by the method
+     * `import`, by nobody on record and with no note, whatever the certification carries, since an import is
+     * the system's own act (PRM-7). A person who holds one that counts, current or due for renewal, is left as
+     * they are, so a second run changes nothing. A holding not revoked that has expired or lapsed is given the
+     * grant on that same holding, its period starting where a renewal's starts, today for one lapsed, as
+     * {@see grant()} renews it. Anyone else is granted it as a new holding, whatever they held before, its
+     * period starting on the day given. One deleted since the caller read it is never granted. Nothing is
+     * announced. The certification's row is taken for update, as a grant by hand takes it, so the two take
+     * turns. The caller has its actor set.
      *
      * @param  Person  $person  Who is granted it.
      * @param  Certification  $certification  What, not deleted.
-     * @param  string  $periodStartsOn  The day its period starts, `Y-m-d`.
-     * @return bool|Refusal Whether a holding was made, false where the person holds or held one; or a
-     *                      refusal with code `permissionNotHeld` for a certification that carries
-     *                      permissions, whose words list the person for an admin, or `notFound` for one
-     *                      deleted since it was read.
+     * @param  string  $periodStartsOn  The day a new holding's period starts, `Y-m-d`.
+     * @return bool|Refusal Whether a grant was made, false where the person holds one that counts; or a
+     *                      refusal with code `notFound` for one deleted since it was read.
      */
     public function grantFromImport(Person $person, Certification $certification, string $periodStartsOn): bool|Refusal
     {
         $now = CarbonImmutable::instance($this->days->now())->utc();
+        $today = $this->days->today();
 
-        return $this->connections->connection()->transaction(function () use ($person, $certification, $periodStartsOn, $now): bool|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $certification, $periodStartsOn, $now, $today): bool|Refusal {
             $locked = Certification::query()->whereKey($certification->id)->lockForUpdate()->first() ?? $certification;
             if ($locked->retired_at !== null) {
                 return new Refusal(RefusalCode::NotFound, "Not granted: {$locked->name} was deleted.", 'An import grants no deleted certification.');
             }
-            if (CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->where(static fn (Builder $other): Builder => $other->whereNull('revoked_at')->orWhereNotNull('revoked_by_person_id')
-                ->orWhereNotNull('revoked_by_integration_key_id')->orWhere('revocation_reason', '<>', ImportedCertifications::LEFT_GROUP_REASON))->exists()) {
-                return false;
+            $holding = CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->lockForUpdate()->first();
+            $renewal = false;
+            if ($holding !== null) {
+                $status = $this->getStatus($holding, $locked, $this->lastGrantOf($holding), $today);
+                if (in_array($status->state, [CertificationState::Current, CertificationState::DueForRenewal], true)) {
+                    return false;
+                }
+                $renewal = $status->state !== CertificationState::Lapsed;
+                $periodStartsOn = $this->statuses->renewalStartsOn($status, $today);
+                $holding->touch();
+            } else {
+                $holding = new CertificationHolding([
+                    'person_id' => $person->id,
+                    'certification_id' => $certification->id,
+                    'revoked_at' => null,
+                    ...$this->keyColumns->columns(ActedBy::system(), 'certification_holdings', 'revoked'),
+                    'revocation_reason' => null,
+                ]);
+                $holding->save();
             }
-            if ($this->carried->carries($locked)) {
-                return CarriedPermissionGrants::notImported($locked);
-            }
-            $holding = new CertificationHolding([
-                'person_id' => $person->id,
-                'certification_id' => $certification->id,
-                'revoked_at' => null,
-                ...$this->keyColumns->columns(ActedBy::system(), 'certification_holdings', 'revoked'),
-                'revocation_reason' => null,
-            ]);
-            $holding->save();
             (new CertificationGrant([
                 'certification_holding_id' => $holding->id,
                 'method' => GrantMethod::Import,
@@ -259,7 +261,9 @@ final readonly class CertificationHoldings
                 'granted_at' => $now,
                 'period_starts_on' => $periodStartsOn,
             ]))->save();
-            $this->newlyCertified->handleCertified($certification->id, $person->id);
+            if (! $renewal) {
+                $this->newlyCertified->handleCertified($certification->id, $person->id);
+            }
             $this->grantsCache->forget();
 
             return true;

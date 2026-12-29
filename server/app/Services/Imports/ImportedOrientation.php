@@ -32,14 +32,13 @@ use Illuminate\Database\Query\JoinClause;
  * those are is the areas' own setting.
  *
  * Who: each person a run places who is a member now, in good standing or in
- * grace (MEM-6), as the people sets say. Each certification entering requires that they never held is granted
+ * grace (MEM-6), as the people sets say. Each certification entering requires of which they hold none that counts is granted
  * as an import grants one ({@see CertificationHoldings::grantFromImport()}): by the method `import`, by
- * nobody, with no requirement asked, its period starting on the first day the source says the person ever
+ * nobody, with no requirement asked, a new holding's period starting on the first day the source says the person ever
  * became a member, as the source's records of their memberships keep it ({@see ImportedMembershipRecord}),
- * else today. Where the holding then stands is worked out as any holding's is. A person who holds or ever
- * held one is left as they are for it, so a second run grants nothing again and nothing revoked is given
- * back. A certification that carries permissions is never granted by an import (PRM-7), and is listed once.
- * Nothing is announced (MIG-22). A person who joins here goes through the orientation itself.
+ * else today. Where the holding then stands is worked out as any holding's is. A person who holds one that
+ * counts is left as they are for it, so a second run grants nothing again. A certification deleted while the run
+ * grants it is listed once. Nothing is announced (MIG-22). A person who joins here goes through the orientation itself.
  */
 final readonly class ImportedOrientation
 {
@@ -111,7 +110,7 @@ final readonly class ImportedOrientation
     }
 
     /**
-     * Grant a person each certification of the orientation's that they never held, in one transaction of
+     * Grant a person each certification of the orientation's of which they hold none that counts, in one transaction of
      * their own, as an import grants one, its period starting on a day.
      *
      * @param  Person  $person  The person, a member now.
