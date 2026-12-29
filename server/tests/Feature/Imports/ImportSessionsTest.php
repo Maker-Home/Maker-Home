@@ -1146,7 +1146,8 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::sessionRecord('ev-changed', $start));
         $this->importFrom($source);
         $session = $this->broughtSession($source, 'ev-changed');
-        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$this->people->person()]));
+        $teacher = $this->people->person();
+        $this->assertTrue($this->app->make(SessionInstructors::class)->set($session, [$teacher]));
         $moved = $start->addDay();
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::sessionRecord('ev-changed', $moved));
@@ -1159,8 +1160,32 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->assertSame([
             ['field' => 'startsAt', 'source' => $iso($moved), 'here' => $iso($start)],
             ['field' => 'endsAt', 'source' => $iso($moved->addHours(2)), 'here' => $iso($start->addHours(2))],
-            ['field' => 'instructors', 'source' => null, 'here' => null],
-        ], $line->differences, 'Who teaches it is named alone, never by its people.');
+            ['field' => 'instructors', 'source' => null, 'here' => $teacher->display_name],
+        ], $line->differences, 'Who teaches it here is named by its people, and the source, which names no host, by none.');
+    }
+
+    public function test_a_session_whose_kept_digest_differs_while_it_matches_the_source_is_not_listed_and_takes_the_next_change_at_the_source(): void
+    {
+        $source = $this->sessionSource();
+        $start = $this->moment(5);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start));
+        $this->importFrom($source);
+        $session = $this->broughtSession($source, 'ev-1');
+        $link = $this->links()->where('plugin_id', $source->recordId)->where('type', 'event')->where('source_reference', 'ev-1')->sole();
+        $link->written_digest = hash('sha256', 'A digest of other words.');
+        DB::transaction(static fn (): bool => $link->save());
+
+        $same = $this->importFrom($source);
+
+        $this->assertSame([0, 0, 1], [$same->refusedCount, $same->changedCount, $same->unchangedCount]);
+        $this->assertSame([], $this->sessionDifferencesOf($same), 'Nothing differs from the source, so it is not listed as changed here.');
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start->addDay()));
+
+        $moved = $this->importFrom($source);
+
+        $this->assertSame([0, 1], [$moved->refusedCount, $moved->changedCount]);
+        $this->assertSame([$start->addDay()->getTimestamp(), SessionImport::MOVE_REASON], [$this->timesOf($session)[0], $this->stored(Session::class)->whereKey($session->id)->sole()->move_reason], 'The move at the source is applied.');
     }
 
     public function test_a_change_saved_here_while_the_run_reads_an_event_is_left_and_counted_refused(): void

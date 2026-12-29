@@ -86,8 +86,8 @@ use Psr\Clock\ClockInterface;
  * under the session's lock, one taken off the list here included, so a host is taken off at the source.
  * Hosts become instructors, never seats, and their registration codes are never read. Each session is placed in a
  * transaction of its own under the session's lock, where a digest of what the import last wrote, taken
- * from the session's rows so that a merge of an instructor is no change, decides whether it was changed
- * here and is to be left and listed; a refusal of any step writes nothing of the session, while its
+ * from the session's rows so that a merge of an instructor is no change, tells whether it was changed
+ * here, and one changed here that differs from the source is left and listed ({@see change()}); a refusal of any step writes nothing of the session, while its
  * registrations are still brought as records of their own. A move gives the reason that it moved in the
  * old member system. A session the source gives no place is held in the root area, the first area at the top
  * not retired, for its whole span, and is satisfied by being in any area here, so the import never moves it
@@ -129,7 +129,7 @@ final readonly class SessionImport
     /** What the run lists of a class brought as a draft because none of its hosts can teach it here. */
     public const string BROUGHT_AS_DRAFT = 'Brought as a draft: none of its hosts is a person here yet, so it has no instructor.';
 
-    /** What the run lists of such a draft while none of its hosts can teach it yet, in place of any other line about its hosts. */
+    /** What the run lists of such a draft while none of its hosts can teach it yet, beside the notes its hosts give. */
     public const string STILL_A_DRAFT = 'Still a draft: it needs an instructor.';
 
     /** What the run lists of a class it publishes with no instructor, because people registered for it at the source. */
@@ -321,7 +321,7 @@ final readonly class SessionImport
      * transaction the registrations part's listener of a canceled session, as the system, which cancels each
      * registration made here, refunds it in full and tells its person, as after an admin's cancel. Its link
      * and its registrations' links end as gone, counted changed and listed. One changed here is listed and
-     * left. One over, or canceled already, has its link ended and nothing more. A read that gave no event
+     * left: the source gives nothing to compare it with, so the digest kept on its link alone decides. One over, or canceled already, has its link ended and nothing more. A read that gave no event
      * ends none. While the migration that lets a link end so is pending, each is listed and left.
      *
      * @param  int  $pluginId  The source's plugin record.
@@ -714,8 +714,8 @@ final readonly class SessionImport
      * Hold what was read of a linked session to who may teach it (EVT-18). A class not published that nobody
      * teaches is published where the source publishes it and holds a registration for it, taught or not, with
      * a note where nobody teaches it; and otherwise where the source publishes it once one of its hosts can
-     * teach it. While none can, it stays a draft and one line says so in place of every other about its
-     * hosts, whether the source publishes it or not; and one that is over stays a draft, since a session over
+     * teach it. While none can, it stays a draft, whether the source publishes it or not, and
+     * {@see STILL_A_DRAFT} is listed after the notes its hosts give, each a line of its own; and one that is over stays a draft, since a session over
      * is never published.
      *
      * @param  Session  $session  The linked session.
@@ -734,7 +734,7 @@ final readonly class SessionImport
             }
         } elseif ($untaught && $people === []) {
             $wanted['published'] = false;
-            $notes = [self::STILL_A_DRAFT];
+            $notes[] = self::STILL_A_DRAFT;
         } elseif ($untaught && $wanted['published'] && $this->repository->isOver($session)) {
             $wanted['published'] = false;
         }
@@ -774,8 +774,12 @@ final readonly class SessionImport
      * Change a linked session to what was read, only where it differs, in one transaction: a refusal of any
      * step undoes every step of the session's and is listed as a difference. Whether it was changed here is
      * decided under the session's lock, taken first as the events part's writers take it, before anything is
-     * written, so a change an admin saves while the run reads is never written over: one changed here has
-     * nothing of the session written, and is counted refused and listed. What was read before the lock (its
+     * written, so a change an admin saves while the run reads is never written over. A session is left as
+     * changed here only where the digest kept on its link differs from the session as it stands and the
+     * session differs from what the source gives now in at least one field ({@see differencesHere()}): it has
+     * nothing written, and is counted refused and listed. Where the digest differs and nothing differs from the
+     * source, it is placed as one not changed here, which writes nothing and keeps its digest afresh, so the
+     * next run reads it as unchanged. What was read before the lock (its
      * program, who teaches it, its hosts) is safe to act on, since a change of who teaches it meanwhile is a
      * change here. A class's host who is not on its list is added to it under the lock, with the session's own
      * changes, so a refusal of those undoes the addition too ({@see addHosts()}). Its registrations are brought in the same transaction, under the same lock, whether the
@@ -809,11 +813,9 @@ final readonly class SessionImport
         $connection->beginTransaction();
         try {
             $session = Session::query()->whereKey($session->id)->lockForUpdate()->firstOrFail();
-            if ($this->changedHere($link->refresh(), $session)) {
-                // Nobody is added to a session left as changed here, so it is set against those who teach it without one.
-                $listed = self::mostOf(array_values(array_filter($hosts, static fn (Person $person): bool => ! isset($toAdd[$person->id]))), $notes);
-                [$asRead] = $this->heldToTeachers($session, $untaught, $registered, $wanted, $listed, $notes);
-                $tally->refused(self::LINE_TYPE, $externalId, self::CHANGED_HERE, details: self::wantedLine($asRead, $session->id, self::NOTHING_TO_DO, null, $this->differencesHere($session, $asRead, $listed, $named)));
+            [$asRead, $differences] = $this->changedHere($link->refresh(), $session) ? $this->differencesNow($session, $hosts, $toAdd, $notes, $untaught, $registered, $wanted) : [$wanted, []];
+            if ($differences !== []) {
+                $tally->refused(self::LINE_TYPE, $externalId, self::CHANGED_HERE, details: self::wantedLine($asRead, $session->id, self::NOTHING_TO_DO, null, $differences));
                 $this->registrations->place($pluginId, $sourceName, $session, $link, $record, $tally, $this->repository->isOver($session));
                 $connection->commit();
 
@@ -980,8 +982,8 @@ final readonly class SessionImport
     }
 
     /**
-     * Whether a linked session was changed here since the import last wrote on it: the digest kept on its link
-     * differs from the session's as it stands. A link with no digest, or while none can be kept, is read as
+     * Whether the digest kept on a linked session's link says it was changed here since the import last wrote
+     * on it: it differs from the session's as it stands ({@see change()} says what more leaves it so). A link with no digest, or while none can be kept, is read as
      * not changed.
      *
      * @param  ImportLink  $link  The session's link.
@@ -1413,16 +1415,39 @@ final readonly class SessionImport
     }
 
     /**
-     * How a session changed here differs from what the source gives, in the parts its digest covers, each only
-     * where they disagree; who teaches it is named alone, never by its people.
+     * How a linked session whose digest differs differs from what the source gives now, read under its lock,
+     * where nothing is added to its program's list of instructors, so it is set against those of its hosts who
+     * teach it without one, held to who may teach it as a session placed is ({@see heldToTeachers()}).
+     *
+     * @param  Session  $session  The session, locked.
+     * @param  list<Person>  $hosts  The people its hosts are here, as {@see hostsOf()} found them.
+     * @param  array<int, string>  $toAdd  The source's id of each host who would be added to its program's list, by the person's row key.
+     * @param  list<string>  $notes  The notes listed for it.
+     * @param  bool  $untaught  Whether it is a class not published that nobody teaches.
+     * @param  bool  $registered  Whether the source holds a registration for it.
+     * @param  Wanted  $wanted  What was read.
+     * @return array{0: Wanted, 1: list<array{field: string, source: ?string, here: ?string}>} What was read, held so; the fields that differ.
+     */
+    private function differencesNow(Session $session, array $hosts, array $toAdd, array $notes, bool $untaught, bool $registered, array $wanted): array
+    {
+        $listed = self::mostOf(array_values(array_filter($hosts, static fn (Person $person): bool => ! isset($toAdd[$person->id]))), $notes);
+        [$asRead] = $this->heldToTeachers($session, $untaught, $registered, $wanted, $listed, $notes);
+
+        return [$asRead, $this->differencesHere($session, $asRead, $listed, $this->instructors->of([$session])[$session->id] ?? [])];
+    }
+
+    /**
+     * How a session differs from what the source gives, in the parts its digest covers, each only where they
+     * disagree; who teaches it by the people's names, as the system names a person, in order of name, joined by
+     * commas, none where there are none.
      *
      * @param  Session  $session  The session.
      * @param  Wanted  $wanted  What was read.
      * @param  list<Person>  $people  The people the source's hosts would make its instructors.
-     * @param  list<int>  $named  The row keys of the people who teach it here.
+     * @param  list<Person>  $teaching  The people who teach it here.
      * @return list<array{field: string, source: ?string, here: ?string}>
      */
-    private function differencesHere(Session $session, array $wanted, array $people, array $named): array
+    private function differencesHere(Session $session, array $wanted, array $people, array $teaching): array
     {
         $moment = static fn (\DateTimeInterface $at): string => \DateTimeImmutable::createFromInterface($at)->setTimezone(new \DateTimeZone('UTC'))->format('Y-m-d\TH:i:s\Z');
         $differences = [];
@@ -1442,14 +1467,30 @@ final readonly class SessionImport
         if ($session->canceled_at !== null) {
             $differences[] = ['field' => 'canceled', 'source' => 'live', 'here' => 'canceled'];
         }
-        $hosts = array_map(static fn (Person $person): int => $person->id, $people);
-        sort($hosts);
-        sort($named);
-        if ($hosts !== $named) {
-            $differences[] = ['field' => 'instructors', 'source' => null, 'here' => null];
+        $keys = static function (array $of): array {
+            $keys = array_map(static fn (Person $person): int => $person->id, $of);
+            sort($keys);
+
+            return $keys;
+        };
+        if ($keys($people) !== $keys($teaching)) {
+            $differences[] = ['field' => 'instructors', 'source' => self::namesOf($people), 'here' => self::namesOf($teaching)];
         }
 
         return $differences;
+    }
+
+    /**
+     * Some people's names, as the system names a person, in order of name and then of record, joined by
+     * commas; null where there are none.
+     *
+     * @param  list<Person>  $people  The people.
+     */
+    private static function namesOf(array $people): ?string
+    {
+        usort($people, static fn (Person $a, Person $b): int => [$a->display_name, $a->id] <=> [$b->display_name, $b->id]);
+
+        return $people === [] ? null : implode(', ', array_map(static fn (Person $person): string => $person->display_name, $people));
     }
 
     /**

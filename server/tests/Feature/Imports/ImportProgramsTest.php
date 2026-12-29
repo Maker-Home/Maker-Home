@@ -13,6 +13,7 @@ use App\Contracts\Sessions\ProgramRepository;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Imports\ImportLinkType;
+use App\Enums\Imports\ImportStepPlace;
 use App\Enums\Integrations\ImportType;
 use App\Enums\Integrations\PluginReferenceType;
 use App\Enums\Sessions\AgeLine;
@@ -364,7 +365,11 @@ final class ImportProgramsTest extends ImportsTestCase
         $second = $this->importFrom($source);
 
         $this->assertSame(SessionState::Draft, $session->refresh()->state());
-        $this->assertSame([['events', 'ev-1', SessionImport::STILL_A_DRAFT, null]], array_values(array_filter($this->differencesOf($second), static fn (array $line): bool => $line[1] === 'ev-1')), 'One line, and nothing else of its hosts, though the source shows it to its admins alone.');
+        $hostNote = "Its host {$hostReference} is not a person here yet, so they are not named an instructor.";
+        $this->assertSame([['events', 'ev-1', $hostNote, null], ['events', 'ev-1', SessionImport::STILL_A_DRAFT, null]], array_values(array_filter($this->differencesOf($second), static fn (array $line): bool => $line[1] === 'ev-1')), 'Its host\'s own note and the draft line, though the source shows it to its admins alone.');
+        $note = $this->entryOf($second, 'events', 'ev-1', $hostNote);
+        $draft = $this->entryOf($second, 'events', 'ev-1', SessionImport::STILL_A_DRAFT);
+        $this->assertSame([["Link the host's record to a person here", null], [SessionImport::NAME_AN_INSTRUCTOR, ImportStepPlace::Here]], [[$note->step, $note->stepAt], [$draft->step, $draft->stepAt]], 'Each line names its own step.');
 
         $host = $this->people->withSignIn();
         DB::transaction(fn (): ImportLink => $this->app->make(ImportLinks::class)->link($source->recordId ?? throw new \LogicException('A source installed is on record.'), ImportLinkType::Person, $hostReference, $host->id));
