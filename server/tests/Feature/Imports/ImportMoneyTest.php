@@ -166,7 +166,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(1, $run->refusedCount);
-        $this->assertStringContainsString('changed it after it was imported', $this->unplacedOf($run)[0]->reason);
+        $this->assertStringContainsString('changed this invoice after it was imported', $this->unplacedOf($run)[0]->reason);
         $invoice = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, 'inv-9'))->sole();
         $line = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole();
         $this->assertSame(1000, $line->amount, 'A ledger row is never changed.');
@@ -265,7 +265,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $entries = json_encode(DB::table('audit_entries')->where('id', '>', $audit ?? 0)->get()->all(), JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString(self::CARD_NUMBER, $digits($entries), 'Nor does the audit trail.');
         foreach ($lines as $line) {
-            $this->assertSame(ImportRowProblem::cardDetails()->reason, $line->reason);
+            $this->assertSame(ImportRowProblem::cardDetails('This payment')->reason, $line->reason);
         }
         $stored = json_encode(DB::table('import_unplaced_records')->where('import_run_id', $run->id)->get()->all(), JSON_THROW_ON_ERROR);
         $this->assertStringNotContainsString(self::CARD_NUMBER, $stored, 'The run\'s lines carry nothing of the row.');
@@ -284,7 +284,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([1, 1], [$run->refusedCount, $run->unplacedCount], 'An invoice in another currency is refused, and its payment waits for it.');
-        $this->assertSame('It pays an invoice that is not brought here, inv-4.', $this->notPlacedOf($run)[0]->reason);
+        $this->assertSame('This payment pays an invoice that is not brought here, inv-4.', $this->notPlacedOf($run)[0]->reason);
 
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-4', 'p1', $this->day(-2), [['Cubby', 1000]]), self::payment('pay-4', 'p1', 1000, $this->day(-1), ['inv-4']));
@@ -353,7 +353,7 @@ final class ImportMoneyTest extends ImportsTestCase
 
         $this->assertSame(1, $run->refusedCount);
         $this->assertSame(['payments', 'pay-1'], [$this->unplacedOf($run)[0]->type, $this->unplacedOf($run)[0]->sourceReference]);
-        $this->assertStringContainsString('allocated it otherwise since it was imported', $this->unplacedOf($run)[0]->reason);
+        $this->assertStringContainsString('allocated this payment otherwise since it was imported', $this->unplacedOf($run)[0]->reason);
         $this->assertSame($allocations, $this->rows('payment_allocations'), 'No row of the ledger is written or changed.');
     }
 
@@ -404,8 +404,8 @@ final class ImportMoneyTest extends ImportsTestCase
 
         $lines = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => in_array($line[0], ['invoices', 'payments'], true)));
         $this->assertSame([
-            ['invoices', 'inv-v', 'The source voided it, so what was still owed of it was voided here.', $payer->id],
-            ['invoices', 'inv-g', 'The source deleted it, so what was still owed of it was voided here.', $payer->id],
+            ['invoices', 'inv-v', 'The source voided this invoice, so what was still owed of it was voided here.', $payer->id],
+            ['invoices', 'inv-g', 'The source deleted this invoice, so what was still owed of it was voided here.', $payer->id],
         ], $lines);
         $voided = $this->figuresOf($source, 'inv-v');
         $this->assertSame([true, 0], [$voided->void, $voided->owed()], 'Nothing was paid of it, so it reads void.');
@@ -439,7 +439,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertSame([MoneyImport::DELETED, null, null], [$void->reason, $void->voided_by_person_id, $void->voided_by_integration_key_id], 'The system voids it, naming nobody.');
         $this->assertSame([0, 1000], [$this->figuresOf($source, 'inv-a')->paid, $this->figuresOf($source, 'inv-a')->owed()], 'It pays nothing, so its line reads owed again.');
         $this->assertSame($allocations, $this->rows('payment_allocations'), 'Its allocations stay as rows.');
-        $this->assertContains(['payments', 'pay-a', 'The source no longer gives it, so it was voided here.', $payment->payer_person_id], $this->differencesOf($run));
+        $this->assertContains(['payments', 'pay-a', 'The source no longer gives this payment, so it was voided here.', $payment->payer_person_id], $this->differencesOf($run));
         $this->assertContains(['payments here that the source no longer gives', 0, 0], $this->comparison($run));
     }
 
@@ -458,7 +458,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(0, $this->stored(PaymentVoid::class)->where('payment_id', $payment->id)->count());
-        $this->assertContains(['payments', 'pay-a', 'The source no longer gives it, but a refund or a dispute of it is on record here, so the import leaves it.', $payment->payer_person_id], $this->differencesOf($run));
+        $this->assertContains(['payments', 'pay-a', 'The source no longer gives this payment, but a refund or a dispute of it is on record here, so the import leaves it.', $payment->payer_person_id], $this->differencesOf($run));
         $this->assertContains(['payments here that the source no longer gives', 0, 1], $this->comparison($run), 'It stays a conflict.');
     }
 
@@ -576,7 +576,7 @@ final class ImportMoneyTest extends ImportsTestCase
 
         $this->assertSame([], $this->notPlacedOf($run), 'Neither is listed as having no line.');
         $voided = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === 'invoices'));
-        $this->assertSame([['invoices', 'inv-v', 'The source voided it, so what was still owed of it was voided here.']], array_map(static fn (array $line): array => [$line[0], $line[1], $line[2]], $voided));
+        $this->assertSame([['invoices', 'inv-v', 'The source voided this invoice, so what was still owed of it was voided here.']], array_map(static fn (array $line): array => [$line[0], $line[1], $line[2]], $voided));
         $this->assertContains(['invoices here that the source voided', 0, 0], $this->comparison($run));
         $this->assertContains(['invoices here that the source no longer gives', 0, 0], $this->comparison($run));
     }

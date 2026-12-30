@@ -56,21 +56,21 @@ final readonly class ImportedMembership
         $person = ImportFields::text($fields, ImportFields::PERSON_REFERENCE);
         $plan = ImportFields::text($fields, ImportFields::PLAN_REFERENCE);
         if ($person === null || $plan === null) {
-            return 'It does not name its person and its plan.';
+            return 'This membership does not name its person and its plan, so it is not brought.';
         }
         $startsOn = ImportFields::day($fields, ImportFields::STARTS_ON);
         $paidThrough = ImportFields::day($fields, ImportFields::PAID_THROUGH);
         $memberSince = ImportFields::day($fields, ImportFields::MEMBER_SINCE);
         if ($startsOn === false || $paidThrough === false || $memberSince === false) {
-            return 'One of its days is not a day.';
+            return 'One of this membership\'s days is not a day, so it is not brought.';
         }
         $inForce = $fields[ImportFields::IN_FORCE] ?? true;
         if (! is_bool($inForce)) {
-            return 'Whether it is in force is not a yes or no.';
+            return 'This membership does not say yes or no to whether it is in force, so it is not brought.';
         }
         $renews = $fields[ImportFields::RENEWS_AUTOMATICALLY] ?? null;
         if ($startsOn !== null && $paidThrough !== null && $paidThrough < $startsOn) {
-            return 'Its last paid day is before its first.';
+            return 'This membership\'s last paid day is before its first, so it is not brought.';
         }
         $status = ImportFields::text($fields, ImportFields::STATUS);
 

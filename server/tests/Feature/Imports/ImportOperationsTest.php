@@ -167,10 +167,10 @@ final class ImportOperationsTest extends ImportsTestCase
         $first = $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?limit=1', headers: $as);
 
         $read->assertStatus(200)->assertJsonPath('id', $run->publicId->value)->assertJsonPath('unplacedCount', 2)->assertJsonPath('dryRun', true);
-        $first->assertStatus(200)->assertJsonPath('items.0', ['type' => 'people', 'sourceReference' => 'u1', 'reason' => 'It has no name.', 'name' => null, 'at' => null, 'recordType' => null, 'record' => null, 'person' => null, 'differences' => [], 'step' => "Correct it at {$source->name()}; the next run reads it again", 'stepAt' => 'source', 'sourceUrl' => null, 'settled' => false, 'linkable' => false]);
+        $first->assertStatus(200)->assertJsonPath('items.0', ['type' => 'people', 'sourceReference' => 'u1', 'reason' => 'They have no name at the source, so their record is not brought.', 'name' => null, 'at' => null, 'recordType' => null, 'record' => null, 'person' => null, 'differences' => [], 'step' => "Correct their record at {$source->name()}; the next run reads it again", 'stepAt' => 'source', 'sourceUrl' => null, 'settled' => false, 'linkable' => false]);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
         $second = $this->callOperation('GET', '/api/v1/importRuns/'.$run->publicId->value.'/unplacedRecords?cursor='.urlencode((string) $first->json('nextCursor')), headers: $as);
-        $second->assertStatus(200)->assertJsonPath('items.0.reason', 'Its day of birth is not a day.')->assertJsonPath('items.0.name', 'Lark Sample')->assertJsonPath('nextCursor', null);
+        $second->assertStatus(200)->assertJsonPath('items.0.reason', 'Their day of birth at the source is not a day, so their record is not brought.')->assertJsonPath('items.0.name', 'Lark Sample')->assertJsonPath('nextCursor', null);
 
         $unknown = $this->ids->next()->value;
         $this->callOperation('GET', '/api/v1/importRuns/'.$unknown, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');

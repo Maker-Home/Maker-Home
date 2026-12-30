@@ -19,6 +19,7 @@ use App\Support\Imports\ImportedPerson;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportTally;
 use App\Support\Refusal;
+use App\Support\Secrets\UnreadableSecret;
 
 /**
  * Brings the access cards a person's record names, the first and the second, through the access cards part,
@@ -26,10 +27,11 @@ use App\Support\Refusal;
  * ACC-6, ACC-18).
  *
  * A card's number is the person's secret: it is read from the record as an {@see AccessCardNumber}, handed to
- * the access cards part and kept nowhere else, and the run lists only that a card was or was not brought, and
- * why, by the person's record, never the number; the run keeps in memory the digests of the cards its records
- * named, and nothing else of a card, so that two records that name one card are told apart, the first read
- * brought it and the other listed as a clash at the source. Bringing a card decides nothing about access,
+ * the access cards part and kept nowhere else but the run's list, where a line about a card carries the value
+ * the source gives for it, and the number held here where the line is about a card assigned here, in the
+ * line's differences, so that an admin can correct it at the source (ACC-6); the run keeps in memory the
+ * digests of the cards its records named, and nothing else of a card, so that two records that name one card
+ * are told apart, the first read brought it and the other listed as a clash at the source. Bringing a card decides nothing about access,
  * which is the decider's alone, and writes no hook (MIG-22). A card assigned to this person already is left,
  * one assigned to another person is not taken from them, one unassigned from this person here is not assigned
  * again, since nothing taken away here is given back, a child on a plan who has never signed in is given none,
@@ -73,9 +75,9 @@ final readonly class ImportedAccessCards
      */
     public function bring(string $sourceName, ImportedPerson $imported, Person $person, ImportLink $link, ImportTally $tally, bool $dryRun = false): bool
     {
-        foreach ($imported->unreadableAccessCards as $field) {
+        foreach ($imported->unreadableAccessCards as $field => $value) {
             $tally->accessCard(false);
-            $tally->difference(ImportType::People->value, $imported->externalId, 'Its '.self::which($field).' access card number is not one a card can have, so it is not brought.', $person->id, PeopleImport::personLine("Correct the number at {$sourceName}", ImportStepPlace::Source));
+            $tally->difference(ImportType::People->value, $imported->externalId, 'Their '.self::which((string) $field).' access card field at the source does not hold a card number, so no card is brought from it. A card number is letters and digits only, or a facility code and a card number joined by a dash.', $person->id, PeopleImport::personLine("Correct the number at {$sourceName}", ImportStepPlace::Source, self::value((string) $field, $value, null)));
         }
         /** @var array<string, array{0: string, 1: AccessCardNumber}> $named The digest and number of each card the record names, by its field, for this call alone. */
         $named = [];
@@ -101,7 +103,7 @@ final readonly class ImportedAccessCards
                 $written = $written || $assigned;
             }
             // The card brought from the field before is replaced only once the person holds the new one, in the same transaction: a new number refused leaves it as it was.
-            $written = $this->replace($person, $last, $field, isset($named[$field]), $held, $digests, $imported->externalId, $tally, $dryRun) || $written;
+            $written = $this->replace($person, $last, $field, $named[$field][1] ?? null, $held, $digests, $imported->externalId, $tally, $dryRun) || $written;
         }
 
         return $written;
@@ -116,35 +118,35 @@ final readonly class ImportedAccessCards
      * @param  Person  $person  The person.
      * @param  ?AccessCard  $last  The newest card the record brought from the field, as it was before this run brought one; null for none.
      * @param  string  $field  The import's field.
-     * @param  bool  $namesOne  Whether the field names a card now.
+     * @param  ?AccessCardNumber  $now  The number the field names now; null for none.
      * @param  bool  $newHeld  Whether the person holds the card it names now, or would in a dry run.
      * @param  array<string, true>  $digests  The digests of the cards the record names now.
      * @param  string  $reference  The source's id for the record.
      * @param  ImportTally  $tally  What the run has done.
      * @param  bool  $dryRun  Whether the run writes nothing.
      */
-    private function replace(Person $person, ?AccessCard $last, string $field, bool $namesOne, bool $newHeld, array $digests, string $reference, ImportTally $tally, bool $dryRun): bool
+    private function replace(Person $person, ?AccessCard $last, string $field, ?AccessCardNumber $now, bool $newHeld, array $digests, string $reference, ImportTally $tally, bool $dryRun): bool
     {
         if ($last === null || isset($digests[$last->number_digest])) {
             return false;
         }
         $which = self::which($field);
         if ($last->unassigned_at !== null) {
-            if ($namesOne && $this->cards->holdsByHand($person, $last)) {
-                $tally->difference(ImportType::People->value, $reference, "Its {$which} access card changed at the source. The card it named before was assigned here by hand, so it stays assigned.", $person->id, PeopleImport::personLine(self::UNASSIGN_IT, ImportStepPlace::Here));
+            if ($now !== null && $this->cards->holdsByHand($person, $last)) {
+                $tally->difference(ImportType::People->value, $reference, "Their {$which} access card changed at the source. The card it named before was assigned here by hand, so it stays assigned.", $person->id, PeopleImport::personLine(self::UNASSIGN_IT, ImportStepPlace::Here, self::value($field, $now->text(), $this->numberHere($last))));
             }
 
             return false;
         }
-        if ($namesOne && ! $newHeld) {
+        if ($now !== null && ! $newHeld) {
             return false;
         }
-        if (! $namesOne) {
-            $tally->difference(ImportType::People->value, $reference, 'An access card the source brought for this record is no longer named there. It stays assigned here.', $person->id, PeopleImport::personLine(self::UNASSIGN_IT, ImportStepPlace::Here));
+        if ($now === null) {
+            $tally->difference(ImportType::People->value, $reference, 'The source no longer names an access card the import brought for them. It stays assigned here.', $person->id, PeopleImport::personLine(self::UNASSIGN_IT, ImportStepPlace::Here, self::value($field, null, $this->numberHere($last))));
 
             return false;
         }
-        $tally->difference(ImportType::People->value, $reference, "Its {$which} access card changed at the source, so the card the import brought from it before is unassigned here as replaced.", $person->id, PeopleImport::personLine(SessionImport::NOTHING_TO_DO));
+        $tally->difference(ImportType::People->value, $reference, "Their {$which} access card changed at the source, so the card the import brought from it before is unassigned here as replaced.", $person->id, PeopleImport::personLine(SessionImport::NOTHING_TO_DO, null, self::value($field, $now->text(), $this->numberHere($last))));
         if ($dryRun) {
             return false;
         }
@@ -176,9 +178,9 @@ final readonly class ImportedAccessCards
             return [true, false];
         }
         $why = match (true) {
-            $namedBefore => "Its {$which} access card is named by another record at the source too, so it is not assigned to this one: two records there name one card.",
-            $assigned !== null => "Its {$which} access card is assigned to another person here, so it is not assigned to this one.",
-            $this->cards->wasUnassignedFrom($person, $number) => "Its {$which} access card was unassigned from this person here, so it is not assigned again.",
+            $namedBefore => "Another record at the source names their {$which} access card too, so it is not assigned to them. Two records there name one card.",
+            $assigned !== null => "Their {$which} access card is assigned to another person here, so it is not assigned to them.",
+            $this->cards->wasUnassignedFrom($person, $number) => "Their {$which} access card was unassigned from them here, so it is not assigned again.",
             $this->children->isPendingSignIn($person) => self::childWords($which),
             default => null,
         };
@@ -192,11 +194,11 @@ final readonly class ImportedAccessCards
             }
             $why = match ($card->code) {
                 RefusalCode::SignInNotSetUp => self::childWords($which),
-                RefusalCode::AccessCardTaken => "Its {$which} access card is assigned to another person here, so it is not assigned to this one.",
-                default => "Its {$which} access card is not assigned.",
+                RefusalCode::AccessCardTaken => "Their {$which} access card is assigned to another person here, so it is not assigned to them.",
+                default => "Their {$which} access card is not assigned.",
             };
         }
-        $tally->difference(ImportType::People->value, $reference, $why, $person->id, PeopleImport::personLine("Look at the card in the Access section of the person's page", ImportStepPlace::Here));
+        $tally->difference(ImportType::People->value, $reference, $why, $person->id, PeopleImport::personLine("Look at the card in the Access section of the person's page", ImportStepPlace::Here, self::value($field, $number->text(), null)));
 
         return [false, false];
     }
@@ -208,7 +210,35 @@ final readonly class ImportedAccessCards
      */
     private static function childWords(string $which): string
     {
-        return "Its {$which} access card is not assigned: this person has not set up their own way to sign in yet.";
+        return "Their {$which} access card is not assigned: they have not set up their own way to sign in yet.";
+    }
+
+    /**
+     * The difference a line about a card carries: the value the source gives for the card and the number
+     * held here, so that an admin can correct it at the source (ACC-6).
+     *
+     * @param  string  $field  The import's field.
+     * @param  ?string  $source  The value as the source gives it; null where it gives none.
+     * @param  ?string  $here  The number held here; null where the line is about no card assigned here.
+     * @return list<array{field: string, source: ?string, here: ?string}>
+     */
+    private static function value(string $field, #[\SensitiveParameter] ?string $source, #[\SensitiveParameter] ?string $here): array
+    {
+        return [['field' => $field, 'source' => $source, 'here' => $here]];
+    }
+
+    /**
+     * The number of a card assigned here, for a line about it; null where this process cannot read it.
+     *
+     * @param  AccessCard  $card  The card.
+     */
+    private function numberHere(AccessCard $card): ?string
+    {
+        try {
+            return $this->numbers->numberOf($card)->text();
+        } catch (UnreadableSecret) {
+            return null;
+        }
     }
 
     /**

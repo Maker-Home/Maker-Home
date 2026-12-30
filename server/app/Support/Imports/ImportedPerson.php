@@ -37,8 +37,10 @@ final readonly class ImportedPerson
      * @param  array<string, AccessCardNumber>  $accessCards  Each access card the record names, by the import's
      *                                                        field it was in, the first then the second; a
      *                                                        second of the same number as the first is left out.
-     * @param  list<string>  $unreadableAccessCards  The import's fields that gave a value that is not a card
-     *                                               number's shape, so gave no card.
+     * @param  array<string, string>  $unreadableAccessCards  Each of the import's fields that gave a value that
+     *                                                        is not a card number's shape, so gave no card, with
+     *                                                        that value as the source gives it, for the line
+     *                                                        that lists it alone (ACC-6).
      * @param  array<string, ?string>  $signatures  This system's id of each agreement the source holds their
      *                                              signature of, with the day it says it was signed, unchecked,
      *                                              or null where it gives none.
@@ -73,19 +75,19 @@ final readonly class ImportedPerson
         $fields = $record->fields;
         $name = ImportFields::text($fields, ImportFields::NAME);
         if ($name === null) {
-            return 'It has no name.';
+            return 'They have no name at the source, so their record is not brought.';
         }
         $dateOfBirth = ImportFields::day($fields, ImportFields::DATE_OF_BIRTH);
         if ($dateOfBirth === false) {
-            return 'Its day of birth is not a day.';
+            return 'Their day of birth at the source is not a day, so their record is not brought.';
         }
         $since = ImportFields::day($fields, ImportFields::HOUSEHOLD_SINCE);
         if ($since === false) {
-            return 'Its first day in its household is not a day.';
+            return 'Their first day in their household at the source is not a day, so their record is not brought.';
         }
         $email = ImportFields::text($fields, ImportFields::EMAIL);
         if ($email !== null && filter_var($email, FILTER_VALIDATE_EMAIL) === false) {
-            return 'Its email address is not one.';
+            return 'Their email address at the source is not an email address, so their record is not brought.';
         }
 
         return new self(
@@ -109,10 +111,10 @@ final readonly class ImportedPerson
 
     /**
      * The access cards a record names, each read at once as a number, and the fields whose value is not a
-     * number's shape. A field the record does not carry, or carries empty, names no card.
+     * number's shape, with that value. A field the record does not carry, or carries empty, names no card.
      *
      * @param  array<string, string|int|float|bool|null>  $fields  The record's fields.
-     * @return array{accessCards: array<string, AccessCardNumber>, unreadableAccessCards: list<string>}
+     * @return array{accessCards: array<string, AccessCardNumber>, unreadableAccessCards: array<string, string>}
      */
     private static function accessCardsOf(array $fields): array
     {
@@ -126,7 +128,7 @@ final readonly class ImportedPerson
             $text = ImportFields::text($fields, $field);
             $number = $text === null ? null : AccessCardNumber::parse($text);
             if ($number === null) {
-                $unreadable[] = $field;
+                $unreadable[$field] = $text ?? (is_bool($value) ? ($value ? 'true' : 'false') : (string) $value);
 
                 continue;
             }

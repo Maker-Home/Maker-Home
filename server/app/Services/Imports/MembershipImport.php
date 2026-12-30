@@ -167,7 +167,7 @@ final readonly class MembershipImport
             $reference = $links[0]->source_reference;
             $line = static fn (string $step, ?ImportStepPlace $stepAt = null): LineDetails => self::line(null, $membership?->id, $step, $stepAt);
             if (! $this->links->canEndGone()) {
-                $tally->difference($type, $reference, PeopleImport::UPGRADE_PENDING, $holder, $line(SessionImport::UNTIL_UPGRADED));
+                $tally->difference($type, $reference, sprintf(PeopleImport::UPGRADE_PENDING, 'this membership'), $holder, $line(SessionImport::UNTIL_UPGRADED));
 
                 continue;
             }
@@ -175,7 +175,7 @@ final readonly class MembershipImport
                 || ($membership->ends_on !== null && $membership->ends_on < $this->days->today());
             if (! $history && ! $membership->isInChargeElsewhere()) {
                 $tally->count(ImportOutcome::Unchanged);
-                $tally->difference($type, $reference, 'The source no longer gives it, but this system bills it, so the import leaves it.', $holder, $line(self::END_IT_HERE, ImportStepPlace::Here));
+                $tally->difference($type, $reference, 'The source no longer gives this membership, but it is billed here, so the import leaves it.', $holder, $line(self::END_IT_HERE, ImportStepPlace::Here));
 
                 continue;
             }
@@ -198,7 +198,7 @@ final readonly class MembershipImport
             $tally->count($outcome);
             if ($outcome === ImportOutcome::Changed) {
                 // The day it ended on is a field of its holder's account that a line's readers may not see (SEC-10, API-5).
-                $tally->difference($type, $reference, 'The source no longer gives it, so it was ended.', $holder, $line(SessionImport::NOTHING_TO_DO));
+                $tally->difference($type, $reference, 'The source no longer gives this membership, so it was ended here.', $holder, $line(SessionImport::NOTHING_TO_DO));
             }
         }
     }
@@ -275,7 +275,7 @@ final readonly class MembershipImport
         if ($imported->startsOn !== null && ! $imported->paidThroughGiven) {
             // A record that does not carry its last paid day says nothing of it, which is never read as paid with no end.
             $tally->read(ImportType::Memberships, $record->externalId);
-            $tally->unplaced(ImportType::Memberships->value, $imported->externalId, 'It does not carry its last paid day, so nothing of it is written.', details: self::line($planName, null, 'Name the last paid day in the field map', null));
+            $tally->unplaced(ImportType::Memberships->value, $imported->externalId, 'This membership record carries no last paid day, so nothing of it is written.', details: self::line($planName, null, 'Name the last paid day in the field map', null));
             $tally->membership($imported->externalId, $plan?->id, $this->links->find($pluginId, ImportLinkType::Membership, $imported->externalId)?->membership_id, $imported->status, $imported->personReference);
 
             return true;
@@ -305,14 +305,14 @@ final readonly class MembershipImport
         $tally->read(ImportType::Memberships, $record->externalId);
         if ($membership !== null && $holder === null) {
             // Its person's record leads to nobody here, as when its link was undone: nothing is written from it.
-            $tally->unplaced(ImportType::Memberships->value, $imported->externalId, 'The person who holds it is not placed.', details: self::line($planName, $membership->id, self::LINK_THE_PERSON_FIRST, null));
+            $tally->unplaced(ImportType::Memberships->value, $imported->externalId, 'The person who holds this membership is not placed.', details: self::line($planName, $membership->id, self::LINK_THE_PERSON_FIRST, null));
             $tally->membership($imported->externalId, $plan?->id, $membership->id, $imported->status, $imported->personReference);
 
             return true;
         }
         if ($membership !== null) {
             if ($plan === null || $this->membershipPlans->now($membership)->id !== $plan->id) {
-                $tally->unplaced(ImportType::Memberships->value, $imported->externalId, $plan === null ? self::noPlan($imported, $noPlan) : 'Its plan at the source is not the plan of the membership it is linked to.', personId: $holder->id, details: $plan === null
+                $tally->unplaced(ImportType::Memberships->value, $imported->externalId, $plan === null ? self::noPlan($imported, $noPlan) : 'This membership\'s plan at the source is not the plan of the membership it is linked to here.', personId: $holder->id, details: $plan === null
                     ? self::line(null, null, self::NAME_A_PLAN, null)
                     : self::line($planName, $membership->id, "Correct the plan here or at {$sourceName}", ImportStepPlace::Here));
                 $tally->membership($imported->externalId, $plan?->id, $membership->id, $imported->status, $imported->personReference);
@@ -332,7 +332,7 @@ final readonly class MembershipImport
             return true;
         }
         if ($holder === null || $plan === null) {
-            $tally->unplaced(ImportType::Memberships->value, $imported->externalId, $holder === null ? 'The person who holds it is not placed.' : self::noPlan($imported, $noPlan), personId: $holder?->id, details: $holder === null
+            $tally->unplaced(ImportType::Memberships->value, $imported->externalId, $holder === null ? 'The person who holds this membership is not placed.' : self::noPlan($imported, $noPlan), personId: $holder?->id, details: $holder === null
                 ? self::line($planName, null, self::LINK_THE_PERSON_FIRST, null)
                 : self::line(null, null, self::NAME_A_PLAN, null));
             $tally->membership($imported->externalId, $plan?->id, null, $imported->status, $imported->personReference);
@@ -348,8 +348,8 @@ final readonly class MembershipImport
             if (! $pays) {
                 $payerPlaced = $this->links->isLinked($pluginId, ImportLinkType::Person, $this->households->getPayer($household)->id);
                 $tally->unplaced(ImportType::Memberships->value, $imported->externalId, $payerPlaced
-                    ? 'Its household has no membership on this plan from the record of the person who pays for it.'
-                    : 'The person who pays for its household is not placed.', personId: $holder->id, details: $payerPlaced
+                    ? 'This membership\'s household has no membership on its plan from the record of the person who pays for the household.'
+                    : 'The person who pays for this membership\'s household is not placed.', personId: $holder->id, details: $payerPlaced
                     ? self::line($planName, null, "Correct the household at {$sourceName}", ImportStepPlace::Source)
                     : self::line($planName, null, "Link the payer's record here first", null));
                 $tally->membership($imported->externalId, $plan->id, null, $imported->status, $imported->personReference);
@@ -362,7 +362,7 @@ final readonly class MembershipImport
         }
         $named = $plan->isFamilyPlan() ? $tally->householdOf($holder->id) : null;
         if ($named !== null) {
-            $tally->unplaced(ImportType::Memberships->value, $imported->externalId, "Its household at the source, {$named}, is not placed here, so no membership is opened for it until it is.", personId: $holder->id, details: self::line($planName, null, "Settle the household's line first", null));
+            $tally->unplaced(ImportType::Memberships->value, $imported->externalId, "This membership's household at the source, {$named}, is not placed here, so no membership is opened for it until it is.", personId: $holder->id, details: self::line($planName, null, "Settle the household's line first", null));
             $tally->membership($imported->externalId, $plan->id, null, $imported->status, $imported->personReference);
 
             return true;
@@ -371,7 +371,7 @@ final readonly class MembershipImport
         $candidates = $this->membershipPlans->whereOnPlanNow(Membership::query()->where('person_id', $holder->id), [$plan->id])->whereNull('household_id')->orderBy('id')->get()
             ->filter(fn (Membership $candidate): bool => ! $this->endedByImport($candidate) && ! $this->links->isLinked($pluginId, ImportLinkType::Membership, $candidate->id))->values();
         if ($candidates->count() > 1) {
-            $tally->unplaced(ImportType::Memberships->value, $imported->externalId, $candidates->count().' memberships on record match it, and none is chosen for it.', personId: $holder->id, details: self::line($planName, null, 'End the memberships here that are not it', ImportStepPlace::Here));
+            $tally->unplaced(ImportType::Memberships->value, $imported->externalId, 'This membership matches '.$candidates->count().' memberships here, and none is chosen for it.', personId: $holder->id, details: self::line($planName, null, 'End the memberships here that are not it', ImportStepPlace::Here));
             $tally->membership($imported->externalId, $plan->id, null, $imported->status, $imported->personReference);
 
             return true;
@@ -439,12 +439,12 @@ final readonly class MembershipImport
     {
         $links = $this->links->toMemberships($pluginId, [$membership->id]);
         if (array_filter($links, static fn (ImportLink $link): bool => isset($inForce[$link->source_reference])) !== []) {
-            $tally->difference(ImportType::Memberships->value, $imported->externalId, 'The source has disabled it, but another of its records that leads to the same membership is in force, so the import ends nothing.', $holder->id, self::line(null, $membership->id, SessionImport::NOTHING_TO_DO, null));
+            $tally->difference(ImportType::Memberships->value, $imported->externalId, 'The source has disabled this membership, but another of its records that leads to the same membership is in force, so the import ends nothing.', $holder->id, self::line(null, $membership->id, SessionImport::NOTHING_TO_DO, null));
 
             return ImportOutcome::Unchanged;
         }
         if (! $membership->isInChargeElsewhere()) {
-            $tally->difference(ImportType::Memberships->value, $imported->externalId, 'The source has disabled it, but this system bills it, so the import leaves it.', $holder->id, self::line(null, $membership->id, self::END_IT_HERE, ImportStepPlace::Here));
+            $tally->difference(ImportType::Memberships->value, $imported->externalId, 'The source has disabled this membership, but it is billed here, so the import leaves it.', $holder->id, self::line(null, $membership->id, self::END_IT_HERE, ImportStepPlace::Here));
 
             return ImportOutcome::Unchanged;
         }
@@ -453,7 +453,7 @@ final readonly class MembershipImport
         $outcome = $this->end($membership, $endsOn, $links, ImportLinkEnd::NotInForce, $tally, $imported->externalId, $holder->id);
         if ($outcome === ImportOutcome::Changed) {
             // The day it ended on is a field of its holder's account that a line's readers may not see (SEC-10, API-5).
-            $tally->difference(ImportType::Memberships->value, $imported->externalId, 'The source has disabled it, so it was ended.', $holder->id, self::line(null, $membership->id, SessionImport::NOTHING_TO_DO, null));
+            $tally->difference(ImportType::Memberships->value, $imported->externalId, 'The source has disabled this membership, so it was ended here.', $holder->id, self::line(null, $membership->id, SessionImport::NOTHING_TO_DO, null));
         }
 
         return $outcome;
@@ -527,7 +527,7 @@ final readonly class MembershipImport
      */
     private static function noPlan(ImportedMembership $imported, array $noPlan): string
     {
-        return $noPlan[$imported->planReference] ?? "No plan here is mapped to its plan at the source, {$imported->planReference}.";
+        return $noPlan[$imported->planReference] ?? "No plan here is mapped to this membership's plan at the source, {$imported->planReference}.";
     }
 
     /**
@@ -840,7 +840,7 @@ final readonly class MembershipImport
                 }
                 $reference = $links[0]->source_reference;
                 if (! $old->isInChargeElsewhere()) {
-                    $tally->difference(ImportType::Memberships->value, $reference, 'Its holder moved to another plan at the source, but this system bills it, so the import leaves it.', $personId, self::line(null, $old->id, self::END_IT_HERE, ImportStepPlace::Here));
+                    $tally->difference(ImportType::Memberships->value, $reference, 'This membership\'s holder moved to another plan at the source, but it is billed here, so the import leaves it.', $personId, self::line(null, $old->id, self::END_IT_HERE, ImportStepPlace::Here));
 
                     continue;
                 }
@@ -869,7 +869,7 @@ final readonly class MembershipImport
                 }
                 $tally->ended($old->id);
                 if ($ended) {
-                    $tally->difference(ImportType::Memberships->value, $reference, 'Its holder moved to another plan at the source, so it was ended.', $personId, self::line(null, $old->id, SessionImport::NOTHING_TO_DO, null));
+                    $tally->difference(ImportType::Memberships->value, $reference, 'This membership\'s holder moved to another plan at the source, so it was ended here.', $personId, self::line(null, $old->id, SessionImport::NOTHING_TO_DO, null));
                 }
             }
         }

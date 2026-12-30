@@ -68,7 +68,7 @@ final class ImportRegistrationsTest extends ImportsTestCase
 
         $first = $this->importFrom($source);
 
-        $this->assertSame([[ImportedRegistrations::LINE_TYPE, 're-1', 'The person registered is not placed. It is a registration for the event ev-1.']], self::lines(array_values(array_filter($this->notPlacedOf($first), static fn (UnplacedEntry $entry): bool => $entry->type === ImportedRegistrations::LINE_TYPE))));
+        $this->assertSame([[ImportedRegistrations::LINE_TYPE, 're-1', 'The person of this registration is not placed. It is a registration for the event ev-1.']], self::lines(array_values(array_filter($this->notPlacedOf($first), static fn (UnplacedEntry $entry): bool => $entry->type === ImportedRegistrations::LINE_TYPE))));
         $this->assertNull($this->registrationLink($source, 're-1'));
         $person = $this->people->person();
         DB::transaction(fn (): ImportLink => $this->app->make(ImportLinks::class)->link($this->pluginId($source), ImportLinkType::Person, 'pe-later', $person->id));
@@ -160,7 +160,7 @@ final class ImportRegistrationsTest extends ImportsTestCase
         $this->assertSame($before, $this->broughtSession($source, 'ev-1')->getAttributes(), 'Nothing of the event is written.');
         $this->assertSame($person->id, $this->broughtRegistration($source, 're-1')->person_id, 'Its registration is brought.');
         $this->assertSame([1, 1, 0], [$run->madeCount, $run->unchangedCount, $run->changedCount], 'The registration made; the event unchanged.');
-        $this->assertCount(1, array_filter($this->differencesOf($run), static fn (array $line): bool => $line[1] === 'ev-1' && str_starts_with($line[2], 'It differs here, and is not changed: ')), 'The event\'s refusal is listed.');
+        $this->assertCount(1, array_filter($this->differencesOf($run), static fn (array $line): bool => $line[1] === 'ev-1' && str_starts_with($line[2], 'This event differs here, and is not changed: ')), 'The event\'s refusal is listed.');
     }
 
     public function test_an_event_canceled_here_has_nothing_brought_and_its_brought_registrations_are_left(): void

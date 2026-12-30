@@ -185,7 +185,7 @@ final class ImportOutlinesTest extends ImportsTestCase
         $this->assertSame([], $this->fullReads($source), 'A voided invoice needs no lines, and a person not placed is not read in full.');
         $this->assertSame([], array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === 'invoices')), 'Paid in full, it owes nothing to void, and stays paid.');
         $this->assertSame(0, $this->owedOf($source, 'inv-a'));
-        $this->assertSame([['invoices', 'inv-ghost', 'The person who pays it is not placed.'], ['payments', 'pay-ghost', 'The person who paid is not placed.']], array_map(static fn (UnplacedEntry $line): array => [$line->type, $line->sourceReference, $line->reason], $this->notPlacedOf($run)));
+        $this->assertSame([['invoices', 'inv-ghost', 'The person who pays this invoice is not placed.'], ['payments', 'pay-ghost', 'The person who made this payment is not placed.']], array_map(static fn (UnplacedEntry $line): array => [$line->type, $line->sourceReference, $line->reason], $this->notPlacedOf($run)));
         $comparison = $this->comparison($run);
         $this->assertContains(['invoices here that the source voided', 0, 0], $comparison, 'Nothing of it is left as a conflict.');
         $this->assertContains(['invoices', 2, 1], $comparison, 'A voided invoice is counted apart, and one of a person not placed is counted at the source.');

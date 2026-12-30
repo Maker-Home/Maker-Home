@@ -74,7 +74,7 @@ final class ImportMembershipsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame('Its household has no membership on this plan from the record of the person who pays for it.', $this->notPlacedOf($run)[0]->reason);
+        $this->assertSame('This membership\'s household has no membership on its plan from the record of the person who pays for the household.', $this->notPlacedOf($run)[0]->reason);
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->first());
     }
 
@@ -97,8 +97,8 @@ final class ImportMembershipsTest extends ImportsTestCase
         foreach ($this->unplacedOf($run) as $entry) {
             $reasons[$entry->type.':'.$entry->sourceReference] = $entry->reason;
         }
-        $this->assertSame('Its household at the source, b9, is not placed here, so no membership is opened for it until it is.', $reasons['memberships:n1'] ?? null);
-        $this->assertSame('Its household at the source, b9, is not placed here, so no membership is opened for it until it is.', $reasons['memberships:n2'] ?? null);
+        $this->assertSame('This membership\'s household at the source, b9, is not placed here, so no membership is opened for it until it is.', $reasons['memberships:n1'] ?? null);
+        $this->assertSame('This membership\'s household at the source, b9, is not placed here, so no membership is opened for it until it is.', $reasons['memberships:n2'] ?? null);
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Membership->value)->first(), 'No membership is opened for either.');
     }
 
@@ -196,7 +196,7 @@ final class ImportMembershipsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame($spans, $this->rows('membership_periods'), 'No span with no end is written for a field the record does not carry.');
-        $this->assertEquals([new UnplacedEntry(ImportType::Memberships->value, 'n1:one', 'It does not carry its last paid day, so nothing of it is written.')], $this->notPlacedOf($run));
+        $this->assertEquals([new UnplacedEntry(ImportType::Memberships->value, 'n1:one', 'This membership record carries no last paid day, so nothing of it is written.')], $this->notPlacedOf($run));
         $this->assertSame(['Name the last paid day in the field map', null], $this->stepOf($run, ImportType::Memberships->value, 'n1:one'));
     }
 }

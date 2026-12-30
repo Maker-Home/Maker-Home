@@ -87,7 +87,7 @@ final readonly class ImportedInvoice
     public static function from(ImportedRecord $record, string $currency, string $forId): self|ImportRowProblem
     {
         if (ImportRowProblem::holdsCardNumber($record)) {
-            return ImportRowProblem::cardDetails();
+            return ImportRowProblem::cardDetails('This invoice');
         }
 
         return self::read($record, $currency, $forId);
@@ -152,41 +152,41 @@ final readonly class ImportedInvoice
         $fields = $record->fields;
         $person = ImportFields::text($fields, ImportFields::PERSON_REFERENCE);
         if ($person === null) {
-            return new ImportRowProblem('It does not name the person who pays it.');
+            return new ImportRowProblem('This invoice does not name the person who pays it, so it is not brought.');
         }
         $typeText = ImportFields::text($fields, ImportFields::INVOICE_TYPE);
         $type = $typeText === null ? LedgerInvoiceType::ByHand : LedgerInvoiceType::tryFrom($typeText);
         if ($type === null) {
-            return new ImportRowProblem('Its type is not a type of invoice here. Look at whether the field map gives one.');
+            return new ImportRowProblem('This invoice\'s type is not a type of invoice here, so it is not brought. The field map may not read its type.');
         }
         $raisedOn = ImportFields::day($fields, ImportFields::RAISED_ON);
         $dueOn = ImportFields::day($fields, ImportFields::DUE_ON);
         $voidedOn = ImportFields::day($fields, ImportFields::VOIDED_ON);
         if ($raisedOn === false || $dueOn === false || $voidedOn === false) {
-            return new ImportRowProblem('One of its days is not a day.');
+            return new ImportRowProblem('One of this invoice\'s days is not a day, so it is not brought.');
         }
         $due = $dueOn ?? $raisedOn;
         if ($due === null) {
-            return new ImportRowProblem('It carries neither the day it was created nor the day it is due.');
+            return new ImportRowProblem('This invoice carries neither the day it was created nor the day it is due, so it is not brought.');
         }
         $code = ImportFields::text($fields, ImportFields::CURRENCY) ?? $currency;
         if (preg_match('/^[A-Z]{3}$/', $code) !== 1) {
-            return new ImportRowProblem('Its currency is not a currency\'s code.');
+            return new ImportRowProblem('This invoice\'s currency is not a currency\'s code, so it is not brought.');
         }
         $paid = ImportFields::amount($fields, ImportFields::PAID_AMOUNT);
         if ($paid === false) {
-            return new ImportRowProblem('What it says was paid of it is not an amount.');
+            return new ImportRowProblem('What this invoice says was paid of it is not an amount, so it is not brought.');
         }
         $total = ImportFields::amount($fields, ImportFields::TOTAL);
         if ($total === false) {
-            return new ImportRowProblem('What it says it comes to is not an amount.');
+            return new ImportRowProblem('What this invoice says it comes to is not an amount, so it is not brought.');
         }
         $lines = self::lines($fields, $code, $forId);
         if ($lines instanceof ImportRowProblem) {
             return $lines;
         }
         if ($lines === [] && $voidedOn === null) {
-            return new ImportRowProblem('It has no line.');
+            return new ImportRowProblem('This invoice has no line, so it is not brought.');
         }
 
         return new self($record->externalId, $person, $type, $raisedOn, $due, $code, $paid, $lines, $voidedOn, $total, ImportFields::text($fields, ImportFields::NUMBER));
@@ -211,12 +211,12 @@ final readonly class ImportedInvoice
                 break;
             }
             if ($words === null || $amount === null || $amount === false) {
-                return new ImportRowProblem('Line '.($index + 1).' does not carry both its words and its amount.');
+                return new ImportRowProblem('Line '.($index + 1).' of this invoice does not carry both its words and its amount, so the invoice is not brought.');
             }
             $typeText = ImportFields::text($fields, ImportFields::lineField($index, ImportFields::LINE_TYPE));
             $type = $typeText === null ? InvoiceLineType::Fee : InvoiceLineType::tryFrom($typeText);
             if ($type === null) {
-                return new ImportRowProblem('Line '.($index + 1).' is of a type there is no line of here.');
+                return new ImportRowProblem('Line '.($index + 1).' of this invoice is of a type there is no line of here, so the invoice is not brought.');
             }
             $term = self::term($fields, $index);
             if ($term instanceof ImportRowProblem) {
@@ -229,7 +229,7 @@ final readonly class ImportedInvoice
             try {
                 $lines[] = new PricedLine(new DueItem($type, $forId, $words, new Money($amount, $currency), $term), [], $taxes);
             } catch (\InvalidArgumentException) {
-                return new ImportRowProblem('The taxes on line '.($index + 1).' do not lie on the side of nothing its amount does.');
+                return new ImportRowProblem('The taxes on line '.($index + 1).' of this invoice do not lie on the side of nothing its amount does, so the invoice is not brought.');
             }
         }
 
@@ -250,7 +250,7 @@ final readonly class ImportedInvoice
             return null;
         }
         if (! is_string($starts) || ! is_string($ends) || $ends < $starts) {
-            return new ImportRowProblem('The term of line '.($index + 1).' is not two days, the last on or after the first.');
+            return new ImportRowProblem('The term of line '.($index + 1).' of this invoice is not two days, the last on or after the first, so the invoice is not brought.');
         }
 
         return new LineTerm($starts, $ends);
@@ -275,7 +275,7 @@ final readonly class ImportedInvoice
                 break;
             }
             if ($name === null || ! is_int($rate) || $rate < 0 || ! is_int($amount)) {
-                return new ImportRowProblem('A tax on line '.($index + 1).' does not carry its name, its rate and its amount.');
+                return new ImportRowProblem('A tax on line '.($index + 1).' of this invoice does not carry its name, its rate and its amount, so the invoice is not brought.');
             }
             $taxes[] = new LineTax($name, $rate, new Money($amount, $currency));
         }

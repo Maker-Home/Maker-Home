@@ -117,8 +117,8 @@ final class ImportedTermsTest extends ImportsTestCase
         $this->assertSame([[$this->firstOf(2), $this->endOf(2)], [$this->firstOf(1), $this->endOf(1)]], $this->termsOf($membership, PeriodSource::Invoices), 'The invoice at an amount no plan has gives one term of the membership\'s plan, and the unpaid and the voided ones give none.');
         $listed = array_values(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === ImportType::Invoices->value));
         $this->assertEqualsCanonicalizing([
-            ['invoices', 'voided', 'The source voided it, so what was still owed of it was voided here.', $membership->person_id],
-            ['invoices', 'twice', 'It is dated inside a term placed already, so it gives no term of its own.', $membership->person_id],
+            ['invoices', 'voided', 'The source voided this invoice, so what was still owed of it was voided here.', $membership->person_id],
+            ['invoices', 'twice', 'This invoice is dated inside a term placed already, so it gives no term of its own.', $membership->person_id],
         ], $listed, 'Of the invoices that give no term only the overlapping one is listed; the voided one carries the money\'s own line alone.');
         $this->assertContains([ImportedTerms::INVOICE_TERMS, 5, 2], $this->comparison($run));
     }
@@ -291,7 +291,7 @@ final class ImportedTermsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'k1:level'), PeriodSource::ProviderPayments));
-        $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: there are no payments of it in the company\'s record.'], $this->notPlacedLines($run));
+        $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'This subscription\'s terms are not worked out from the payment company\'s record, since the company\'s record holds no payments of it.'], $this->notPlacedLines($run));
     }
 
     public function test_a_plugin_that_cannot_read_the_payments_lists_the_subscription_and_is_never_asked(): void
@@ -304,7 +304,7 @@ final class ImportedTermsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'g1:level'), PeriodSource::ProviderPayments));
-        $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: its payment plugin cannot read the payments the payment company took.'], $this->notPlacedLines($run));
+        $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'This subscription\'s terms are not worked out from the payment company\'s record: its payment plugin cannot read the payments the payment company took.'], $this->notPlacedLines($run));
         $this->assertSame([], $this->provider->subscriptionPaymentsAsked);
     }
 
@@ -319,7 +319,7 @@ final class ImportedTermsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([], $this->termsOf($this->linkedMembership($source, 'h1:level'), PeriodSource::ProviderPayments));
-        $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: the payment company could not be read: Let the plugin search the account\'s transactions in the company\'s settings.'], $this->notPlacedLines($run));
+        $this->assertContains([ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'This subscription\'s terms are not worked out from the payment company\'s record: the payment company could not be read: Let the plugin search the account\'s transactions in the company\'s settings.'], $this->notPlacedLines($run));
         $this->assertNull($this->reread($run)->failure, 'The run goes on.');
     }
 

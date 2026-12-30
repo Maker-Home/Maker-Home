@@ -101,7 +101,7 @@ final class ImportProgramsTest extends ImportsTestCase
         $this->assertSame(["Laser {$tail}", "Sign-off {$tail}"], $this->stored(Category::class)->whereIn('id', $program->categoryKeys)->orderBy('name')->pluck('name')->all());
         $this->assertSame(2, $run->madeCount, 'The program and its class.');
         $shown = fn (int $amount): string => LedgerAmounts::words(new Money($amount, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)));
-        $this->assertContains(['programs', 'ev-1', "A program named {$title} was made from this event and linked to its title: a member's price of {$shown(1500)} and a nonmember's price of {$shown(2500)}, 12 seats, ages 18 and up, categories Laser {$tail}, Sign-off {$tail}, no instructors, and it grants nothing.", null], $this->differencesOf($run));
+        $this->assertContains(['programs', 'ev-1', "This program was made from an event at the source and linked to its title: a member price of {$shown(1500)} and a nonmember price of {$shown(2500)}, 12 seats, ages 18 and up, categories Laser {$tail}, Sign-off {$tail}, no instructors, and it grants nothing.", null], $this->differencesOf($run));
         $this->assertSame(['Check its prices and seats, the ages it takes, what it grants, and who teaches it', 'here'], $this->stepOf($run, 'programs', 'ev-1'));
         $line = $this->entryOf($run, 'programs', 'ev-1');
         $this->assertSame([$title, PluginReferenceType::Program, $program->id, $title], [$line->name, $line->recordType, $line->record?->id->value, $line->record?->name], 'Its line names the program made.');
@@ -155,7 +155,7 @@ final class ImportProgramsTest extends ImportsTestCase
         $this->assertSame([GrantMethod::Import, null], $this->grantOf($teachers, $host), 'Granted as the import grants one, by nobody on record.');
         $this->assertSame(0, DB::table('certification_permissions')->where('certification_id', $teachers)->count(), 'It carries no permissions.');
         $lines = array_column($this->differencesOf($run), 2);
-        $this->assertContains('Its host pe-nobody is not a person here yet, so they are not named an instructor.', $lines);
+        $this->assertContains('This event\'s host pe-nobody is not a person here yet, so they are not named an instructor.', $lines);
         $this->assertNotEmpty(array_filter($lines, static fn (string $line): bool => str_contains($line, ', 1 instructor, their certification in no area, and it grants')));
     }
 
@@ -230,7 +230,7 @@ final class ImportProgramsTest extends ImportsTestCase
 
         $this->assertEventProgram($this->broughtSession($source, 'ev-1'));
         $this->assertSame(1, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('type', ImportLinkType::Program->value)->count(), 'A program of type event of its own title, and no class.');
-        $this->assertSame([['events', 'ev-1', "Its title holds the name of {$name}; it was left an event of type Event.", null]], $this->eventDifferencesOf($run));
+        $this->assertSame([['events', 'ev-1', "This event's title holds the name of the program {$name}. It was left an event of type Event.", null]], $this->eventDifferencesOf($run));
     }
 
     public function test_the_map_names_what_a_made_program_grants_as_drawn_one_it_cannot_take_is_listed_and_an_empty_entry_grants_nothing(): void
@@ -251,7 +251,7 @@ final class ImportProgramsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame($this->madeProgram($source, "Table Saw Class {$tail}")->key, $named->refresh()->program_id, 'Taken as drawn, from the program that granted it.');
-        $this->assertContains(['programs', 'ev-1', "The program certification map names Old Saw {$tail} for this title, which is deleted, so the program does not grant it.", null], $this->differencesOf($run));
+        $this->assertContains(['programs', 'ev-1', "This program does not grant Old Saw {$tail}: the program certification map names it for its title, and it is deleted.", null], $this->differencesOf($run));
         $this->assertNull($sameWords->refresh()->program_id, 'An empty entry grants nothing, whatever the words.');
     }
 
@@ -280,8 +280,8 @@ final class ImportProgramsTest extends ImportsTestCase
 
         $this->assertSame([null, null], [$first->refresh()->program_id, $second->refresh()->program_id]);
         $lines = $this->differencesOf($run);
-        $this->assertContains(['programs', 'ev-none', "The program grants no certification: no certification's name is the same words as the title. Name one in the program certification map or on the program.", null], $lines);
-        $this->assertContains(['programs', 'ev-two', "The program grants no certification: more than one certification's name is the same words as the title: Wood Shop {$tail} Basics, Basics - Wood Shop {$tail}. Name one in the program certification map or on the program.", null], $lines);
+        $this->assertContains(['programs', 'ev-none', "This program grants no certification, since no certification's name is the same words as its title. Name one in the program certification map or on the program.", null], $lines);
+        $this->assertContains(['programs', 'ev-two', "This program grants no certification, since more than one certification's name is the same words as its title: Wood Shop {$tail} Basics, Basics - Wood Shop {$tail}. Name one in the program certification map or on the program.", null], $lines);
     }
 
     public function test_a_dry_run_makes_no_program_and_counts_and_lists_what_a_real_run_would(): void
@@ -296,7 +296,7 @@ final class ImportProgramsTest extends ImportsTestCase
         $this->assertSame(0, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->count());
         $this->assertSame(2, $run->madeCount);
         $this->assertContains([ImportComparison::PROGRAMS_MADE, 1, 0], $this->comparison($run));
-        $this->assertNotEmpty(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === 'programs' && str_starts_with($line[2], "A program named {$title} was made")));
+        $this->assertNotEmpty(array_filter($this->differencesOf($run), static fn (array $line): bool => $line[0] === 'programs' && $line[1] === 'ev-1' && str_starts_with($line[2], 'This program was made from an event at the source')));
     }
 
     public function test_completing_a_class_of_a_made_program_grants_its_certification_and_one_held_already_is_refused_while_the_completion_stands(): void
@@ -365,7 +365,7 @@ final class ImportProgramsTest extends ImportsTestCase
         $second = $this->importFrom($source);
 
         $this->assertSame(SessionState::Draft, $session->refresh()->state());
-        $hostNote = "Its host {$hostReference} is not a person here yet, so they are not named an instructor.";
+        $hostNote = "This event's host {$hostReference} is not a person here yet, so they are not named an instructor.";
         $this->assertSame([['events', 'ev-1', $hostNote, null], ['events', 'ev-1', SessionImport::STILL_A_DRAFT, null]], array_values(array_filter($this->differencesOf($second), static fn (array $line): bool => $line[1] === 'ev-1')), 'Its host\'s own note and the draft line, though the source shows it to its admins alone.');
         $note = $this->entryOf($second, 'events', 'ev-1', $hostNote);
         $draft = $this->entryOf($second, 'events', 'ev-1', SessionImport::STILL_A_DRAFT);

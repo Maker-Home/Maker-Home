@@ -119,11 +119,11 @@ final class ImportSettlingTest extends ImportsTestCase
 
         $made = $this->stored(Person::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'd1')->sole()->localId())->sole();
         $this->assertSame(1, $run->possibleDuplicateCount);
-        $this->assertSame([['people', 'd1', 'It was created here and looks like someone already on record.', $made->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'd1', 'They were created here and look like someone already on record.', $made->id]], $this->differencesOf($run));
         $other = $this->source();
         $this->held->hold($other->name(), self::personRecord('d1', $name, [ImportFields::EMAIL => "rush-dry-{$tail}@example.org", ImportFields::DATE_OF_BIRTH => $this->day(-12000)]));
         $dry = $this->importFrom($other, true);
-        $this->assertSame([['people', 'd1', 'It was created here and looks like someone already on record.', null]], $this->differencesOf($dry), 'A dry run lists it and names nobody it would make, since nobody is kept.');
+        $this->assertSame([['people', 'd1', 'They were created here and look like someone already on record.', null]], $this->differencesOf($dry), 'A dry run lists it and names nobody it would make, since nobody is kept.');
     }
 
     public function test_a_person_and_their_membership_the_source_no_longer_gives_are_ended_by_the_run_and_listed_by_the_person(): void
@@ -140,7 +140,7 @@ final class ImportSettlingTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([['people', 'g1', PeopleImport::GONE, $gale->id], ['memberships', 'g1:one', 'The source no longer gives it, so it was ended.', $gale->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'g1', PeopleImport::GONE, $gale->id], ['memberships', 'g1:one', 'The source no longer gives this membership, so it was ended here.', $gale->id]], $this->differencesOf($run));
         $membership = $this->stored(Membership::class)->where('person_id', $gale->id)->sole();
         $memberships = $this->app->make(MembershipRepository::class);
         $ends = array_map(static fn (MembershipPeriod $period): ?string => $memberships->getPaidThrough($period), $this->stored(MembershipPeriod::class)->where('membership_id', $membership->id)->get()->all());
@@ -184,7 +184,8 @@ final class ImportSettlingTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $holder = $this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 's1:one')->sole()->localId())->sole()->person_id;
-        $this->assertSame([['memberships', 's1:one', 'Its status here is not the one the source gives it.', $holder]], $this->differencesOf($run));
+        $this->assertSame([['memberships', 's1:one', 'This membership is lapsed here, and the source has it in good standing.', $holder]], $this->differencesOf($run));
+        $this->assertSame([['field' => 'status', 'source' => 'good', 'here' => 'lapsed']], $this->entryOf($run, 'memberships', 's1:one')->differences, 'The line carries both statuses, as the API names them.');
     }
 
     public function test_the_source_plan_is_named_where_no_plan_here_is_mapped_and_a_map_entry_that_names_no_plan_is_refused(): void
@@ -194,7 +195,7 @@ final class ImportSettlingTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertEquals([new UnplacedEntry('memberships', 'm1:l7', 'No plan here is mapped to its plan at the source, level-7.')], $this->notPlacedOf($run));
+        $this->assertEquals([new UnplacedEntry('memberships', 'm1:l7', 'No plan here is mapped to this membership\'s plan at the source, level-7.')], $this->notPlacedOf($run));
         $checks = $this->app->make(SettingChecks::class);
         $plan = $this->memberships->plan();
         $this->assertNull($checks->problem(ImportSettings::PLAN_MAP, [$source->name() => ['level-1' => $plan->public_id]]));

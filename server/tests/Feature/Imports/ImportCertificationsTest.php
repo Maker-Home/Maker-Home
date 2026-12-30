@@ -212,7 +212,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->sole();
         $this->assertNotNull($holding->revoked_at);
         $this->assertSame([null, null, ImportedCertifications::LEFT_GROUP_REASON], [$holding->revoked_by_person_id, $holding->revoked_by_integration_key_id, $holding->revocation_reason], 'The system revokes it, naming nobody.');
-        $this->assertSame([['groups', 'f1', ImportedCertifications::REVOKED, $person->id]], $this->differencesOf($run));
+        $this->assertSame([['groups', 'f1', sprintf(ImportedCertifications::REVOKED_FROM, CertificationSamples::CERTIFICATIONS['laserCutter'][0].' sign-off'), $person->id]], $this->differencesOf($run));
         $this->assertContains(['people in the group '.CertificationSamples::CERTIFICATIONS['laserCutter'][0].' sign-off, against those of them holding its certifications here', 0, 0], $this->comparison($run));
     }
 
@@ -312,7 +312,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $this->person($source, 'h1')->id)->count());
-        $this->assertEquals([new UnplacedEntry('groups', 'h1', 'Its first day in the group '.CertificationSamples::CERTIFICATIONS['laserCutter'][0].' sign-off is not a day, so the certifications that group stands for are not granted from it.')], $this->notPlacedOf($run));
+        $this->assertEquals([new UnplacedEntry('groups', 'h1', 'Their first day in the group '.CertificationSamples::CERTIFICATIONS['laserCutter'][0].' sign-off at the source is not a day, so the certifications that group stands for are not granted to them from it.')], $this->notPlacedOf($run));
     }
 
     public function test_a_deleted_certification_the_map_names_is_not_granted(): void
@@ -361,7 +361,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertFalse($this->app->make(CertificationPermissions::class)->carries($made), 'It carries no permissions.');
         $this->assertSame(0, DB::table('requirements')->where('certification_id', $made->id)->count(), 'It requires nothing.');
         $this->assertSame(1, $run->madeCount);
-        $this->assertContains(['groups', 'g-saw', "A certification named {$made->name} was made for this group and linked to it, of no area.", null], $this->differencesOf($run));
+        $this->assertContains(['groups', 'g-saw', "This group was brought as a new certification here, {$made->name}, of no area.", null], $this->differencesOf($run));
         $this->assertSame(['Look at whether the group is a certification at all; if not, delete it and mark the group with an empty entry in the certification map', 'here'], $this->stepOf($run, 'groups', 'g-saw'));
         $line = $this->entryOf($run, 'groups', 'g-saw');
         $this->assertSame([$made->name, PluginReferenceType::Certification, $made->public_id], [$line->name, $line->recordType, $line->record?->id->value], 'Its line names the group and the certification made.');
@@ -481,7 +481,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertSame([$certifications, $links], [$this->rows('certifications'), $this->rows('import_links')], 'A dry run makes nothing.');
         $made = array_values(array_filter($this->differencesOf($dry), static fn (array $line): bool => $line[1] === 'g-cnc'));
         $this->assertCount(1, $made);
-        $this->assertStringStartsWith('A certification named CNC ', $made[0][2]);
+        $this->assertStringStartsWith('This group was brought as a new certification here, CNC ', $made[0][2]);
         $real = $this->importFrom($source);
         $this->assertSame([$real->madeCount, $real->unchangedCount], [$dry->madeCount, $dry->unchangedCount]);
     }
@@ -498,7 +498,7 @@ final class ImportCertificationsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertContains(['groups', 'g-old', 'The source no longer gives this group, so the certification made from it was revoked for everyone the import granted it to; the certification stays.', null], $this->differencesOf($run));
+        $this->assertContains(['groups', 'g-old', 'The source no longer gives this group, so the certification made from it was revoked for everyone the import granted it to. The certification stays here.', null], $this->differencesOf($run));
         $this->assertSame(['Delete the certification here if it is not wanted', 'here'], $this->stepOf($run, 'groups', 'g-old'));
         $this->assertContains(['groups', 'o1', ImportedCertifications::REVOKED, $person->id], $this->differencesOf($run));
         $this->assertNotNull($this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $made->id)->sole()->revoked_at);

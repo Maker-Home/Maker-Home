@@ -25,10 +25,10 @@ use Tests\Support\FakeActorContext;
 final class ImportComparisonBilledHereTest extends ImportsTestCase
 {
     /** What a record in force here differs by, where the roll wants it not in force there. */
-    private const string IN_FORCE_THERE = 'The source has it in force, and here its person does not stand good or in grace.';
+    private const string IN_FORCE_THERE = 'The source has this membership in force, and the person it covers is not in good standing or in grace here.';
 
     /** What a record switched off differs by, where the roll wants it in force there. */
-    private const string SWITCHED_OFF_THERE = 'The source has disabled it, and its status here does not say so.';
+    private const string SWITCHED_OFF_THERE = 'The source has disabled this membership, and here it still stands.';
 
     public function test_a_record_switched_off_is_a_difference_only_where_the_roll_wants_it_in_force(): void
     {

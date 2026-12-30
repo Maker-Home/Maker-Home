@@ -106,13 +106,13 @@ final class ImportPlansTest extends ImportsTestCase
             $reasons[$line->sourceReference] = $line->reason;
         }
         $this->assertSame([
-            'free:q1' => 'Its plan at the source gives no price, or a price of nothing, so no plan is made from it. Make the plan here and name it in the plan map.',
-            'zero:q1' => 'Its plan at the source gives no price, or a price of nothing, so no plan is made from it. Make the plan here and name it in the plan map.',
-            'euro:q1' => "Its plan at the source is priced in EUR, not in the organization's currency, so no plan is made from it. Make the plan here and name it in the plan map.",
-            'quarter:q1' => 'Its plan at the source renews at a period a plan here cannot have, only monthly or yearly, so no plan is made from it. Make the plan here and name it in the plan map.',
-            'twoyears:q1' => 'Its plan at the source renews at a period a plan here cannot have, only monthly or yearly, so no plan is made from it. Make the plan here and name it in the plan map.',
-            'fixed:q1' => 'Its plan at the source renews on fixed dates of the year, which a plan here cannot do, so no plan is made from it. Make the plan here and name it in the plan map.',
-            'bundle:q1' => 'Its plan at the source covers a group of people with no limit a plan here can have, so no plan is made from it. Make the plan here and name it in the plan map.',
+            'free:q1' => 'This membership\'s plan at the source gives no price, or a price of nothing, so no plan is made from it.',
+            'zero:q1' => 'This membership\'s plan at the source gives no price, or a price of nothing, so no plan is made from it.',
+            'euro:q1' => "This membership's plan at the source is priced in EUR, not in the organization's currency, so no plan is made from it.",
+            'quarter:q1' => 'This membership\'s plan at the source renews at a period a plan here cannot have, only monthly or yearly, so no plan is made from it.',
+            'twoyears:q1' => 'This membership\'s plan at the source renews at a period a plan here cannot have, only monthly or yearly, so no plan is made from it.',
+            'fixed:q1' => 'This membership\'s plan at the source renews on fixed dates of the year, which a plan here cannot do, so no plan is made from it.',
+            'bundle:q1' => 'This membership\'s plan at the source covers a group of people with no limit a plan here can have, so no plan is made from it.',
         ], $reasons);
     }
 
@@ -141,14 +141,14 @@ final class ImportPlansTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(1, $run->madeCount);
-        $this->assertContains(['plans', 'lv3', "A plan named {$name} was made from this plan and linked to it: 360.00 USD a year, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does. Its term is read as yearly because the source gave no count of years; confirm that the plan renews yearly.", null], $this->differencesOf($run));
+        $this->assertContains(['plans', 'lv3', "This plan was brought as a new plan here, {$name}: 360.00 USD a year, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does. Its term is read as yearly, since the source gave no count of years.", null], $this->differencesOf($run));
         $this->assertSame(['Set its grace, check its price, narrow what it grants, and offer it when it is right; to set it aside, name another plan in the plan map', 'here'], $this->stepOf($run, 'plans', 'lv3'));
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::level('lv3', $name, 40000, ImportFields::TERM_YEARLY));
 
         $again = $this->importFrom($source);
 
-        $this->assertContains(['plans', 'lv3', "Its name or price at the source now differs from the plan made from it, {$name}. The import changes nothing of a plan once it is made.", null], $this->differencesOf($again));
+        $this->assertContains(['plans', 'lv3', "This plan's name or price at the source now differs from the plan made from it, {$name}. The import changes nothing of a plan once it is made.", null], $this->differencesOf($again));
         $plan = $this->madeFor($source, 'lv3');
         $this->assertSame(36000, $plan->price_amount, 'The plan is changed no more.');
         $line = $this->entryOf($again, 'plans', 'lv3');
@@ -171,7 +171,7 @@ final class ImportPlansTest extends ImportsTestCase
         $run = $this->importFrom($source);
         $again = $this->importFrom($source);
 
-        $gone = 'The source no longer gives this plan; the plan made from it stays, not offered to the public.';
+        $gone = 'The source no longer gives this plan. The plan made from it stays here, not offered to the public.';
         $this->assertContains(['plans', 'lv4', $gone, null], $this->differencesOf($run));
         $this->assertSame(['Name another plan in the plan map for a record that still names it', null], $this->stepOf($run, 'plans', 'lv4'));
         $this->assertNotContains(['plans', 'lv4', $gone, null], $this->differencesOf($again), 'Its link ended, so it is listed once.');

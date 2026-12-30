@@ -68,7 +68,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $again = $this->importFrom($source);
 
         $this->assertNull($this->tiedTo($person), 'An account untied by hand is not tied again from the same record.');
-        $this->assertEquals([new UnplacedEntry('people', 'u1', 'Its chat account was unlinked from this person here manually, so it is not linked again; another account the source names would be.')], $this->unplacedOf($again));
+        $this->assertEquals([new UnplacedEntry('people', 'u1', 'Their chat account was unlinked from them here manually, so it is not linked again. Another account the source names would be.')], $this->unplacedOf($again));
         $this->held->clear($source->name());
         $other = self::account();
         $this->held->hold($source->name(), self::personRecord('u1', 'Umber Sample', [ImportFields::CHAT_ACCOUNT => $other]));
@@ -107,7 +107,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
         $this->assertSame(1, $run->madeCount, 'The person is still placed.');
         $this->assertNull($this->tiedTo($this->person($source, 's2')));
         $this->assertSame($holder->id, $this->stored(ChatAccount::class)->where('plugin_id', $chat->recordId)->where('account', $account)->sole()->person_id);
-        $this->assertEquals([new UnplacedEntry('people', 's2', 'Its chat account is linked to another person here, so it is not linked to this one.')], $this->unplacedOf($run));
+        $this->assertEquals([new UnplacedEntry('people', 's2', 'Their chat account is linked to another person here, so it is not linked to them.')], $this->unplacedOf($run));
         $this->assertSame(0, $run->unplacedCount);
         $this->assertContains(['chat accounts', 1, 0], $this->comparison($run));
     }
@@ -129,7 +129,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
 
         $this->assertSame($moved, $this->tiedTo($this->person($source, 's3'))?->account, 'The import\'s own tie follows the source.');
         $this->assertSame($byHand, $this->tiedTo($this->person($source, 's4'))?->account, 'A tie made by hand is kept.');
-        $this->assertEquals([new UnplacedEntry('people', 's4', 'Its chat account differs from the one linked to this person here, which is kept.')], $this->unplacedOf($run));
+        $this->assertEquals([new UnplacedEntry('people', 's4', 'Their chat account at the source differs from the one linked to them here, which is kept.')], $this->unplacedOf($run));
     }
 
     public function test_an_account_found_by_a_match_gives_way_to_the_one_the_import_brings(): void
@@ -163,7 +163,7 @@ final class ImportChatAccountsTest extends ImportsTestCase
 
         $this->assertSame([$account, LinkedBy::Import], [$this->tiedTo($this->person($source, 't1'))?->account, $this->tiedTo($this->person($source, 't1'))?->linked_by]);
         $this->assertNull($this->tiedTo($holder));
-        $this->assertEquals([new UnplacedEntry('people', 't1', 'Its chat account was linked to another person here by a match, and is now linked to this one: look at whether the source holds the right account for this record.')], $this->unplacedOf($run));
+        $this->assertEquals([new UnplacedEntry('people', 't1', 'Their chat account was linked to another person here by a match, and is now linked to them. Look at whether the source holds the right account for their record.')], $this->unplacedOf($run));
         $this->assertContains(['chat accounts', 1, 1], $this->comparison($run));
     }
 

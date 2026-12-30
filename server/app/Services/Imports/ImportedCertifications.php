@@ -73,6 +73,9 @@ final readonly class ImportedCertifications
     /** What the run lists of a person placed whose holding it revoked because they left a group. */
     public const string REVOKED = 'They left a group at the source, so the certification it stands for was revoked.';
 
+    /** What the run lists of a person whose certification was revoked as they left a group, where its name is known. */
+    public const string REVOKED_FROM = 'They left the group %s at the source, so the certification it stands for was revoked.';
+
     /**
      * @param  SettingsReader  $settings  The certification map.
      * @param  ImportLinks  $links  The person a record is linked to, and the certification a group is.
@@ -209,13 +212,13 @@ final readonly class ImportedCertifications
             }
         }
         if ($wholeRun && $groups !== []) {
-            $this->revokeWhoLeft($map, $wanted, $records, $tally);
+            $this->revokeWhoLeft($map, $names, $wanted, $records, $tally);
         }
         if ($wholeRun) {
             $this->noteGroups($map, $this->markedAsNone($sourceName), $names, $members, $tally);
             if ($groups !== []) {
                 foreach ($this->links->notAmong($pluginId, ImportLinkType::Certification, array_map(static fn (ImportedRecord $group): string => $group->externalId, $groups)) as $gone) {
-                    $tally->difference(ImportTally::GROUP_TYPE, $gone->source_reference, 'The source no longer gives this group, so the certification made from it was revoked for everyone the import granted it to; the certification stays.', details: new LineDetails(recordType: PluginReferenceType::Certification, recordId: $gone->localId(), step: 'Delete the certification here if it is not wanted', stepAt: ImportStepPlace::Here));
+                    $tally->difference(ImportTally::GROUP_TYPE, $gone->source_reference, 'The source no longer gives this group, so the certification made from it was revoked for everyone the import granted it to. The certification stays here.', details: new LineDetails(recordType: PluginReferenceType::Certification, recordId: $gone->localId(), step: 'Delete the certification here if it is not wanted', stepAt: ImportStepPlace::Here));
                 }
             }
         }
@@ -235,6 +238,25 @@ final readonly class ImportedCertifications
             foreach ($map[(string) $group] ?? [] as $certification) {
                 if ($certification->id === $certificationId) {
                     return $names[(string) $group] ?? (string) $group;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The id of the first group that stands for a certification; null where none does.
+     *
+     * @param  array<string, list<Certification>>  $map  The certifications each group stands for.
+     * @param  int  $certificationId  The certification's row key.
+     */
+    private static function groupFor(array $map, int $certificationId): ?string
+    {
+        foreach ($map as $group => $certifications) {
+            foreach ($certifications as $certification) {
+                if ($certification->id === $certificationId) {
+                    return (string) $group;
                 }
             }
         }
@@ -282,7 +304,7 @@ final readonly class ImportedCertifications
             $tally->madeCertification();
             $areaName = $made->area_id === null ? null : ($areas[$made->area_id]->name ?? null);
             $where = $areaName === null ? ', of no area' : ", in {$areaName}";
-            $tally->difference(ImportTally::GROUP_TYPE, $group->externalId, "A certification named {$made->name} was made for this group and linked to it{$where}.", details: new LineDetails($name, null, PluginReferenceType::Certification, $made->id, 'Look at whether the group is a certification at all; if not, delete it and mark the group with an empty entry in the certification map', ImportStepPlace::Here));
+            $tally->difference(ImportTally::GROUP_TYPE, $group->externalId, "This group was brought as a new certification here, {$made->name}{$where}.", details: new LineDetails($name, null, PluginReferenceType::Certification, $made->id, 'Look at whether the group is a certification at all; if not, delete it and mark the group with an empty entry in the certification map', ImportStepPlace::Here));
         }
 
         return $map;
@@ -314,7 +336,7 @@ final readonly class ImportedCertifications
             $day = ImportFields::day(['since' => $since], 'since') ?? $today;
             if ($day === false) {
                 $name = $names[$group] ?? $group;
-                $tally->unplaced(ImportTally::GROUP_TYPE, $imported->externalId, "Its first day in the group {$name} is not a day, so the certifications that group stands for are not granted from it.", false, $person->id, new LineDetails(name: $name, step: "Correct the day at {$sourceName}", stepAt: ImportStepPlace::Source));
+                $tally->unplaced(ImportTally::GROUP_TYPE, $imported->externalId, "Their first day in the group {$name} at the source is not a day, so the certifications that group stands for are not granted to them from it.", false, $person->id, new LineDetails(name: $name, step: "Correct the day at {$sourceName}", stepAt: ImportStepPlace::Source));
 
                 continue;
             }
@@ -332,15 +354,16 @@ final readonly class ImportedCertifications
      * Revoke each holding of a certification the map names whose last grant is the import's, of a person
      * placed who is in no group that stands for it now, as the system with {@see LEFT_GROUP_REASON} (CERT-12):
      * its hook goes nowhere under the import's actor, and what a revoke sets off here runs as for any. Each
-     * person is listed once, and the line names no certification, since what a person holds is theirs to see
-     * (SEC-10). A holding granted by hand or by a session since is this system's, and is left.
+     * person is listed once, by the name of the group the first certification revoked stands for, where it
+     * is known. A holding granted by hand or by a session since is this system's, and is left.
      *
      * @param  array<string, list<Certification>>  $map  The certifications each group stands for.
+     * @param  array<string, string>  $names  Each group's name, by its id.
      * @param  array<int, array<int, true>>  $wanted  The certifications each person placed is in a group for.
      * @param  array<int, string>  $records  The source's id of each person placed.
      * @param  ImportTally  $tally  What the run has done.
      */
-    private function revokeWhoLeft(array $map, array $wanted, array $records, ImportTally $tally): void
+    private function revokeWhoLeft(array $map, array $names, array $wanted, array $records, ImportTally $tally): void
     {
         $mapped = self::certificationIds($map);
         if ($mapped === [] || $wanted === []) {
@@ -369,7 +392,9 @@ final readonly class ImportedCertifications
                 continue;
             }
             $listed[$holding->person_id] = true;
-            $tally->difference(ImportTally::GROUP_TYPE, $records[$holding->person_id], self::REVOKED, $holding->person_id, new LineDetails(step: SessionImport::NOTHING_TO_DO));
+            $group = self::groupFor($map, $holding->certification_id);
+            $name = $group === null ? null : ($names[$group] ?? null);
+            $tally->difference(ImportTally::GROUP_TYPE, $records[$holding->person_id], $name === null ? self::REVOKED : sprintf(self::REVOKED_FROM, $name), $holding->person_id, new LineDetails(step: SessionImport::NOTHING_TO_DO));
         }
     }
 

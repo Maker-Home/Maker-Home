@@ -39,7 +39,7 @@ final class ImportMatchingTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([0, 0, 1], [$run->madeCount, $run->changedCount, $run->unplacedCount]);
-        $this->assertEquals([new UnplacedEntry('people', 'p1', 'Its email address is on record here but is not known to be that person\'s: it is not their sign-in address, and it was not imported.')], $this->unplacedOf($run));
+        $this->assertEquals([new UnplacedEntry('people', 'p1', 'Their email address is on record here but is not known to be that person\'s: it is not their sign-in address, and it was not imported.')], $this->unplacedOf($run));
         $this->assertSame($people, $this->rows('people'), 'Nobody is made beside the child either.');
         $this->assertSame('Child Sample', $this->stored(Person::class)->whereKey($child->id)->sole()->display_name);
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'p1')->first());
@@ -60,7 +60,7 @@ final class ImportMatchingTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $nobody = $this->entryOf($run, 'people', 'p1');
-        $this->assertSame(['Parent Sample', null, null, 'Link it to a person here', null], [$nobody->name, $nobody->person, $nobody->recordType, $nobody->step, $nobody->stepAt]);
+        $this->assertSame(['Parent Sample', null, null, 'Link their record to a person here', null], [$nobody->name, $nobody->person, $nobody->recordType, $nobody->step, $nobody->stepAt]);
         $left = $this->entryOf($run, 'people', 'g1');
         $this->assertSame([null, $gone->public_id, PluginReferenceType::Person, null, 'Nothing to do'], [$left->name, $left->person?->id->value, $left->recordType, $left->record, $left->step], 'A person here is named by the person alone.');
     }
@@ -90,7 +90,7 @@ final class ImportMatchingTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([0, 1], [$run->madeCount, $run->unplacedCount]);
-        $this->assertSame('Its email address is held by 2 people here, so it is not known to be one person\'s.', $this->unplacedOf($run)[0]->reason);
+        $this->assertSame('Their email address is held by 2 people here, so it is not known to be one person\'s.', $this->unplacedOf($run)[0]->reason);
     }
 
     public function test_with_no_email_a_name_that_differs_only_in_case_and_spaces_matches_with_the_day_of_birth(): void

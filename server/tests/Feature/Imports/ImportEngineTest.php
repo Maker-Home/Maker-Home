@@ -95,7 +95,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame([$this->day(-20), $this->day(10), PeriodSource::Import], [$span->starts_on, $span->paid_through, $span->recorded_by]);
         $birchMembership = $this->linked($source->recordId, ImportLinkType::Membership, 'c2', Membership::class);
         $this->assertSame($household->id, $birchMembership->household_id, 'A family plan covers the household.');
-        $this->assertEquals([new UnplacedEntry('memberships', 'c3', 'No plan here is mapped to its plan at the source, level-9.')], $this->notPlacedOf($run));
+        $this->assertEquals([new UnplacedEntry('memberships', 'c3', 'No plan here is mapped to this membership\'s plan at the source, level-9.')], $this->notPlacedOf($run));
         $this->assertSame([
             ['people', 3, 3],
             ['people here that the source no longer gives', 0, 0],
@@ -234,7 +234,7 @@ final class ImportEngineTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame('Wren Sample', $this->stored(Person::class)->whereKey($wren->id)->sole()->legal_name, 'The import never changes a locked legal name.');
-        $this->assertEquals([new UnplacedEntry('people', 'w1', 'Its name differs from the legal name an ID check accepted here, so the import leaves the legal name.')], $this->unplacedOf($run));
+        $this->assertEquals([new UnplacedEntry('people', 'w1', 'Their name at the source differs from the legal name an ID check accepted here, so the import leaves the legal name.')], $this->unplacedOf($run));
     }
 
     public function test_nothing_is_announced_by_an_import(): void
@@ -308,8 +308,8 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame(0, $this->entriesAbout(['person', 'contactPoint', 'membership', 'membershipPeriod', 'importLink'], $entries));
         $this->assertContains(['memberships', 1, 1], $this->comparison($dry), 'The comparison is of what a real run would leave.');
         $this->assertContains(["memberships on {$plan->name} that are good", 1, 1], $this->comparison($dry));
-        $this->assertEquals([new UnplacedEntry('people', 'd2', 'It has no name.')], $this->unplacedOf($dry));
-        $this->assertSame(["Correct it at {$source->name()}; the next run reads it again", 'source'], $this->stepOf($dry, 'people', 'd2'));
+        $this->assertEquals([new UnplacedEntry('people', 'd2', 'They have no name at the source, so their record is not brought.')], $this->unplacedOf($dry));
+        $this->assertSame(["Correct their record at {$source->name()}; the next run reads it again", 'source'], $this->stepOf($dry, 'people', 'd2'));
 
         $real = $this->importFrom($source);
         $this->assertSame([1, 0, 1], $this->madeSince($records), 'The real run makes the person and the membership.');
@@ -332,7 +332,7 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame([0, 0, 1], [$run->madeCount, $run->changedCount, $run->unplacedCount]);
         $this->assertSame($people, $this->rows('people'), 'Nobody is made and nobody is guessed.');
         $this->assertNull($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'a1')->first());
-        $this->assertEquals([new UnplacedEntry('people', 'a1', 'Its email address is held by 2 people here, so it is not known to be one person\'s.')], $this->unplacedOf($run));
+        $this->assertEquals([new UnplacedEntry('people', 'a1', 'Their email address is held by 2 people here, so it is not known to be one person\'s.')], $this->unplacedOf($run));
     }
 
     public function test_a_membership_this_system_is_in_charge_of_is_left_alone(): void

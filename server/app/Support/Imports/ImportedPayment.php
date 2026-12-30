@@ -123,37 +123,37 @@ final readonly class ImportedPayment
     {
         $fields = $record->fields;
         if (ImportRowProblem::holdsCardNumber($record)) {
-            return ImportRowProblem::cardDetails();
+            return ImportRowProblem::cardDetails('This payment');
         }
         $digits = ImportFields::text($fields, ImportFields::CARD_LAST_DIGITS);
         if ($digits !== null && preg_match('/^\d{'.self::CARD_DIGITS.'}$/', $digits) !== 1) {
             // A whole number, or the last digits with a security code beside them: nothing of the record is kept.
-            return ImportRowProblem::cardDetails();
+            return ImportRowProblem::cardDetails('This payment');
         }
         $company = ImportFields::text($fields, ImportFields::PROVIDER_REFERENCE);
         if ($company !== null && ! PaymentFields::isProviderRecordId($company)) {
-            return new ImportRowProblem('The payment company\'s id for it is not one.');
+            return new ImportRowProblem('This payment\'s id at the payment company is not one, so it is not brought.');
         }
         $person = ImportFields::text($fields, ImportFields::PERSON_REFERENCE);
         if ($person === null) {
-            return new ImportRowProblem('It does not name the person who paid.');
+            return new ImportRowProblem('This payment does not name the person who made it, so it is not brought.');
         }
         $amount = ImportFields::amount($fields, ImportFields::AMOUNT);
         if (! is_int($amount) || $amount <= 0) {
-            return new ImportRowProblem('Its amount is not greater than zero.');
+            return new ImportRowProblem('This payment\'s amount is not greater than zero, so it is not brought.');
         }
         $receivedOn = ImportFields::day($fields, ImportFields::RECEIVED_ON);
         if (! is_string($receivedOn)) {
-            return new ImportRowProblem('It does not carry the day it was received.');
+            return new ImportRowProblem('This payment does not carry the day it was received, so it is not brought.');
         }
         $methodText = ImportFields::text($fields, ImportFields::PAYMENT_METHOD);
         $method = $methodText === null ? null : LedgerPaymentMethod::tryFrom($methodText);
         if ($method === null) {
-            return new ImportRowProblem('It does not give a payment method known here. Look at whether the field map gives it.');
+            return new ImportRowProblem('This payment gives no payment method known here, so it is not brought. The field map may not read its method.');
         }
         $code = ImportFields::text($fields, ImportFields::CURRENCY) ?? $currency;
         if (preg_match('/^[A-Z]{3}$/', $code) !== 1) {
-            return new ImportRowProblem('Its currency is not a currency\'s code.');
+            return new ImportRowProblem('This payment\'s currency is not a currency\'s code, so it is not brought.');
         }
         $allocations = [];
         for ($index = 0; $index < ImportFields::MOST_ITEMS; $index++) {
@@ -163,7 +163,7 @@ final readonly class ImportedPayment
             }
             $part = ImportFields::amount($fields, ImportFields::paysAmountField($index));
             if ($part === false || (is_int($part) && $part <= 0)) {
-                return new ImportRowProblem('What it allocates to one of its invoices is not an amount greater than zero.');
+                return new ImportRowProblem('What this payment allocates to one of its invoices is not an amount greater than zero, so it is not brought.');
             }
             if (isset($allocations[$reference])) {
                 $before = $allocations[$reference][1];

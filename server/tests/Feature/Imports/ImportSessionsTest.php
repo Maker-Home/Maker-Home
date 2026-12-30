@@ -184,7 +184,7 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->assertSame(["Fresh Topic {$tail}"], $this->categoryNames($this->broughtSession($source, 'ev-both')));
         $this->assertSame(1, $this->stored(Category::class)->where('name', "Old Topic {$tail}")->count(), 'No category is made beside the retired one.');
         $this->assertNotNull($retired->retired_at);
-        $this->assertContains(['events', 'ev-only', 'It has no tag, and an event here names at least one category.'], self::lines($this->notPlacedOf($run)));
+        $this->assertContains(['events', 'ev-only', 'This event has no tag, and an event here names at least one category.'], self::lines($this->notPlacedOf($run)));
         $this->assertNull($this->links()->where('source_reference', 'ev-only')->where('plugin_id', $source->recordId)->first());
     }
 
@@ -202,8 +202,8 @@ final class ImportSessionsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([
-            ['events', 'ev-no-tag', 'It has no tag, and an event here names at least one category.'],
-            ['events', 'ev-no-end', 'It gives no end.'],
+            ['events', 'ev-no-tag', 'This event has no tag, and an event here names at least one category.'],
+            ['events', 'ev-no-end', 'This event gives no end.'],
         ], self::lines($this->notPlacedOf($run)));
         $this->assertSame([], array_values(array_filter($this->sessionRequests($source), static fn (ImportRequest $request): bool => in_array('ev-no-end', $request->onlyRecords ?? [], true))), 'An outline that gives no end is never read in full.');
         $session = $this->broughtSession($source, 'ev-no-place');
@@ -243,7 +243,7 @@ final class ImportSessionsTest extends ImportsTestCase
 
             $run = $this->importFrom($source);
 
-            $this->assertSame([['events', 'ev-no-place', 'It gives no place.']], self::lines($this->notPlacedOf($run)));
+            $this->assertSame([['events', 'ev-no-place', 'This event gives no place.']], self::lines($this->notPlacedOf($run)));
             $this->assertSame("Give it a place at {$source->name()}", $this->entryOf($run, 'events', 'ev-no-place')->step);
             $this->assertSame(0, $this->links()->where('plugin_id', $source->recordId)->count());
         } finally {
@@ -366,7 +366,7 @@ final class ImportSessionsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame($before, $this->broughtSession($source, 'ev-1')->getAttributes(), 'Nothing of it changes, its title included.');
-        $this->assertSame([['events', 'ev-1', 'It differs here, and is not changed: The source shows it to its admins alone, and a published session is never taken back. Cancel it here if it should not be shown.', null]], $this->differencesOf($run));
+        $this->assertSame([['events', 'ev-1', 'This event differs here, and is not changed: This event is shown at the source to its admins alone, and a published event is never taken back.', null]], $this->differencesOf($run));
         $this->assertSame(0, $run->changedCount);
     }
 
@@ -564,7 +564,7 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->assertSame(self::EACH_SORT, $this->links()->where('plugin_id', $source->recordId)->where('type', 'event')->count(), 'Every one that can be placed is brought within three runs.');
         $this->assertSame([...$ids('p', 1, 30), ...$ids('u', 1, 30)], $runs[3][0], 'Those that cannot be placed are tried again, after the others.');
         $this->assertSame([$ids('u', 1, 25), $ids('u', 26, 30), [], $ids('u', 1, 30)], array_map(static fn (array $one): array => $one[1], $runs), 'Each is listed not placed whenever it is read.');
-        $this->assertSame(['It has no tag, and an event here names at least one category.'], array_values(array_unique(array_map(static fn (UnplacedEntry $entry): string => $entry->reason, $this->notPlacedOf($runs[3][2])))));
+        $this->assertSame(['This event has no tag, and an event here names at least one category.'], array_values(array_unique(array_map(static fn (UnplacedEntry $entry): string => $entry->reason, $this->notPlacedOf($runs[3][2])))));
     }
 
     public function test_a_run_that_changes_who_can_come_keeps_the_age_lines_set_here(): void
@@ -839,9 +839,9 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->assertSame($program->id, $this->broughtSession($source, 'ev-1')->program_id);
         $shown = fn (int $amount): string => LedgerAmounts::words(new Money($amount, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)));
         $this->assertSame([
-            "Its member's price at the source, {$shown(1500)}, is not its program's, {$shown(2000)}. A class's prices are its program's.",
-            "Its nonmember's price at the source, {$shown(2500)}, is not its program's, {$shown(3500)}. A class's prices are its program's.",
-            "Its seat limit at the source, 12, is not its program's, 6. A class's seats are its program's.",
+            "This event's member price at the source is {$shown(1500)}, and its program's is {$shown(2000)}. A class's prices are its program's.",
+            "This event's nonmember price at the source is {$shown(2500)}, and its program's is {$shown(3500)}. A class's prices are its program's.",
+            "This event's seat limit at the source is 12, and its program's is 6. A class's seats are its program's.",
         ], array_column($this->sessionDifferencesOf($run), 2));
     }
 
@@ -858,7 +858,7 @@ final class ImportSessionsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertEventProgram($this->broughtSession($source, 'ev-two'));
-        $this->assertSame([['events', 'ev-two', "It matches more than one program: Router Basics {$tail}, Router-Basics {$tail}.", null]], $this->eventDifferencesOf($run));
+        $this->assertSame([['events', 'ev-two', "This event matches more than one program: Router Basics {$tail}, Router-Basics {$tail}.", null]], $this->eventDifferencesOf($run));
         $comparison = $this->comparison($run);
         $this->assertContains([ImportComparison::EVENTS_MATCHING_MANY_PROGRAMS, 1, 0], $comparison);
         $this->assertContains([ImportComparison::PROGRAMS_MADE, 1, 0], $comparison, 'The program of type event of its own title.');
@@ -885,9 +885,9 @@ final class ImportSessionsTest extends ImportsTestCase
             $this->assertEventProgram($this->broughtSession($source, $externalId), "{$externalId} is an event of type Event.");
         }
         $this->assertSame([
-            ['events', 'ev-session', "Its title holds the name of Intro to Brazing {$tail}; it was left an event of type Event.", null],
-            ['events', 'ev-advanced', "Its title holds the name of Intro to Brazing {$tail}; it was left an event of type Event.", null],
-            ['events', 'ev-both', "Its title holds the names of Intro to Brazing {$tail}, Shop Safety {$tail}; it was left an event of type Event.", null],
+            ['events', 'ev-session', "This event's title holds the name of the program Intro to Brazing {$tail}. It was left an event of type Event.", null],
+            ['events', 'ev-advanced', "This event's title holds the name of the program Intro to Brazing {$tail}. It was left an event of type Event.", null],
+            ['events', 'ev-both', "This event's title holds the names of the programs Intro to Brazing {$tail}, Shop Safety {$tail}. It was left an event of type Event.", null],
         ], $this->eventDifferencesOf($run));
         $comparison = $this->comparison($run);
         $this->assertContains([ImportComparison::EVENTS_HOLDING_A_PROGRAM_NAME, 3, 0], $comparison);
@@ -913,8 +913,8 @@ final class ImportSessionsTest extends ImportsTestCase
         $second = $this->importFrom($source);
 
         $listed = [
-            ['events', 'ev-two', "It matches more than one program: Router Basics {$tail}, Router-Basics {$tail}.", null],
-            ['events', 'ev-part', "Its title holds the name of Lathe Basics {$tail}; it was left an event of type Event.", null],
+            ['events', 'ev-two', "This event matches more than one program: Router Basics {$tail}, Router-Basics {$tail}.", null],
+            ['events', 'ev-part', "This event's title holds the name of the program Lathe Basics {$tail}. It was left an event of type Event.", null],
         ];
         $this->assertSame($listed, $this->eventDifferencesOf($first), 'An event that a tag marks an event of type Event matches nothing to list.');
         $this->assertContains([ImportComparison::typeEventsTagged('Social'), 1, 0], $this->comparison($first), 'Counted by the tag as the setting has it.');
@@ -978,7 +978,7 @@ final class ImportSessionsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertEventProgram($this->broughtSession($source, 'ev-1'));
-        $this->assertSame([['events', 'ev-1', "It now matches the program Lathe Basics {$tail}. An event brought as an event of type Event stays one.", null]], $this->differencesOf($run));
+        $this->assertSame([['events', 'ev-1', "This event now matches the program Lathe Basics {$tail}. An event brought as an event of type Event stays one.", null]], $this->differencesOf($run));
     }
 
     public function test_a_host_not_linked_to_a_person_here_is_listed_and_the_others_named(): void
@@ -990,7 +990,7 @@ final class ImportSessionsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([$host->id], $this->instructorKeys($this->broughtSession($source, 'ev-1')));
-        $this->assertContains(['events', 'ev-1', 'Its host pe-nobody is not a person here yet, so they are not named an instructor.', null], $this->differencesOf($run));
+        $this->assertContains(['events', 'ev-1', 'This event\'s host pe-nobody is not a person here yet, so they are not named an instructor.', null], $this->differencesOf($run));
     }
 
     public function test_a_host_here_not_on_a_classs_list_is_added_to_it_and_named_on_the_session(): void

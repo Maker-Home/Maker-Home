@@ -439,6 +439,8 @@ final readonly class IntegrationWords
             'legalName' => 'Legal name',
             'memberPrice' => "Member's price",
             'nonmemberPrice' => "Nonmember's price",
+            'accessCard' => 'First access card',
+            'secondAccessCard' => 'Second access card',
             default => Words::of($field),
         };
     }

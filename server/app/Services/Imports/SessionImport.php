@@ -115,31 +115,31 @@ final readonly class SessionImport
     public const string CANCEL_REASON = 'Canceled in the old member system.';
 
     /** What the run lists of a session the source deleted, which it canceled. */
-    public const string GONE = 'The source no longer gives it, so it was canceled here with its registrations.';
+    public const string GONE = 'The source no longer gives this event, so it was canceled here with its registrations.';
 
     /** What the run lists of a session the source deleted that was changed here, which it leaves. */
-    public const string GONE_CHANGED_HERE = 'The source no longer gives it, but it was changed here, so the import leaves it.';
+    public const string GONE_CHANGED_HERE = 'The source no longer gives this event, but it was changed here, so the import leaves it.';
 
     /** What the run lists of a linked session changed here, which it leaves. */
-    public const string CHANGED_HERE = 'It was changed here, so the import leaves it as it is.';
+    public const string CHANGED_HERE = 'This event was changed here, so the import leaves it as it is.';
 
     /** What the run lists of a session whose program of type event, made by the import, was changed here, which it leaves. */
-    public const string PROGRAM_CHANGED_HERE = 'Its program was changed here, so the import leaves the program as it is.';
+    public const string PROGRAM_CHANGED_HERE = 'This event\'s program was changed here, so the import leaves the program as it is.';
 
     /** What the run lists of a class brought as a draft because none of its hosts can teach it here. */
-    public const string BROUGHT_AS_DRAFT = 'Brought as a draft: none of its hosts is a person here yet, so it has no instructor.';
+    public const string BROUGHT_AS_DRAFT = 'This event was brought as a draft: none of its hosts is a person here yet, so it has no instructor.';
 
     /** What the run lists of such a draft while none of its hosts can teach it yet, beside the notes its hosts give. */
-    public const string STILL_A_DRAFT = 'Still a draft: it needs an instructor.';
+    public const string STILL_A_DRAFT = 'This event is still a draft: it needs an instructor.';
 
     /** What the run lists of a class it publishes with no instructor, because people registered for it at the source. */
-    public const string PUBLISHED_UNTAUGHT = 'Published with no instructor: people registered for it at the source, and none of its hosts can teach it here.';
+    public const string PUBLISHED_UNTAUGHT = 'This event was published with no instructor: people registered for it at the source, and none of its hosts can teach it here.';
 
     /** Why a session the source gives no place is not placed where no area is at the top to hold it. */
-    private const string NO_PLACE = 'It gives no place.';
+    private const string NO_PLACE = 'This event gives no place.';
 
     /** Why a published session the source now shows to its admins alone is not changed. */
-    private const string NEVER_A_DRAFT = 'The source shows it to its admins alone, and a published session is never taken back. Cancel it here if it should not be shown.';
+    private const string NEVER_A_DRAFT = 'This event is shown at the source to its admins alone, and a published event is never taken back.';
 
     /** The step of a line that is information alone. */
     public const string NOTHING_TO_DO = 'Nothing to do';
@@ -279,7 +279,7 @@ final readonly class SessionImport
             self::countAtSource($record, $tally);
             $end = ImportFields::moment($record->fields, ImportFields::ENDS_AT);
             if (! $end instanceof \DateTimeImmutable) {
-                $tally->unplaced(self::LINE_TYPE, $record->externalId, $end === false ? 'Its end is not a moment with an offset.' : 'It gives no end.', details: self::line($record, null, "Give it an end at {$sourceName}", ImportStepPlace::Source));
+                $tally->unplaced(self::LINE_TYPE, $record->externalId, $end === false ? 'This event\'s end is not a moment with an offset.' : 'This event gives no end.', details: self::line($record, null, "Give it an end at {$sourceName}", ImportStepPlace::Source));
 
                 continue;
             }
@@ -338,7 +338,7 @@ final readonly class SessionImport
             $externalId = $link->source_reference;
             $named = $this->goneLine($link->localId());
             if (! $this->links->canEndGone()) {
-                $tally->difference(self::LINE_TYPE, $externalId, PeopleImport::UPGRADE_PENDING, details: $named(self::UNTIL_UPGRADED, null));
+                $tally->difference(self::LINE_TYPE, $externalId, sprintf(PeopleImport::UPGRADE_PENDING, 'this event'), details: $named(self::UNTIL_UPGRADED, null));
 
                 continue;
             }
@@ -481,14 +481,14 @@ final readonly class SessionImport
                 $whole = count($own) === 1 ? [$own[0] => $whole[$own[0]]] : array_intersect_key($whole, array_flip($own === [] ? array_keys($whole) : $own));
             }
             if (count($whole) === 1) {
-                $tally->difference(self::LINE_TYPE, $reference, 'It now matches the program '.reset($whole).'. An event brought as an event of type Event stays one.', details: $line(self::NOTHING_TO_DO, null));
+                $tally->difference(self::LINE_TYPE, $reference, 'This event now matches the program '.reset($whole).'. An event brought as an event of type Event stays one.', details: $line(self::NOTHING_TO_DO, null));
             } elseif ($whole !== []) {
                 $tally->programMatch(false);
-                $tally->difference(self::LINE_TYPE, $reference, 'It matches more than one program: '.implode(', ', $whole).'.', details: $line('Rename all but one of the programs here', ImportStepPlace::Here));
+                $tally->difference(self::LINE_TYPE, $reference, 'This event matches more than one program: '.implode(', ', $whole).'.', details: $line('Rename all but one of the programs here', ImportStepPlace::Here));
             } elseif ($match['inParts'] !== []) {
                 $tally->programMatch(true);
                 $names = $match['inParts'];
-                $tally->difference(self::LINE_TYPE, $reference, (count($names) === 1 ? 'Its title holds the name of ' : 'Its title holds the names of ').implode(', ', $names).'; it was left an event of type Event.', details: $line(self::NOTHING_TO_DO, null));
+                $tally->difference(self::LINE_TYPE, $reference, (count($names) === 1 ? 'This event\'s title holds the name of the program ' : 'This event\'s title holds the names of the programs ').implode(', ', $names).'. It was left an event of type Event.', details: $line(self::NOTHING_TO_DO, null));
             }
         }
     }
@@ -636,7 +636,7 @@ final readonly class SessionImport
             $link = $this->links->find($pluginId, ImportLinkType::Person, $host);
             $person = $link === null ? null : Person::query()->whereKey($link->localId())->first();
             if ($person === null) {
-                $notes[] = "Its host {$host} is not a person here yet, so they are not named an instructor.";
+                $notes[] = "This event's host {$host} is not a person here yet, so they are not named an instructor.";
 
                 continue;
             }
@@ -684,7 +684,7 @@ final readonly class SessionImport
             }
             $added = $this->classLists->addFromImport($class, $person);
             if ($added instanceof Refusal) {
-                $notes[] = "Its host {$reference} could not be added to the list of instructors of the program {$program->name} here, so they are not named an instructor: {$added->message}";
+                $notes[] = "This event's host {$reference} could not be added to the list of instructors of the program {$program->name} here, so they are not named an instructor: {$added->message}";
             } else {
                 $teachers[] = $person;
             }
@@ -705,7 +705,7 @@ final readonly class SessionImport
         if (count($people) <= SessionInstructors::MOST) {
             return $people;
         }
-        $notes[] = 'It has more than '.SessionInstructors::MOST.' hosts here, so only the first '.SessionInstructors::MOST.' are its instructors.';
+        $notes[] = 'This event has more than '.SessionInstructors::MOST.' hosts here, so only the first '.SessionInstructors::MOST.' are its instructors.';
 
         return array_slice($people, 0, SessionInstructors::MOST);
     }
@@ -753,18 +753,18 @@ final readonly class SessionImport
      */
     private static function differencesFromProgram(array $wanted, ProgramDetails $program): array
     {
-        $shown = static fn (?Money $price): string => $price === null ? 'none' : LedgerAmounts::words($price);
         $notes = [];
         // The source has one price of each, which is held to the program's first level offered (EVT-43).
         $first = array_values(array_filter($program->pricingLevels, static fn (PricingLevelDetails $level): bool => ! $level->retired))[0] ?? null;
-        foreach ([["member's price", $wanted['memberPrice'], $first?->memberPrice], ["nonmember's price", $wanted['nonmemberPrice'], $first?->nonmemberPrice]] as [$what, $source, $here]) {
+        foreach ([['member price', $wanted['memberPrice'], $first?->memberPrice], ['nonmember price', $wanted['nonmemberPrice'], $first?->nonmemberPrice]] as [$what, $source, $here]) {
             if ($source?->amount !== $here?->amount || $source?->currency !== $here?->currency) {
-                $notes[] = "Its {$what} at the source, {$shown($source)}, is not its program's, {$shown($here)}. A class's prices are its program's.";
+                $notes[] = ($source === null ? "This event has no {$what} at the source" : "This event's {$what} at the source is ".LedgerAmounts::words($source))
+                    .($here === null ? ", and its program here has no {$what}." : ", and its program's is ".LedgerAmounts::words($here).'.')." A class's prices are its program's.";
             }
         }
         if ($wanted['seats'] !== $program->seats) {
-            $seats = static fn (?int $limit): string => $limit === null ? 'no limit' : (string) $limit;
-            $notes[] = "Its seat limit at the source, {$seats($wanted['seats'])}, is not its program's, {$seats($program->seats)}. A class's seats are its program's.";
+            $notes[] = ($wanted['seats'] === null ? 'This event has no seat limit at the source' : "This event's seat limit at the source is {$wanted['seats']}")
+                .($program->seats === null ? ', and its program here has none.' : ", and its program's is {$program->seats}.")." A class's seats are its program's.";
         }
 
         return $notes;
@@ -864,7 +864,7 @@ final readonly class SessionImport
         }
         if ($outcome instanceof Refusal) {
             $tally->count(ImportOutcome::Unchanged);
-            $tally->difference(self::LINE_TYPE, $externalId, 'It differs here, and is not changed: '.self::wordsOf($outcome), details: self::wantedLine($wanted, $session->id, $outcome->message === self::NEVER_A_DRAFT ? 'Cancel it here if it should not be shown' : 'Correct it here', ImportStepPlace::Here));
+            $tally->difference(self::LINE_TYPE, $externalId, 'This event differs here, and is not changed: '.self::wordsOf($outcome), details: self::wantedLine($wanted, $session->id, $outcome->message === self::NEVER_A_DRAFT ? 'Cancel it here if it should not be shown' : 'Correct it here', ImportStepPlace::Here));
 
             return;
         }
@@ -925,7 +925,7 @@ final readonly class SessionImport
             return false;
         }
         if ($program->isClass() && $people === []) {
-            $notes[] = 'None of its hosts can teach it here, so its instructors are left as they are.';
+            $notes[] = 'None of this event\'s hosts can teach it here, so its instructors are left as they are.';
 
             return false;
         }
@@ -1175,11 +1175,11 @@ final readonly class SessionImport
         $fields = $record->fields;
         $start = ImportFields::moment($fields, ImportFields::STARTS_AT);
         if (! $start instanceof \DateTimeImmutable) {
-            return $start === false ? 'Its start is not a moment with an offset.' : 'It gives no start.';
+            return $start === false ? 'This event\'s start is not a moment with an offset.' : 'This event gives no start.';
         }
         $end = ImportFields::moment($fields, ImportFields::ENDS_AT);
         if (! $end instanceof \DateTimeImmutable) {
-            return $end === false ? 'Its end is not a moment with an offset.' : 'It gives no end.';
+            return $end === false ? 'This event\'s end is not a moment with an offset.' : 'This event gives no end.';
         }
         $place = ImportFields::text($fields, ImportFields::PLACE) ?? $root;
         if ($place === null) {
@@ -1191,19 +1191,19 @@ final readonly class SessionImport
             default => null,
         };
         if ($audience === null) {
-            return 'Who it is for is not one of everyone, members and admins.';
+            return 'Who this event is for is not one of everyone, members and admins.';
         }
         $prices = [];
         foreach ([ImportFields::MEMBER_PRICE => 'member', ImportFields::NONMEMBER_PRICE => 'nonmember'] as $field => $who) {
             $amount = ImportFields::amount($fields, $field);
             if ($amount === false || ($amount !== null && $amount < 0)) {
-                return "Its {$who}'s price is not a whole number of minor units, 0 or more.";
+                return "This event's {$who} price is not a whole number of minor units, 0 or more.";
             }
             $prices[$who] = $amount === null ? null : new Money($amount, $currency);
         }
         $seats = ImportFields::amount($fields, ImportFields::SEAT_LIMIT);
         if ($seats === false || ($seats !== null && $seats < 1)) {
-            return 'Its seat limit is not a whole number above zero.';
+            return 'This event\'s seat limit is not a whole number above zero.';
         }
         $tags = [];
         for ($index = 0; array_key_exists(ImportFields::tagField($index), $fields); $index++) {
@@ -1360,13 +1360,13 @@ final readonly class SessionImport
         if ($note === self::PROGRAM_CHANGED_HERE) {
             return self::wantedLine($wanted, $sessionId, self::NOTHING_TO_DO, null, $this->programDifferences($wanted, $program));
         }
-        if (str_starts_with($note, 'Its host ') && str_contains($note, 'is not a person here yet')) {
+        if (str_starts_with($note, "This event's host ") && str_contains($note, 'is not a person here yet')) {
             return self::wantedLine($wanted, $sessionId, "Link the host's record to a person here", null);
         }
-        if (str_starts_with($note, 'Its host ')) {
+        if (str_starts_with($note, "This event's host ")) {
             return self::wantedLine($wanted, $sessionId, "Add them to the program's instructors", ImportStepPlace::Here);
         }
-        if (str_starts_with($note, 'It has more than ')) {
+        if (str_starts_with($note, 'This event has more than ')) {
             return self::wantedLine($wanted, $sessionId, self::NOTHING_TO_DO, null);
         }
 
@@ -1382,7 +1382,7 @@ final readonly class SessionImport
      */
     private function programDifferences(array $wanted, ProgramDetails $program): array
     {
-        $shown = static fn (?Money $price): string => $price === null ? 'none' : LedgerAmounts::words($price);
+        $shown = static fn (?Money $price): string => $price === null ? 'no price' : LedgerAmounts::words($price);
         $seats = static fn (?int $limit): string => $limit === null ? 'no limit' : (string) $limit;
         $first = array_values(array_filter($program->pricingLevels, static fn (PricingLevelDetails $level): bool => ! $level->retired))[0] ?? null;
         $differences = [];

@@ -106,9 +106,9 @@ final readonly class ImportedLegacySubscriptions
         }
         $pluginKey = count($reporting) === 1 ? $reporting[0]->recordId : null;
         $why = match (true) {
-            $reporting === [] => 'Its legacy subscription is not recorded: no payment plugin in use reports subscriptions.',
-            $pluginKey === null => 'Its legacy subscription is not recorded: more than one payment plugin in use reports subscriptions, and none is chosen for it.',
-            $heldTwice => 'Its legacy subscription is not recorded: another record of the source gives the same subscription id, so it is recorded for neither.',
+            $reporting === [] => 'This subscription is not recorded, since no payment plugin in use reports subscriptions.',
+            $pluginKey === null => 'This subscription is not recorded, since more than one payment plugin in use reports subscriptions and none is chosen for it.',
+            $heldTwice => 'This subscription is not recorded, since another record at the source gives the same subscription id. It is recorded for neither.',
             default => null,
         };
         if ($why !== null) {
@@ -119,24 +119,24 @@ final readonly class ImportedLegacySubscriptions
         $payerEmail = $imported->subscriptionPayerEmail;
         if ($payerEmail !== null && filter_var($payerEmail, FILTER_VALIDATE_EMAIL) === false) {
             $payerEmail = null;
-            $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $imported->externalId, 'Its legacy subscription\'s payer email address is not an email address, so it is not kept.', $person->id, PeopleImport::personLine("Correct it at {$sourceName}", ImportStepPlace::Source));
+            $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $imported->externalId, 'This subscription\'s payer email address at the source is not an email address, so it is not kept.', $person->id, PeopleImport::personLine("Correct it at {$sourceName}", ImportStepPlace::Source));
         }
         $reference = (string) $imported->subscriptionReference;
         try {
             $outcome = $this->connections->connection()->transaction(function () use ($pluginKey, $person, $reference, $payerEmail): ImportOutcome|string {
                 if (! $this->locks->acquireForTransaction(LegacySubscriptions::personLock($person->id), self::LOCK_WAIT_SECONDS)) {
-                    return 'Its legacy subscription is not recorded: a payment for the same person was being matched past the wait. The next run records it.';
+                    return 'This subscription is not recorded yet, since a payment for the same person was being matched past the wait. The next run records it.';
                 }
                 $found = $this->subscriptions->byReference($pluginKey, $reference);
                 if ($found !== null && $found->person_id !== $person->id) {
-                    return 'Its legacy subscription is recorded here for another person, so it is not recorded for this one.';
+                    return 'This subscription is recorded here for another person, so it is not recorded again.';
                 }
                 if ($found !== null) {
                     return $this->subscriptions->followImport($found, $payerEmail) ? ImportOutcome::Changed : ImportOutcome::Unchanged;
                 }
                 $membership = $this->subscriptions->membershipCovering($person);
                 if ($membership === null) {
-                    return 'Its legacy subscription is not recorded: the person holds no membership in force here.';
+                    return 'This subscription is not recorded, since the person it pays for holds no membership in force here.';
                 }
                 $this->subscriptions->recordFromImport($pluginKey, $person, $membership, $reference, $payerEmail);
 
@@ -144,7 +144,7 @@ final readonly class ImportedLegacySubscriptions
             });
         } catch (UniqueConstraintViolationException) {
             // A payment's notice recorded the same id for someone at the same moment.
-            $outcome = 'Its legacy subscription is recorded here for another person, so it is not recorded for this one.';
+            $outcome = 'This subscription is recorded here for another person, so it is not recorded again.';
         }
         if (is_string($outcome)) {
             $this->notPlaced($imported, $person, $outcome, $tally);

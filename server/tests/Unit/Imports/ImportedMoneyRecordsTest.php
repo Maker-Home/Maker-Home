@@ -50,12 +50,12 @@ final class ImportedMoneyRecordsTest extends TestCase
     {
         $line = [ImportFields::lineField(0, ImportFields::LINE_WORDS) => 'Fee', ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => 100];
         $cases = [
-            'It does not name the person who pays it.' => [ImportFields::RAISED_ON => self::day(-3), ...$line],
-            'It carries neither the day it was created nor the day it is due.' => [ImportFields::PERSON_REFERENCE => 'p', ...$line],
-            'It has no line.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3)],
-            'Line 1 does not carry both its words and its amount.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => '1.50'],
-            'The taxes on line 1 do not lie on the side of nothing its amount does.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ...$line, ImportFields::taxField(0, 0, ImportFields::TAX_NAME) => 'Tax', ImportFields::taxField(0, 0, ImportFields::TAX_RATE) => 1, ImportFields::taxField(0, 0, ImportFields::TAX_AMOUNT) => -5],
-            'Its type is not a type of invoice here. Look at whether the field map gives one.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ImportFields::INVOICE_TYPE => 'Donation', ...$line],
+            'This invoice does not name the person who pays it, so it is not brought.' => [ImportFields::RAISED_ON => self::day(-3), ...$line],
+            'This invoice carries neither the day it was created nor the day it is due, so it is not brought.' => [ImportFields::PERSON_REFERENCE => 'p', ...$line],
+            'This invoice has no line, so it is not brought.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3)],
+            'Line 1 of this invoice does not carry both its words and its amount, so the invoice is not brought.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ImportFields::lineField(0, ImportFields::LINE_AMOUNT) => '1.50'],
+            'The taxes on line 1 of this invoice do not lie on the side of nothing its amount does, so the invoice is not brought.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ...$line, ImportFields::taxField(0, 0, ImportFields::TAX_NAME) => 'Tax', ImportFields::taxField(0, 0, ImportFields::TAX_RATE) => 1, ImportFields::taxField(0, 0, ImportFields::TAX_AMOUNT) => -5],
+            'This invoice\'s type is not a type of invoice here, so it is not brought. The field map may not read its type.' => [ImportFields::PERSON_REFERENCE => 'p', ImportFields::DUE_ON => self::day(-3), ImportFields::INVOICE_TYPE => 'Donation', ...$line],
         ];
         foreach ($cases as $why => $fields) {
             $read = ImportedInvoice::from(new ImportedRecord(ImportType::Invoices, '1', $fields), 'XTS', 'key');
@@ -74,7 +74,7 @@ final class ImportedMoneyRecordsTest extends TestCase
         $this->assertInstanceOf(ImportedInvoice::class, $voided, 'A voided invoice is handled as voided, though its source gives it without its lines.');
         $this->assertSame([self::day(-2), []], [$voided->voidedOn, $voided->lines]);
         $this->assertInstanceOf(ImportRowProblem::class, $standing);
-        $this->assertSame('It has no line.', $standing->reason, 'One that stands is never brought without its lines.');
+        $this->assertSame('This invoice has no line, so it is not brought.', $standing->reason, 'One that stands is never brought without its lines.');
     }
 
     public function test_the_sources_own_total_is_what_an_invoice_comes_to_for_the_comparison_and_an_outline_gives_it_alone(): void
@@ -95,7 +95,7 @@ final class ImportedMoneyRecordsTest extends TestCase
         $this->assertNull(ImportedInvoice::outlineFiguresOf(new ImportedRecord(ImportType::Invoices, '5', [ImportFields::TOTAL => 100, ImportFields::VOIDED_ON => self::day(-1)])), 'Nor does a voided one.');
         $read = ImportedInvoice::from(new ImportedRecord(ImportType::Invoices, '5', [...$fields, ImportFields::TOTAL => '5.00']), 'XTS', 'key');
         $this->assertInstanceOf(ImportRowProblem::class, $read);
-        $this->assertSame('What it says it comes to is not an amount.', $read->reason);
+        $this->assertSame('What this invoice says it comes to is not an amount, so it is not brought.', $read->reason);
     }
 
     public function test_what_a_payment_says_was_refunded_and_whether_it_is_a_donations_are_read_for_the_comparison(): void
@@ -132,7 +132,7 @@ final class ImportedMoneyRecordsTest extends TestCase
         $read = ImportedPayment::from(new ImportedRecord(ImportType::Payments, '44', [...$base, ImportFields::PROVIDER_REFERENCE => '4111111111111111']), 'XTS');
 
         $this->assertInstanceOf(ImportRowProblem::class, $read, 'The id comes from another system\'s record, not from the company\'s own answer.');
-        $this->assertEquals(ImportRowProblem::cardDetails(), $read);
+        $this->assertEquals(ImportRowProblem::cardDetails('This payment'), $read);
     }
 
     public function test_a_card_number_typed_into_a_note_or_a_lines_words_is_found_however_it_is_run_on(): void
@@ -143,8 +143,8 @@ final class ImportedMoneyRecordsTest extends TestCase
             $note = ImportedPayment::from(new ImportedRecord(ImportType::Payments, '45', [...$payment, ImportFields::NOTE => $typed]), 'XTS');
             $words = ImportedInvoice::from(new ImportedRecord(ImportType::Invoices, '46', [...$invoice, ImportFields::lineField(0, ImportFields::LINE_WORDS) => $typed]), 'XTS', 'k');
 
-            $this->assertEquals(ImportRowProblem::cardDetails(), $note, "A note of {$typed}");
-            $this->assertEquals(ImportRowProblem::cardDetails(), $words, "A line's words of {$typed}");
+            $this->assertEquals(ImportRowProblem::cardDetails('This payment'), $note, "A note of {$typed}");
+            $this->assertEquals(ImportRowProblem::cardDetails('This invoice'), $words, "A line's words of {$typed}");
         }
     }
 
@@ -169,10 +169,10 @@ final class ImportedMoneyRecordsTest extends TestCase
     {
         $base = [ImportFields::PERSON_REFERENCE => 'p', ImportFields::AMOUNT => 2500, ImportFields::RECEIVED_ON => self::day(-3), ImportFields::PAYMENT_METHOD => 'cash'];
         foreach ([
-            'Its amount is not greater than zero.' => [ImportFields::AMOUNT => 0],
-            'It does not carry the day it was received.' => [ImportFields::RECEIVED_ON => null],
-            'It does not give a payment method known here. Look at whether the field map gives it.' => [ImportFields::PAYMENT_METHOD => 'Credit card'],
-            'Its currency is not a currency\'s code.' => [ImportFields::CURRENCY => 'dollars'],
+            'This payment\'s amount is not greater than zero, so it is not brought.' => [ImportFields::AMOUNT => 0],
+            'This payment does not carry the day it was received, so it is not brought.' => [ImportFields::RECEIVED_ON => null],
+            'This payment gives no payment method known here, so it is not brought. The field map may not read its method.' => [ImportFields::PAYMENT_METHOD => 'Credit card'],
+            'This payment\'s currency is not a currency\'s code, so it is not brought.' => [ImportFields::CURRENCY => 'dollars'],
         ] as $why => $more) {
             $read = ImportedPayment::from(new ImportedRecord(ImportType::Payments, '43', [...$base, ...$more]), 'XTS');
             $this->assertInstanceOf(ImportRowProblem::class, $read, $why);

@@ -52,7 +52,7 @@ final class ImportBundlesTest extends ImportsTestCase
         $this->assertCount(2, $this->households->getPeople($household));
         $this->assertSame(1, $run->changedCount, 'The household is changed, and nobody else.');
         $this->assertSame([], $this->notPlacedOf($run));
-        $this->assertSame([[ImportTally::HOUSEHOLD_TYPE, 'b1', 'It was changed here to follow the source.', null]], $this->differencesOf($run), 'A household the run changed is listed for an admin to look at.');
+        $this->assertSame([[ImportTally::HOUSEHOLD_TYPE, 'b1', 'This household was changed here to follow the source.', null]], $this->differencesOf($run), 'A household the run changed is listed for an admin to look at.');
     }
 
     public function test_a_change_of_who_pays_at_the_source_changes_the_payer_and_whose_record_the_membership_is_read_from(): void
@@ -115,10 +115,10 @@ final class ImportBundlesTest extends ImportsTestCase
         $this->hold($source, ['p1' => ['b1', false], 'p2' => ['b1', false], 'p4' => ['b2', false]]);
         $none = $this->importFrom($source);
 
-        $this->assertEquals([new UnplacedEntry(ImportTally::HOUSEHOLD_TYPE, 'b1', '2 of its people are named as its payer.')], $this->notPlacedOf($two));
+        $this->assertEquals([new UnplacedEntry(ImportTally::HOUSEHOLD_TYPE, 'b1', '2 people in this household are named as its payer at the source, so it is not placed.')], $this->notPlacedOf($two));
         $this->assertEquals([
-            new UnplacedEntry(ImportTally::HOUSEHOLD_TYPE, 'b1', 'Nobody in it is named as its payer.'),
-            new UnplacedEntry(ImportTally::HOUSEHOLD_TYPE, 'b2', 'Nobody in it is named as its payer.'),
+            new UnplacedEntry(ImportTally::HOUSEHOLD_TYPE, 'b1', 'Nobody in this household is named as its payer at the source, so it is not placed.'),
+            new UnplacedEntry(ImportTally::HOUSEHOLD_TYPE, 'b2', 'Nobody in this household is named as its payer at the source, so it is not placed.'),
         ], $this->notPlacedOf($none));
         $this->assertSame($this->person($source, 'p1')->id, $this->households->getPayer($household)->id);
         $this->assertCount(2, $this->households->getPeople($household), 'Nobody joined it.');
@@ -170,9 +170,9 @@ final class ImportBundlesTest extends ImportsTestCase
         $this->assertSame([1, 3, 6, 1], [$run->madeCount, $run->changedCount, $run->unchangedCount, $run->refusedCount], 'The newcomer made; the three households changed; the first counted refused as well, for its step refused.');
         $this->assertSame([
             [ImportTally::HOUSEHOLD_TYPE, 'ga', 'That person is already paid for in another household.', null],
-            [ImportTally::HOUSEHOLD_TYPE, 'ga', 'It was changed here to follow the source.', null],
-            [ImportTally::HOUSEHOLD_TYPE, 'gb', 'It was changed here to follow the source.', null],
-            [ImportTally::HOUSEHOLD_TYPE, 'gc', 'It was changed here to follow the source.', null],
+            [ImportTally::HOUSEHOLD_TYPE, 'ga', 'This household was changed here to follow the source.', null],
+            [ImportTally::HOUSEHOLD_TYPE, 'gb', 'This household was changed here to follow the source.', null],
+            [ImportTally::HOUSEHOLD_TYPE, 'gc', 'This household was changed here to follow the source.', null],
         ], $this->differencesOf($run), 'The step refused is listed beside the change the first round kept.');
         $this->assertSame($first->id, $this->households->findForPerson($this->person($source, 'n1'))?->id, 'The newcomer the first round added is kept.');
         $this->assertNull($this->households->findForPerson($this->person($source, 'b1')), 'The payer moving left the second group once it had its new payer, and could not join the first in the same run.');
@@ -183,7 +183,7 @@ final class ImportBundlesTest extends ImportsTestCase
 
         $this->assertSame($first->id, $this->households->findForPerson($this->person($source, 'b1'))?->id, 'The next run makes the step that was refused.');
         $this->assertSame([1, 0], [$next->changedCount, $next->refusedCount], 'Only the first household changes, and nothing is refused.');
-        $this->assertSame([[ImportTally::HOUSEHOLD_TYPE, 'ga', 'It was changed here to follow the source.', null]], $this->differencesOf($next));
+        $this->assertSame([[ImportTally::HOUSEHOLD_TYPE, 'ga', 'This household was changed here to follow the source.', null]], $this->differencesOf($next));
     }
 
     /**

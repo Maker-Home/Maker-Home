@@ -57,7 +57,7 @@ final readonly class ImportedCategories
         }
         $found = array_values($found);
         if (count($found) > ProgramFields::MOST_CATEGORIES) {
-            $notes[] = 'It has more than '.ProgramFields::MOST_CATEGORIES.' tags, so only the first '.ProgramFields::MOST_CATEGORIES.' are its categories here.';
+            $notes[] = 'This program came from an event with more than '.ProgramFields::MOST_CATEGORIES.' tags, so only the first '.ProgramFields::MOST_CATEGORIES.' are its categories here.';
             $found = array_slice($found, 0, ProgramFields::MOST_CATEGORIES);
         }
 

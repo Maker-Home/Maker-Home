@@ -153,7 +153,7 @@ final class ImportedRegistrationTest extends RegistrationsTestCase
         $this->assertSame(7, $this->stored(Registration::class)->where('session_id', $session->id)->whereNull('canceled_at')->count(), 'Every one is brought.');
         $this->assertNull($this->stored(Registration::class)->whereKey($here->id)->sole()->canceled_at, 'The seat here stands.');
         $this->assertSame(0, $this->seatsLeft($session), 'Full, and never below none.');
-        $this->assertContains(['events', $externalId, 'Its registrations take 7 seats of its 5, 2 more than it has. Every registration at the source is brought, so it stands full here.'], $this->runLines());
+        $this->assertContains(['events', $externalId, 'This event\'s registrations take 7 seats of its 5, 2 more than it has. Every registration at the source is brought, so it stands full here.'], $this->runLines());
     }
 
     public function test_a_person_who_registered_here_and_at_the_source_holds_one_seat_the_one_here(): void
@@ -200,7 +200,7 @@ final class ImportedRegistrationTest extends RegistrationsTestCase
 
         $this->imported(1800, $externalId, 5);
 
-        $this->assertContains(['events', $externalId, 'It differs here, and is not changed: This event is over.'], $this->runLines(), 'An event that had ended keeps its times.');
+        $this->assertContains(['events', $externalId, 'This event differs here, and is not changed: This event is over.'], $this->runLines(), 'An event that had ended keeps its times.');
         $this->assertSame([], array_values(array_filter($this->noticesFor($here->public_id), static fn (string $key): bool => $key === RegistrationNotices::CHANGED)));
         $this->assertSame($notices, $this->noticeJobs());
     }

@@ -40,7 +40,7 @@ use Tests\Support\FakeActorContext;
 final class ImportHouseholdMembershipsTest extends ImportsTestCase
 {
     /** The line of a membership ended because its holder moved to another plan at the source, which names no day of it. */
-    private const string MOVED = 'Its holder moved to another plan at the source, so it was ended.';
+    private const string MOVED = 'This membership\'s holder moved to another plan at the source, so it was ended here.';
 
     private HouseholdRepository $households;
 
@@ -147,8 +147,8 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->assertSame($memberships, $this->rows('memberships'), 'Nothing is opened until the household exists.');
         $reasons = array_map(static fn (object $entry): string => $entry->reason, $this->notPlacedOf($run));
-        $this->assertContains('Its household at the source, b1, is not placed here, so no membership is opened for it until it is.', $reasons);
-        $this->assertCount(2, array_filter($reasons, static fn (string $reason): bool => str_starts_with($reason, 'Its household at the source')));
+        $this->assertContains('This membership\'s household at the source, b1, is not placed here, so no membership is opened for it until it is.', $reasons);
+        $this->assertCount(2, array_filter($reasons, static fn (string $reason): bool => str_starts_with($reason, 'This membership\'s household at the source')));
     }
 
     public function test_a_new_coordinator_with_no_linked_record_is_linked_to_the_households_one_membership(): void
@@ -178,7 +178,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame($shared->household_id, $this->households->findForPerson($this->person($source, 'p2'))?->id, 'The member stays: this system is in charge of the household now.');
-        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b1', 'This system bills the membership that covers it, so the import changes nothing of it.', null], $this->differencesOf($run));
+        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b1', 'This household is covered by a membership billed here, so the import changes nothing of it.', null], $this->differencesOf($run));
         $this->assertGreaterThanOrEqual(1, $run->refusedCount);
     }
 
@@ -210,7 +210,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->assertInstanceOf(ImportRunRecord::class, $scheduled);
         $this->assertSame($household?->id, $this->households->findForPerson($this->person($source, 'p2'))?->id, 'Nothing is changed by a run nobody started.');
-        $this->assertSame([ImportTally::HOUSEHOLD_TYPE, '', 'The source names no household for anybody, though it imported households before, so a run on a schedule changes none. A run started manually follows the source.', null], $this->differencesOf($scheduled)[0]);
+        $this->assertSame([ImportTally::HOUSEHOLD_TYPE, '', 'The source names no household for anybody, though it gave households before, so a run on a schedule changes no household.', null], $this->differencesOf($scheduled)[0]);
         $this->importFrom($source);
         $this->assertNull($this->households->findForPerson($this->person($source, 'p2')), 'A run started by hand follows the source.');
     }
@@ -260,7 +260,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame(MembershipStatus::Good, $this->getStatusOn($source, 'p1', $this->day(10)));
         $this->assertSame($new->id, $this->statuses->getStatusOnDate($this->person($source, 'p1'), $this->day(10))->membership?->id);
         $this->assertContains([ImportType::Memberships->value, 'p1:one', self::MOVED, $this->person($source, 'p1')->id], $this->differencesOf($run));
-        $this->assertNotContains('p1:one', array_map(static fn (array $line): string => $line[2] === 'The source no longer gives it, so it was ended.' ? $line[1] : '', $this->differencesOf($run)), 'It is listed once, as ended for the move, and not ended again as gone.');
+        $this->assertNotContains('p1:one', array_map(static fn (array $line): string => $line[2] === 'The source no longer gives this membership, so it was ended here.' ? $line[1] : '', $this->differencesOf($run)), 'It is listed once, as ended for the move, and not ended again as gone.');
         $this->assertSame(ImportLinkEnd::MovedPlan, $this->link($source, ImportLinkType::Membership, 'p1:one')->end_type, 'Its record\'s link ends with it.');
         $this->assertASecondRunCountsListsAndWritesNothingOf($source, 'p1:one');
     }
@@ -315,7 +315,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->assertSame($household?->id, $this->households->findForPerson($this->person($source, 'p2'))?->id, 'Nothing is guessed: they stay where they are.');
         $this->assertSame(MembershipStatus::Good, $this->getStatusTomorrow($source, 'p2'));
-        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b2', 'The source puts this person in it, and it cannot be placed, so they stay in their household here until it can.', $this->person($source, 'p2')->id], $this->differencesOf($run));
+        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b2', 'The source puts this person in this household, which cannot be placed, so they stay in their household here until it can.', $this->person($source, 'p2')->id], $this->differencesOf($run));
     }
 
     public function test_a_member_who_leaves_has_their_link_ended_and_the_households_membership_is_not_gone(): void
@@ -360,7 +360,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame($ends, $this->endsOf($billed), 'This system bills it, so it is not ended.');
         $this->assertNull($this->link($source, ImportLinkType::Membership, 'p1:one')->ended_at);
         $this->assertSame(0, $run->changedCount, 'It is counted unchanged.');
-        $this->assertContains([ImportType::Memberships->value, 'p1:one', 'The source no longer gives it, but this system bills it, so the import leaves it.', $this->person($source, 'p1')->id], $this->differencesOf($run));
+        $this->assertContains([ImportType::Memberships->value, 'p1:one', 'The source no longer gives this membership, but it is billed here, so the import leaves it.', $this->person($source, 'p1')->id], $this->differencesOf($run));
     }
 
     public function test_a_household_gone_whole_has_everyone_leave_it_its_payers_place_closed_and_its_membership_ended(): void
@@ -382,7 +382,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
         $this->assertSame([], $this->households->getPeople($household));
         $this->assertSame(ImportLinkEnd::LeftHousehold, $this->link($source, ImportLinkType::Membership, 'p2:fam')->end_type);
         $this->assertSame(ImportLinkEnd::Gone, $this->link($source, ImportLinkType::Household, 'b1')->end_type);
-        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b1', 'The source no longer gives it, so everyone left it and it was closed.', $payer->id], $this->differencesOf($run));
+        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b1', 'The source no longer gives this household, so everyone left it and it was closed here.', $payer->id], $this->differencesOf($run));
         $this->assertSame([$this->day(-1)], $this->endsOf($shared), 'No record leads to its membership, so it is ended.');
     }
 
@@ -400,7 +400,7 @@ final class ImportHouseholdMembershipsTest extends ImportsTestCase
 
         $this->assertSame($shared->household_id, $this->households->findForPerson($payer)?->id, 'The household stays as it is.');
         $this->assertNull($this->link($source, ImportLinkType::Household, 'b1')->ended_at);
-        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b1', 'The source no longer gives it, but a membership this system bills covers it, so the import leaves it.', $payer->id], $this->differencesOf($run));
+        $this->assertContains([ImportTally::HOUSEHOLD_TYPE, 'b1', 'The source no longer gives this household, but a membership billed here covers it, so the import leaves it.', $payer->id], $this->differencesOf($run));
     }
 
     public function test_a_non_payer_whose_record_is_gone_leaves_the_household_the_source_brought(): void

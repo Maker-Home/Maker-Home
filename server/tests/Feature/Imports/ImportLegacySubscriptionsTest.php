@@ -92,7 +92,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(0, $this->stored(LegacySubscription::class)->where('provider_reference', $reference)->count());
-        $why = 'Its legacy subscription is not recorded: another record of the source gives the same subscription id, so it is recorded for neither.';
+        $why = 'This subscription is not recorded, since another record at the source gives the same subscription id. It is recorded for neither.';
         $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'c1', $why), new UnplacedEntry('legacySubscriptions', 'c2', $why)], $this->notPlacedOf($run));
         $this->assertContains(['legacy subscriptions', 2, 0], $this->comparison($run));
     }
@@ -104,7 +104,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
 
         $none = $this->importFrom($source);
 
-        $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'd1', 'Its legacy subscription is not recorded: no payment plugin in use reports subscriptions.')], $this->notPlacedOf($none));
+        $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'd1', 'This subscription is not recorded, since no payment plugin in use reports subscriptions.')], $this->notPlacedOf($none));
         $this->assertSame(1, $none->unplacedCount);
         $this->paymentPlugin(abilities: [PaymentAbility::ChargesPaymentMethods]);
 
@@ -116,7 +116,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
 
         $two = $this->importFrom($source);
 
-        $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'd1', 'Its legacy subscription is not recorded: more than one payment plugin in use reports subscriptions, and none is chosen for it.')], $this->notPlacedOf($two));
+        $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'd1', 'This subscription is not recorded, since more than one payment plugin in use reports subscriptions and none is chosen for it.')], $this->notPlacedOf($two));
         $this->assertSame(0, $this->stored(LegacySubscription::class)->where('person_id', $this->person($source, 'd1')->id)->count());
     }
 
@@ -134,7 +134,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame($other->id, $this->stored(LegacySubscription::class)->where('provider_reference', $reference)->sole()->person_id);
-        $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'e1', 'Its legacy subscription is recorded here for another person, so it is not recorded for this one.')], $this->notPlacedOf($run));
+        $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'e1', 'This subscription is recorded here for another person, so it is not recorded again.')], $this->notPlacedOf($run));
     }
 
     public function test_a_person_with_no_membership_in_force_has_the_subscription_listed(): void
@@ -146,7 +146,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(0, $this->stored(LegacySubscription::class)->where('person_id', $this->person($source, 'f1')->id)->count());
-        $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'f1', 'Its legacy subscription is not recorded: the person holds no membership in force here.')], $this->notPlacedOf($run));
+        $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'f1', 'This subscription is not recorded, since the person it pays for holds no membership in force here.')], $this->notPlacedOf($run));
     }
 
     public function test_the_payer_email_follows_the_source_and_one_that_is_not_an_address_is_not_kept(): void
@@ -170,7 +170,7 @@ final class ImportLegacySubscriptionsTest extends ImportsTestCase
         $wrong = $this->importFrom($source);
 
         $this->assertNull($this->stored(LegacySubscription::class)->where('provider_reference', $reference)->sole()->payer_email);
-        $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'g1', 'Its legacy subscription\'s payer email address is not an email address, so it is not kept.')], $this->unplacedOf($wrong));
+        $this->assertEquals([new UnplacedEntry('legacySubscriptions', 'g1', 'This subscription\'s payer email address at the source is not an email address, so it is not kept.')], $this->unplacedOf($wrong));
         $this->assertSame([], $this->notPlacedOf($wrong));
     }
 

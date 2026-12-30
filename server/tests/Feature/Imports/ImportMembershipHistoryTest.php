@@ -126,7 +126,7 @@ final class ImportMembershipHistoryTest extends ImportsTestCase
         $span = $this->stored(MembershipPeriod::class)->where('membership_id', $old->id)->sole();
         $this->assertSame($this->day(-1), $memberships->getPaidThrough($span), 'The old membership ends on the day before the run.');
         $this->assertSame(ImportLinkEnd::MovedPlan, $this->linkOf($source, 'f1:one')->end_type);
-        $this->assertContains(['memberships', 'f1:one', 'Its holder moved to another plan at the source, so it was ended.'], array_map(static fn (array $line): array => [$line[0], $line[1], $line[2]], $this->differencesOf($run)));
+        $this->assertContains(['memberships', 'f1:one', 'This membership\'s holder moved to another plan at the source, so it was ended here.'], array_map(static fn (array $line): array => [$line[0], $line[1], $line[2]], $this->differencesOf($run)));
         $this->assertSame([[$this->day(0), $this->day(30)]], $this->spansOf($this->linkedMembership($source, 'f1:two')));
     }
 

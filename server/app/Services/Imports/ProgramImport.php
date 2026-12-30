@@ -65,13 +65,13 @@ use Illuminate\Database\ConnectionResolverInterface;
 final readonly class ProgramImport
 {
     /** Why an event whose title names several programs a person made, beside a class the import made of it, is not placed. */
-    public const string SEVERAL = 'Its title names more than one program here. Rename all but one of them.';
+    public const string SEVERAL = 'This event\'s title names more than one program here.';
 
     /** Why a session whose tags bring no category, and which no setting gives one, makes no program of type event. */
-    public const string NO_CATEGORY = 'It has no tag, and an event here names at least one category.';
+    public const string NO_CATEGORY = 'This event has no tag, and an event here names at least one category.';
 
     /** What the run lists of a title whose events are classes of the program a person made, beside one the import made. */
-    public const string MADE_BY_PERSON = 'A program of this name was made by a person, so the events of this title are classes of that one.';
+    public const string MADE_BY_PERSON = 'This program has the name of a program a person made here, so the events of this title are classes of that one.';
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction a program is made in. Its default connection is asked at each call.
@@ -121,12 +121,12 @@ final readonly class ProgramImport
     {
         $title = $wanted['title'];
         if ($title === null || ProgramNameMatch::normalized($title) === '') {
-            return 'It has no title, which a program here is named by.';
+            return 'This event has no title, which a program here is named by.';
         }
         $match = $this->match->of($title);
         $whole = $type === ProgramType::EventProgram ? $this->ofType($match['whole'], ProgramType::EventProgram) : $match['whole'];
         if (count($whole) === 1) {
-            return $this->repository->find((string) array_key_first($whole)) ?? 'The program its title names is not on record.';
+            return $this->repository->find((string) array_key_first($whole)) ?? 'The program this event\'s title names is not on record.';
         }
         $found = $whole === [] ? null : $this->amongSeveral($pluginId, $whole, $title, $tally);
         if ($found !== null) {
@@ -145,7 +145,7 @@ final readonly class ProgramImport
                 return self::SEVERAL;
             }
 
-            return $linked ?? 'The program made for its title is not on record.';
+            return $linked ?? 'The program made for this event\'s title is not on record.';
         }
 
         return $this->make($pluginId, $sourceName, $externalId, $title, $wanted, $type === ProgramType::ClassProgram ? $hosts : [], $tally, $type, $untagged);
@@ -272,7 +272,7 @@ final readonly class ProgramImport
             if ($program instanceof Refusal) {
                 $connection->rollBack();
 
-                return 'No program is made from it: '.$program->message;
+                return 'No program is made from this event: '.$program->message;
             }
             [$granted, $grantNotes] = $type === ProgramType::ClassProgram ? $this->grant($program, $sourceName, $title) : [[], []];
             $notes = [];
@@ -280,7 +280,7 @@ final readonly class ProgramImport
             foreach ($hosts as $person) {
                 $done = $this->instructors->addFromImport($program, $person);
                 if ($done instanceof Refusal) {
-                    $notes[] = 'A host here is not one of the program\'s instructors: '.$done->message;
+                    $notes[] = 'A host here is not one of this program\'s instructors: '.$done->message;
                 } else {
                     $added++;
                 }
@@ -303,7 +303,7 @@ final readonly class ProgramImport
         }
         $tally->count(ImportOutcome::Made);
         $tally->madeProgram();
-        $shown = static fn (?Money $price): string => $price === null ? 'none' : LedgerAmounts::words($price);
+        $priced = static fn (?Money $price, string $who): string => $price === null ? "no {$who} price" : "a {$who} price of ".LedgerAmounts::words($price);
         $seats = $wanted['seats'] === null ? 'no seat limit' : "{$wanted['seats']} seats";
         $ages = $type === ProgramType::ClassProgram ? AgeWords::of($bands) : [];
         $who = $ages === [] ? 'any age' : lcfirst(implode(', ', $ages));
@@ -314,7 +314,7 @@ final readonly class ProgramImport
             1 => '1 instructor',
             default => "{$added} instructors",
         }.($added > 0 ? ', their certification in '.($teachersArea === null ? 'no area' : "the area {$teachersArea}") : '');
-        $tally->difference(ImportTally::PROGRAM_TYPE, $externalId, "A program named {$name} was made from this event and linked to its title: a member's price of {$shown($wanted['memberPrice'])} and a nonmember's price of {$shown($wanted['nonmemberPrice'])}, {$seats}, {$who}, categories {$named}, {$teachers}, and it grants {$grants}.", details: new LineDetails($name, null, PluginReferenceType::Program, $program->id, 'Check its prices and seats, the ages it takes, what it grants, and who teaches it', ImportStepPlace::Here));
+        $tally->difference(ImportTally::PROGRAM_TYPE, $externalId, "This program was made from an event at the source and linked to its title: {$priced($wanted['memberPrice'], 'member')} and {$priced($wanted['nonmemberPrice'], 'nonmember')}, {$seats}, {$who}, categories {$named}, {$teachers}, and it grants {$grants}.", details: new LineDetails($name, null, PluginReferenceType::Program, $program->id, 'Check its prices and seats, the ages it takes, what it grants, and who teaches it', ImportStepPlace::Here));
         foreach ([...$grantNotes, ...$categoryNotes, ...$notes] as $note) {
             $tally->difference(ImportTally::PROGRAM_TYPE, $externalId, $note, details: new LineDetails($name, null, PluginReferenceType::Program, $program->id, SessionImport::NOTHING_TO_DO));
         }
@@ -457,9 +457,9 @@ final readonly class ProgramImport
             foreach ($mapped as $id) {
                 $certification = $found[$id] ?? null;
                 $why = match (true) {
-                    $certification === null => "The program certification map names {$id} for this title, which is no certification here, so the program does not grant it.",
-                    $certification->retired_at !== null => "The program certification map names {$certification->name} for this title, which is deleted, so the program does not grant it.",
-                    in_array($certification->id, $teachers, true) => "The program certification map names {$certification->name} for this title, which a program names for its teachers, so the program does not grant it.",
+                    $certification === null => "This program does not grant {$id}: the program certification map names it for its title, and it is no certification here.",
+                    $certification->retired_at !== null => "This program does not grant {$certification->name}: the program certification map names it for its title, and it is deleted.",
+                    in_array($certification->id, $teachers, true) => "This program does not grant {$certification->name}: the program certification map names it for its title, and a program names it for its teachers.",
                     default => null,
                 };
                 if ($why === null) {
@@ -474,9 +474,9 @@ final readonly class ProgramImport
             $chosen = Certification::query()->whereNull('retired_at')->whereNotIn('id', $taken)->orderBy('id')->get(['id', 'name'])
                 ->filter(static fn (Certification $certification): bool => ProgramNameMatch::sameWords($certification->name, $title))->values()->all();
             $notes = match (count($chosen)) {
-                0 => ["The program grants no certification: no certification's name is the same words as the title. Name one in the program certification map or on the program."],
+                0 => ["This program grants no certification, since no certification's name is the same words as its title. Name one in the program certification map or on the program."],
                 1 => [],
-                default => ['The program grants no certification: more than one certification\'s name is the same words as the title: '.implode(', ', array_map(static fn (Certification $certification): string => $certification->name, $chosen)).'. Name one in the program certification map or on the program.'],
+                default => ['This program grants no certification, since more than one certification\'s name is the same words as its title: '.implode(', ', array_map(static fn (Certification $certification): string => $certification->name, $chosen)).'. Name one in the program certification map or on the program.'],
             };
             $chosen = count($chosen) === 1 ? array_values($chosen) : [];
         }
@@ -510,7 +510,7 @@ final readonly class ProgramImport
         }
         $placed = $this->teachersAreas->place($certification, $area);
         if ($placed instanceof Refusal) {
-            return [null, "The certification of its instructors is in no area: {$placed->message}"];
+            return [null, "The certification of this program's instructors is in no area: {$placed->message}"];
         }
 
         return [$area->name, null];

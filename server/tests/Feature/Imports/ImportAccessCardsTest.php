@@ -17,9 +17,12 @@ use App\Services\AccessCards\AccessCardNumbers;
 use App\Services\AccessCards\AccessCards;
 use App\Support\AccessCards\AccessCardNumber;
 use App\Support\ActedBy;
+use App\Support\Api\PageRequest;
 use App\Support\Imports\ImportFields;
 use App\Support\Imports\ImportRunRecord;
+use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
@@ -106,7 +109,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $person = $this->person($source, 'c3');
         $this->assertSame([], $this->cardsOf($person));
         $this->assertCount(1, $this->cardsOf($holder), 'Nobody loses a card to an import.');
-        $this->assertSame([['people', 'c3', 'Its second access card is assigned to another person here, so it is not assigned to this one.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'c3', 'Their second access card is assigned to another person here, so it is not assigned to them.', $person->id]], $this->differencesOf($run));
         $this->assertContains(['access cards', 1, 0], $this->comparison($run));
     }
 
@@ -124,7 +127,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
 
         $this->assertSame(1, $this->stored(AccessCard::class)->where('person_id', $person->id)->count(), 'No card is assigned again.');
         $this->assertNotNull($this->stored(AccessCard::class)->whereKey($brought->id)->value('unassigned_at'));
-        $this->assertSame([['people', 'c4', 'Its first access card was unassigned from this person here, so it is not assigned again.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'c4', 'Their first access card was unassigned from them here, so it is not assigned again.', $person->id]], $this->differencesOf($run));
         $this->assertSame(1, $run->unchangedCount);
     }
 
@@ -144,7 +147,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([], $this->cardsOf($person));
-        $this->assertSame([['people', 'c5', 'Its first access card is not assigned: this person has not set up their own way to sign in yet.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'c5', 'Their first access card is not assigned: they have not set up their own way to sign in yet.', $person->id]], $this->differencesOf($run));
     }
 
     public function test_a_value_that_is_no_card_number_is_not_brought_and_is_listed(): void
@@ -158,7 +161,8 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $person = $this->person($source, 'c6');
         $this->assertSame(1, $run->madeCount, 'The person is still placed.');
         $this->assertSame([], $this->cardsOf($person), 'An empty field names no card.');
-        $this->assertSame([['people', 'c6', 'Its first access card number is not one a card can have, so it is not brought.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'c6', 'Their first access card field at the source does not hold a card number, so no card is brought from it. A card number is letters and digits only, or a facility code and a card number joined by a dash.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['field' => ImportFields::ACCESS_CARD, 'source' => 'ZZ-'.$number, 'here' => null]], $this->entryOf($run, 'people', 'c6')->differences, 'The line carries the value as the source gives it, for an admin to correct there.');
         $this->assertContains(['access cards', 1, 0], $this->comparison($run));
     }
 
@@ -176,7 +180,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
 
         $cards = $this->cardsOf($person);
         $this->assertTrue(count($cards) === 1 && $cards[0]->unassigned_at === null, 'A field left empty unassigns nothing.');
-        $this->assertSame([['people', 'c7', 'An access card the source brought for this record is no longer named there. It stays assigned here.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'c7', 'The source no longer names an access card the import brought for them. It stays assigned here.', $person->id]], $this->differencesOf($run));
         $this->assertSame(["Unassign it in the Access section of the person's page if it is no longer theirs", 'here'], $this->stepOf($run, 'people', 'c7'));
     }
 
@@ -187,7 +191,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $this->held->hold($source->name(), self::personRecord('r1', 'Rue Sample', [ImportFields::ACCESS_CARD => $first, ImportFields::SECOND_ACCESS_CARD => $second]));
         $this->importFrom($source);
         $person = $this->person($source, 'r1');
-        $replaced = 'Its first access card changed at the source, so the card the import brought from it before is unassigned here as replaced.';
+        $replaced = 'Their first access card changed at the source, so the card the import brought from it before is unassigned here as replaced.';
 
         foreach ([[self::number(), $second, $replaced], [self::number(), $second, $replaced]] as $change => [$newFirst, $newSecond, $words]) {
             $this->held->clear($source->name());
@@ -203,7 +207,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([['people', 'r1', 'Its second access card changed at the source, so the card the import brought from it before is unassigned here as replaced.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'r1', 'Their second access card changed at the source, so the card the import brought from it before is unassigned here as replaced.', $person->id]], $this->differencesOf($run));
         $this->assertSame(2, $this->stored(AccessCard::class)->where('person_id', $person->id)->whereNull('unassigned_at')->count());
         $this->assertSame(5, $this->stored(AccessCard::class)->where('person_id', $person->id)->count(), 'Each card replaced is unassigned, never deleted.');
     }
@@ -217,7 +221,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         [$run, $person, $before] = $this->changeFirstCard($source, 'v1', $new);
 
         $this->assertNull($this->stored(AccessCard::class)->whereKey($before->id)->value('unassigned_at'), 'A refused new number leaves the card as it was.');
-        $this->assertSame([['people', 'v1', 'Its first access card is assigned to another person here, so it is not assigned to this one.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'v1', 'Their first access card is assigned to another person here, so it is not assigned to them.', $person->id]], $this->differencesOf($run));
     }
 
     public function test_a_new_number_another_record_names_first_leaves_the_card_brought_before_assigned(): void
@@ -228,7 +232,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         [$run, $person, $before] = $this->changeFirstCard($source, 'v2', $new, self::personRecord('v0', 'Vetch Sample', [ImportFields::ACCESS_CARD => $new]));
 
         $this->assertNull($this->stored(AccessCard::class)->whereKey($before->id)->value('unassigned_at'), 'A refused new number leaves the card as it was.');
-        $this->assertSame([['people', 'v2', 'Its first access card is named by another record at the source too, so it is not assigned to this one: two records there name one card.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'v2', 'Another record at the source names their first access card too, so it is not assigned to them. Two records there name one card.', $person->id]], $this->differencesOf($run));
     }
 
     public function test_a_new_number_once_unassigned_from_the_person_leaves_the_card_brought_before_assigned(): void
@@ -247,7 +251,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertNull($this->stored(AccessCard::class)->whereKey($cards[0]->id)->value('unassigned_at'), 'A refused new number leaves the card as it was.');
-        $this->assertSame([['people', 'v3', 'Its first access card was unassigned from this person here, so it is not assigned again.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'v3', 'Their first access card was unassigned from them here, so it is not assigned again.', $person->id]], $this->differencesOf($run));
     }
 
     public function test_a_card_changed_here_by_an_admin_is_left_alone_when_the_source_changes_its_number(): void
@@ -267,7 +271,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $byHand = $this->stored(AccessCard::class)->where('person_id', $person->id)->whereNull('import_link_id')->sole();
         $this->assertNull($byHand->unassigned_at, 'A card assigned by hand is never unassigned by a run.');
         $this->assertSame(2, $this->stored(AccessCard::class)->where('person_id', $person->id)->whereNull('unassigned_at')->count(), 'The new number is brought beside it.');
-        $this->assertSame([['people', 'r2', 'Its first access card changed at the source. The card it named before was assigned here by hand, so it stays assigned.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'r2', 'Their first access card changed at the source. The card it named before was assigned here by hand, so it stays assigned.', $person->id]], $this->differencesOf($run));
         $this->assertSame(["Unassign it in the Access section of the person's page if it is no longer theirs", 'here'], $this->stepOf($run, 'people', 'r2'));
     }
 
@@ -282,7 +286,8 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $this->assertCount(1, $this->cardsOf($this->person($source, 'd1')));
         $other = $this->person($source, 'd2');
         $this->assertSame([], $this->cardsOf($other));
-        $this->assertSame([['people', 'd2', 'Its second access card is named by another record at the source too, so it is not assigned to this one: two records there name one card.', $other->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'd2', 'Another record at the source names their second access card too, so it is not assigned to them. Two records there name one card.', $other->id]], $this->differencesOf($run));
+        $this->assertSame([['field' => ImportFields::SECOND_ACCESS_CARD, 'source' => $number, 'here' => null]], $this->entryOf($run, 'people', 'd2')->differences, 'The line carries the number the two records name.');
         $this->assertContains(['access cards', 2, 1], $this->comparison($run));
     }
 
@@ -319,7 +324,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame(0, $this->stored(AccessCard::class)->whereIn('person_id', [$person->id, $other->id])->whereNull('unassigned_at')->count());
-        $this->assertSame([['people', 'u1', 'Its first access card was unassigned from this person here, so it is not assigned again.', $person->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'u1', 'Their first access card was unassigned from them here, so it is not assigned again.', $person->id]], $this->differencesOf($run));
     }
 
     public function test_a_childs_second_card_is_not_assigned_and_is_listed(): void
@@ -337,7 +342,7 @@ final class ImportAccessCardsTest extends ImportsTestCase
         $run = $this->importFrom($source);
 
         $this->assertSame([], $this->cardsOf($child));
-        $this->assertSame([['people', 'k1', 'Its second access card is not assigned: this person has not set up their own way to sign in yet.', $child->id]], $this->differencesOf($run));
+        $this->assertSame([['people', 'k1', 'Their second access card is not assigned: they have not set up their own way to sign in yet.', $child->id]], $this->differencesOf($run));
     }
 
     public function test_a_dry_run_never_holds_the_lock_an_admins_assign_takes_and_lists_and_counts_as_the_real_run_after_it(): void
@@ -419,45 +424,70 @@ final class ImportAccessCardsTest extends ImportsTestCase
     }
 
     #[Group('slow')]
-    public function test_a_cards_number_and_its_digest_are_in_no_log_line_list_comparison_audit_entry_hook_or_answer_of_a_run(): void
+    public function test_a_cards_number_is_in_a_runs_lists_only_in_the_lines_about_its_card_and_it_and_its_digest_are_nowhere_else_of_a_run(): void
     {
         $source = $this->source();
         $numbers = [self::number(), self::number(), self::number(), self::number()];
         [$brought, $taken, $unreadable, $later] = $numbers;
         $this->assignHere($this->people->person(), $taken);
         $this->held->hold($source->name(), self::personRecord('s1', 'Saffron Sample', [ImportFields::ACCESS_CARD => $brought, ImportFields::SECOND_ACCESS_CARD => $taken]), self::personRecord('s2', 'Sumac Sample', [ImportFields::ACCESS_CARD => $unreadable.'!']));
-        $this->importFrom($source);
+        $first = $this->importFrom($source);
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('s1', 'Saffron Sample', [ImportFields::ACCESS_CARD => $later]), self::personRecord('s2', 'Sumac Sample', [ImportFields::ACCESS_CARD => $unreadable.'!']));
         $dry = $this->importFrom($source, true);
         $run = $this->importFrom($source);
         [, $reader] = $this->signedIn([Permission::SystemImportRunView]);
         $answers = '';
-        foreach ([$dry, $run] as $each) {
+        $answeredLines = [];
+        foreach ([$first, $dry, $run] as $each) {
             $answers .= $this->callOperation('GET', '/api/v1/importRuns/'.$each->publicId->value, headers: $reader)->assertStatus(200)->getContent();
-            $answers .= $this->callOperation('GET', '/api/v1/importRuns/'.$each->publicId->value.'/unplacedRecords', headers: $reader)->assertStatus(200)->getContent();
+            $answeredLines = [...$answeredLines, ...(array) $this->callOperation('GET', '/api/v1/importRuns/'.$each->publicId->value.'/unplacedRecords', headers: $reader)->assertStatus(200)->json('items')];
         }
 
         $this->assertNull($run->failure);
         $this->assertTrue($this->log->has('info', 'Access card assigned'), 'The log the search reads was written.');
-        $this->assertNotSame([], $this->differencesOf($run), 'The run listed what it did not bring.');
         $logged = json_encode($this->log->entries(), JSON_THROW_ON_ERROR);
-        $listed = json_encode([$this->differencesOf($dry), $this->differencesOf($run), $this->notPlacedOf($run), $this->comparison($dry), $this->comparison($run), $run->failure, $dry->failure], JSON_THROW_ON_ERROR);
+        $kept = json_encode([$this->comparison($first), $this->comparison($dry), $this->comparison($run), $first->failure, $dry->failure, $run->failure], JSON_THROW_ON_ERROR);
+        $lines = [...$this->linesOf($first), ...$this->linesOf($dry), ...$this->linesOf($run)];
+        $aboutCards = static fn (array $one): bool => in_array($one['field'], ImportFields::ACCESS_CARDS, true);
+        $inside = json_encode(array_map(static fn (UnplacedEntry $line): array => array_values(array_filter($line->differences, $aboutCards)), $lines), JSON_THROW_ON_ERROR);
+        $outside = json_encode([
+            array_map(static fn (UnplacedEntry $line): array => [$line->type, $line->sourceReference, $line->reason, $line->name, $line->step, array_values(array_filter($line->differences, static fn (array $one): bool => ! $aboutCards($one)))], $lines),
+            array_map(static fn (mixed $item): array => [...(array) $item, 'differences' => array_values(array_filter((array) ((array) $item)['differences'], static fn (array $one): bool => ! $aboutCards($one)))], $answeredLines),
+        ], JSON_THROW_ON_ERROR);
         $tables = array_values(array_diff(DB::table('information_schema.tables')->whereRaw('table_schema = current_schema()')->where('table_type', 'BASE TABLE')->orderBy('table_name')
-            ->pluck('table_name')->map(static fn (mixed $name): string => (string) $name)->all(), ['access_cards']));
+            ->pluck('table_name')->map(static fn (mixed $name): string => (string) $name)->all(), ['access_cards', 'import_unplaced_records']));
         $digests = $this->app->make(AccessCardNumbers::class);
         foreach ($numbers as $number) {
             $digest = $digests->digestOf($number);
+            $this->assertTrue(str_contains($inside, $number), 'A line about the card carries its number, for an admin to correct at the source.');
             foreach ([$number, $digest] as $secret) {
                 $this->assertFalse(str_contains($logged, $secret), 'No log line holds a card\'s number or its digest.');
-                $this->assertFalse(str_contains($listed, $secret), 'No list, comparison or failure of a run holds a card\'s number or its digest.');
-                $this->assertFalse(str_contains((string) $answers, $secret), 'No answer about a run holds a card\'s number or its digest.');
-                $this->assertFalse(TableText::anyHolds($tables, $secret), 'No table but the cards\' own, the audit trail, the hooks and the runs included, holds a card\'s number or its digest.');
+                $this->assertFalse(str_contains($kept, $secret), 'No comparison or failure of a run holds a card\'s number or its digest.');
+                $this->assertFalse(str_contains($outside, $secret), 'No line holds a card\'s number but in the differences of a line about that card.');
+                $this->assertFalse(str_contains($answers, $secret), 'No answer of a run\'s read holds a card\'s number or its digest.');
+                $this->assertFalse(TableText::anyHolds($tables, $secret), 'No table but the cards\' own and the runs\' lists, the audit trail and the hooks included, holds a card\'s number or its digest.');
             }
+            $this->assertFalse(str_contains($inside, $digest) || TableText::anyHolds(['import_unplaced_records'], $digest), 'No line holds a card\'s digest.');
         }
         $this->assertFalse(TableText::anyHolds(['access_cards'], $brought), 'The cards\' own row holds no number in the clear.');
         $this->assertTrue(TableText::anyHolds(['access_cards'], $digests->digestOf($brought)), 'The search finds the digest where it is kept.');
         $this->assertFalse(str_contains(print_r(self::personRecord('s1', 'Saffron Sample', [ImportFields::ACCESS_CARD => $brought]), true), $brought), 'A dump of a record hides its card.');
+    }
+
+    /**
+     * Every line a run listed, as the run's list reads them.
+     *
+     * @param  ImportRunRecord  $run  The run.
+     * @return list<UnplacedEntry>
+     */
+    private function linesOf(ImportRunRecord $run): array
+    {
+        $page = $this->runs()->unplacedPage($run, new PageRequest(null, PageRequest::MAXIMUM_LIMIT));
+        $this->assertNotInstanceOf(Refusal::class, $page);
+        $this->assertNull($page->nextCursor, 'One page holds the lines.');
+
+        return $page->items;
     }
 
     /**

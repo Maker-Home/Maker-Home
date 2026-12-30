@@ -27,7 +27,7 @@ final readonly class LineDetails
      * @param  ?ImportStepPlace  $stepAt  Where the step is done; null where it is done on a settings page, on another
      *                                    line or nowhere in particular.
      * @param  list<array{field: string, source: ?string, here: ?string}>  $differences  Each field that differs, in
-     *                                                                                   the order the record's own answer gives them, its values in words, both null for personal data.
+     *                                                                                   the order the record's own answer gives them, its values in words, both null where the line withholds them.
      */
     public function __construct(
         public ?string $name = null,

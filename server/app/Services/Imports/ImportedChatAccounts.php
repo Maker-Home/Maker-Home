@@ -83,25 +83,25 @@ final readonly class ImportedChatAccounts
     public function tie(Person $person, InstalledPlugin $transport, string $account, ImportLink $link): array
     {
         if ($transport->recordId !== null && $this->accounts->wasUnlinkedManually($person, $transport->recordId, $account)) {
-            return [false, false, 'Its chat account was unlinked from this person here manually, so it is not linked again; another account the source names would be.'];
+            return [false, false, 'Their chat account was unlinked from them here manually, so it is not linked again. Another account the source names would be.'];
         }
         $result = $this->accounts->link($person, $transport, $account, LinkedBy::Import);
         if ($result instanceof Refusal) {
             return [false, false, match ($result->code) {
-                RefusalCode::ChatAccountTaken => 'Its chat account is linked to another person here, so it is not linked to this one.',
-                RefusalCode::ChatTransportOff => 'Its chat account is not linked: the chat transport named for this source\'s chat accounts is off after it was on.',
-                default => 'Its chat account is not linked: the plugin named for this source\'s chat accounts is not a chat transport.',
+                RefusalCode::ChatAccountTaken => 'Their chat account is linked to another person here, so it is not linked to them.',
+                RefusalCode::ChatTransportOff => 'Their chat account is not linked, since the chat transport named for this source\'s chat accounts is off after it was on.',
+                default => 'Their chat account is not linked, since the plugin named for this source\'s chat accounts is not a chat transport.',
             }];
         }
         $tied = $result->chatAccount;
         if ($tied->account !== $account) {
-            return [false, false, 'Its chat account differs from the one linked to this person here, which is kept.'];
+            return [false, false, 'Their chat account at the source differs from the one linked to them here, which is kept.'];
         }
         $written = $tied->wasChanged() || $tied->wasRecentlyCreated || $result->tookFromAnother;
         $written = $this->remember($link, $account) || $written;
 
         return [true, $written, $result->tookFromAnother
-            ? 'Its chat account was linked to another person here by a match, and is now linked to this one: look at whether the source holds the right account for this record.'
+            ? 'Their chat account was linked to another person here by a match, and is now linked to them. Look at whether the source holds the right account for their record.'
             : null];
     }
 

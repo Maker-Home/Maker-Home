@@ -101,7 +101,7 @@ final readonly class ImportedSignatures
                 }
                 $day = $signedOn ?? $joined[$imported->externalId] ?? $today;
                 if (ImportFields::day(['day' => $day], 'day') === false || $day > $today) {
-                    $tally->unplaced(ImportType::People->value, $imported->externalId, "The day its signature of {$this->titleOf($agreement)} was given is not a day up to today, so the signature is not brought.", false, $person->id, PeopleImport::personLine("Correct it at {$sourceName}", ImportStepPlace::Source));
+                    $tally->unplaced(ImportType::People->value, $imported->externalId, "The day their signature of {$this->titleOf($agreement)} was given at the source is not a day up to today, so the signature is not brought.", false, $person->id, PeopleImport::personLine("Correct it at {$sourceName}", ImportStepPlace::Source));
 
                     continue;
                 }
@@ -133,7 +133,7 @@ final readonly class ImportedSignatures
             }
             $signed = $this->signatures->recordSignature(new RecordSignatureRequest($this->versionOn($agreement, $day), $person, $name, AgreementSigningPlace::Imported, null, $this->days->startOf($day)));
             if ($signed instanceof Refusal) {
-                $tally->unplaced(ImportType::People->value, $reference, "Its signature of {$this->titleOf($agreement)} is not brought: {$signed->message}", false, $person->id, PeopleImport::personLine('Correct it here', ImportStepPlace::Here));
+                $tally->unplaced(ImportType::People->value, $reference, "Their signature of {$this->titleOf($agreement)} is not brought: {$signed->message}", false, $person->id, PeopleImport::personLine('Correct it here', ImportStepPlace::Here));
 
                 return null;
             }

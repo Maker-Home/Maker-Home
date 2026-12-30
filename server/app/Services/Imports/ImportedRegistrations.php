@@ -67,31 +67,31 @@ final readonly class ImportedRegistrations
     private const string EVENT_LINE_TYPE = 'events';
 
     /** What the run lists of a registration at the source whose person registered here as well. */
-    public const string REGISTERED_HERE_TOO = 'They registered here as well, so the seat here stands.';
+    public const string REGISTERED_HERE_TOO = 'The person of this registration registered here as well, so the seat here stands.';
 
     /** What the run lists of a registration at the source whose person holds another the import brought. */
-    public const string BROUGHT_TWICE = 'Its person holds another registration the import brought for this event, so it is linked to nothing.';
+    public const string BROUGHT_TWICE = 'The person of this registration holds another registration the import brought for this event, so it is linked to nothing.';
 
     /** What the run lists of a linked registration canceled here that the source still gives. */
-    public const string CANCELED_HERE = 'It was canceled here, so the import leaves it.';
+    public const string CANCELED_HERE = 'This registration was canceled here, so the import leaves it.';
 
     /**
      * What the run lists of a linked registration canceled because the source canceled it, that the source
      * gives live again: it stays canceled, and every later run lists it so until an admin registers the person.
      */
-    public const string CANCELED_AT_SOURCE = 'It was canceled here because the source canceled it, and the source now gives it again. The import leaves it canceled; register the person here if they should have the seat.';
+    public const string CANCELED_AT_SOURCE = 'This registration was canceled here because the source canceled it, and the source now gives it again. The import leaves it canceled.';
 
     /** What the run lists of a session canceled here whose source gives registrations not brought. */
-    public const string EVENT_CANCELED_HERE = 'It was canceled here, so no registration is brought to it.';
+    public const string EVENT_CANCELED_HERE = 'This event was canceled here, so no registration is brought to it.';
 
     /** What the run lists of a linked registration the session's list has stopped giving, which it canceled. */
-    public const string GONE = 'The source no longer gives it, so it was canceled here.';
+    public const string GONE = 'The source no longer gives this registration, so it was canceled here.';
 
     /** What the run lists of a linked registration the session's list has stopped giving whose person was checked in here. */
-    public const string GONE_CHECKED_IN = 'The source no longer gives it, but the person was checked in here, so the import leaves it.';
+    public const string GONE_CHECKED_IN = 'The source no longer gives this registration, but the person was checked in here, so the import leaves it.';
 
     /** What the run lists of a linked registration the source canceled whose person was checked in here. */
-    public const string CANCELED_CHECKED_IN = 'The source canceled it, but the person was checked in here, so the import leaves it.';
+    public const string CANCELED_CHECKED_IN = 'The source canceled this registration, but the person was checked in here, so the import leaves it.';
 
     /** The comparison's line of the registrations of the sessions read. */
     public const string COMPARED = 'registrations';
@@ -352,7 +352,7 @@ final readonly class ImportedRegistrations
         for ($index = 0; array_key_exists(ImportFields::registrationField($index, ImportFields::REGISTRATION_ID), $fields); $index++) {
             $externalId = ImportFields::text($fields, ImportFields::registrationField($index, ImportFields::REGISTRATION_ID));
             if ($externalId === null) {
-                $tally->unplaced(self::LINE_TYPE, $record->externalId, "A registration of the event {$record->externalId} gives no id.", details: $atSource);
+                $tally->unplaced(self::LINE_TYPE, $record->externalId, "This registration of the event {$record->externalId} gives no id, so it is not brought.", details: $atSource);
 
                 continue;
             }
@@ -362,12 +362,12 @@ final readonly class ImportedRegistrations
             $guests = ImportFields::amount($fields, ImportFields::registrationField($index, ImportFields::REGISTRATION_GUESTS));
             $canceled = $fields[ImportFields::registrationField($index, ImportFields::REGISTRATION_CANCELED)] ?? false;
             if ($guests === false || ($guests !== null && $guests < 0)) {
-                $tally->unplaced(self::LINE_TYPE, $externalId, "Its guests are not a whole number, 0 or more. It is a registration for the event {$record->externalId}.", details: $atSource);
+                $tally->unplaced(self::LINE_TYPE, $externalId, "This registration's guests are not a whole number, 0 or more, so it is not brought. It is a registration for the event {$record->externalId}.", details: $atSource);
 
                 continue;
             }
             if (! is_bool($canceled)) {
-                $tally->unplaced(self::LINE_TYPE, $externalId, "Whether it was canceled is not a yes or no. It is a registration for the event {$record->externalId}.", details: $atSource);
+                $tally->unplaced(self::LINE_TYPE, $externalId, "This registration does not say yes or no to whether it was canceled, so it is not brought. It is a registration for the event {$record->externalId}.", details: $atSource);
 
                 continue;
             }
@@ -398,7 +398,7 @@ final readonly class ImportedRegistrations
         $personLink = $one['person'] === null ? null : $this->links->find($pluginId, ImportLinkType::Person, $one['person']);
         $person = $personLink === null ? null : Person::query()->whereKey($personLink->localId())->first();
         if ($person === null) {
-            $tally->unplaced(self::LINE_TYPE, $externalId, ($one['person'] === null ? 'It names no person.' : 'The person registered is not placed.')." It is a registration for the event {$sessionId}.", details: $line(self::LINK_THE_PERSON_FIRST));
+            $tally->unplaced(self::LINE_TYPE, $externalId, ($one['person'] === null ? 'This registration names no person, so it is not brought.' : 'The person of this registration is not placed.')." It is a registration for the event {$sessionId}.", details: $line(self::LINK_THE_PERSON_FIRST));
 
             return;
         }
@@ -415,7 +415,7 @@ final readonly class ImportedRegistrations
         $this->links->link($pluginId, ImportLinkType::Registration, $externalId, $brought->id);
         $tally->count(ImportOutcome::Made);
         if ($one['guests'] > GuestRule::MOST) {
-            $tally->difference(self::LINE_TYPE, $externalId, 'It brings more than '.GuestRule::MOST.' guests, so it brings '.GuestRule::MOST.' here.', $person->id, $line(self::NOTHING_TO_DO));
+            $tally->difference(self::LINE_TYPE, $externalId, 'This registration brings more than '.GuestRule::MOST.' guests, so it brings '.GuestRule::MOST.' here.', $person->id, $line(self::NOTHING_TO_DO));
         }
     }
 
@@ -451,7 +451,7 @@ final readonly class ImportedRegistrations
     {
         if ($registration === null || $registration->session_id !== $session->id) {
             $tally->count(ImportOutcome::Unchanged);
-            $tally->difference(self::LINE_TYPE, $externalId, "It is linked to a registration of another event here, so the import leaves it. The source gives it for the event {$sessionId}.", details: $line($atSource, ImportStepPlace::Source));
+            $tally->difference(self::LINE_TYPE, $externalId, "This registration is linked to a registration of another event here, so the import leaves it. The source gives it for the event {$sessionId}.", details: $line($atSource, ImportStepPlace::Source));
 
             return;
         }
@@ -528,7 +528,7 @@ final readonly class ImportedRegistrations
             $registration = $registrations->get($link->localId());
             $person = $registration instanceof Registration ? $registration->person_id : null;
             if (! $this->links->canEndGone()) {
-                $tally->difference(self::LINE_TYPE, $link->source_reference, PeopleImport::UPGRADE_PENDING, $person, $line(SessionImport::UNTIL_UPGRADED));
+                $tally->difference(self::LINE_TYPE, $link->source_reference, sprintf(PeopleImport::UPGRADE_PENDING, 'this registration'), $person, $line(SessionImport::UNTIL_UPGRADED));
 
                 continue;
             }
@@ -578,7 +578,7 @@ final readonly class ImportedRegistrations
         $taken = $this->taken->of([$session->id])[$session->id] ?? 0;
         if ($limit !== null && $taken > $limit) {
             $over = $taken - $limit;
-            $tally->difference(self::EVENT_LINE_TYPE, $sessionId, "Its registrations take {$taken} seats of its {$limit}, {$over} more than it has. Every registration at the source is brought, so it stands full here.", details: $line(self::NOTHING_TO_DO));
+            $tally->difference(self::EVENT_LINE_TYPE, $sessionId, "This event's registrations take {$taken} seats of its {$limit}, {$over} more than it has. Every registration at the source is brought, so it stands full here.", details: $line(self::NOTHING_TO_DO));
         }
     }
 }

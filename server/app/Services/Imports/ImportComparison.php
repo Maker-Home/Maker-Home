@@ -35,8 +35,8 @@ use Psr\Clock\ClockInterface;
  * for a full read, the programs made, the linked Event sessions by tag and title and those whose title
  * matched several programs or only part of one, and the registrations and check-ins summed. A line that
  * differs names its records: a membership whose status differs is listed as a difference by the person it
- * is about, saying only that it differs, since status is a field of the account that a line's readers may
- * not see (SEC-10), and a refresh of one person counts by type alone for the same reason. For a membership
+ * is about, with its status at the source and here, and a refresh of one person counts by type alone, since
+ * its lines by plan and status would say that person's plan and status (SEC-10). For a membership
  * this system bills, the billing switch's roll decides whether the source's record is a difference (MIG-42).
  */
 final readonly class ImportComparison
@@ -183,8 +183,8 @@ final readonly class ImportComparison
     /**
      * The line of the records of memberships the source has switched off: how many it gives, against how
      * many of them are linked to a membership here that still stands good or in grace, which should be
-     * none; each that does is listed as a difference by the person the source's record is of, saying only
-     * that it differs (SEC-10). A membership billed here counts and is listed only where the roll wants it
+     * none; each that does is listed as a difference by the person the source's record is of, with the two
+     * statuses. A membership billed here counts and is listed only where the roll wants it
      * in force there. None where the source switched none off.
      *
      * @param  int  $pluginId  The source's plugin record.
@@ -211,7 +211,7 @@ final readonly class ImportComparison
                 : $status === MembershipStatus::Good || $status === MembershipStatus::Grace;
             if ($differs) {
                 $held++;
-                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has disabled it, and its status here does not say so.', $recordPeople[$one['personReference'] ?? ''] ?? null, self::statusLine($one));
+                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has disabled this membership, and here it still stands.', $recordPeople[$one['personReference'] ?? ''] ?? null, self::statusLine($one, $status));
             }
         }
 
@@ -249,7 +249,7 @@ final readonly class ImportComparison
         $recordPeople = $this->recordPeople($pluginId, array_values(array_filter(array_map(static fn (array $one): ?string => $one['personReference'], $read), static fn (?string $reference): bool => $reference !== null)));
         foreach ($read as $one) {
             if ($one['membershipId'] !== null && array_key_exists($one['membershipId'], $wanted) && self::wantsOf($wanted[$one['membershipId']], $recordPeople[$one['personReference'] ?? ''] ?? null, false)) {
-                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has it in force, and here its person does not stand good or in grace.', $recordPeople[$one['personReference'] ?? ''] ?? null, self::statusLine($one));
+                $tally->difference(ImportType::Memberships->value, $one['reference'], 'The source has this membership in force, and the person it covers is not in good standing or in grace here.', $recordPeople[$one['personReference'] ?? ''] ?? null, self::statusLine($one, $statuses[$one['membershipId']] ?? null));
             }
         }
 
@@ -272,8 +272,7 @@ final readonly class ImportComparison
                     if ($hereStatus === $one['status']) {
                         $byStatus[$one['status']->value]['here']++;
                     } elseif ($hereStatus !== null && $one['planId'] === $plan->id && ! array_key_exists((int) $one['membershipId'], $wanted)) {
-                        // Status is a field of the person's account, so the line names who it is about and says no more (SEC-10).
-                        $tally->difference(ImportType::Memberships->value, $one['reference'], 'Its status here is not the one the source gives it.', $recordPeople[$one['personReference'] ?? ''] ?? null, self::statusLine($one));
+                        $tally->difference(ImportType::Memberships->value, $one['reference'], 'This membership is '.self::statusWords($hereStatus).' here, and the source has it '.self::statusWords($one['status']).'.', $recordPeople[$one['personReference'] ?? ''] ?? null, self::statusLine($one, $hereStatus));
                     }
                 }
             }
@@ -376,12 +375,12 @@ final readonly class ImportComparison
 
     /**
      * What a line about a membership whose status differs says beside its reason: its plan's name, the
-     * membership, a look at it here, and that its status differs, named alone, since status is a field of the
-     * person's account (SEC-10).
+     * membership, a look at it here, and its status at the source and here, as the API names a status.
      *
-     * @param  array{planId: ?int, membershipId: ?int}  $one  The membership as the tally read it.
+     * @param  array{planId: ?int, membershipId: ?int, status: ?MembershipStatus}  $one  The membership as the tally read it.
+     * @param  ?MembershipStatus  $here  Its status here; null where it has none.
      */
-    private static function statusLine(array $one): LineDetails
+    private static function statusLine(array $one, ?MembershipStatus $here): LineDetails
     {
         $name = $one['planId'] === null ? null : Plan::query()->whereKey($one['planId'])->value('name');
 
@@ -392,7 +391,24 @@ final readonly class ImportComparison
             $one['membershipId'],
             'Look at the membership here',
             ImportStepPlace::Here,
-            [['field' => 'status', 'source' => null, 'here' => null]],
+            [['field' => 'status', 'source' => $one['status']?->value, 'here' => $here?->value]],
         );
+    }
+
+    /**
+     * A membership's status in the words of a line of the run.
+     *
+     * @param  MembershipStatus  $status  The status.
+     */
+    private static function statusWords(MembershipStatus $status): string
+    {
+        return match ($status) {
+            MembershipStatus::Good => 'in good standing',
+            MembershipStatus::Grace => 'in grace',
+            MembershipStatus::Lapsed => 'lapsed',
+            MembershipStatus::Pending => 'pending',
+            MembershipStatus::Suspended => 'suspended',
+            MembershipStatus::Ended => 'ended',
+        };
     }
 }

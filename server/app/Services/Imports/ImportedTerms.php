@@ -104,7 +104,7 @@ final readonly class ImportedTerms
     private const int CHAIN_TERMS = 2;
 
     /** Why an invoice paid in part gives no term. */
-    private const string PAID_IN_PART = 'It is paid in part, so it gives no term.';
+    private const string PAID_IN_PART = 'This invoice is paid in part, so it gives no term.';
 
     /**
      * @param  ConnectionResolverInterface  $connections  Each membership's transaction. Its default connection is asked at each call.
@@ -395,10 +395,10 @@ final readonly class ImportedTerms
         }
         $derived = self::derive($dated, (string) $imported->paidThrough, $this->dayOfMonth($membership, PeriodSource::Invoices, (string) $imported->paidThrough));
         foreach ($derived['after'] as $reference) {
-            $tally->difference(ImportType::Invoices->value, $reference, 'It is dated after the last paid day the source gives, so it gives no term.', $payer->id, isset($byReference[$reference]) ? $line($byReference[$reference], SessionImport::NOTHING_TO_DO, null) : null);
+            $tally->difference(ImportType::Invoices->value, $reference, 'This invoice is dated after the last paid day the source gives, so it gives no term.', $payer->id, isset($byReference[$reference]) ? $line($byReference[$reference], SessionImport::NOTHING_TO_DO, null) : null);
         }
         foreach ($derived['overlaps'] as $reference) {
-            $tally->difference(ImportType::Invoices->value, $reference, 'It is dated inside a term placed already, so it gives no term of its own.', $payer->id, isset($byReference[$reference]) ? $line($byReference[$reference], SessionImport::NOTHING_TO_DO, null) : null);
+            $tally->difference(ImportType::Invoices->value, $reference, 'This invoice is dated inside a term placed already, so it gives no term of its own.', $payer->id, isset($byReference[$reference]) ? $line($byReference[$reference], SessionImport::NOTHING_TO_DO, null) : null);
         }
         if ($derived['apart']) {
             $figures['invoicesApart']++;
@@ -460,7 +460,7 @@ final readonly class ImportedTerms
             $read = 'its payment plugin is not in use.';
         }
         if (is_string($read)) {
-            $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: '.$read, false, $payer->id, new LineDetails(step: "Correct the subscription on the person's page", stepAt: ImportStepPlace::Here));
+            $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'This subscription\'s terms are not worked out from the payment company\'s record: '.$read, false, $payer->id, new LineDetails(step: "Correct the subscription on the person's page", stepAt: ImportStepPlace::Here));
 
             return;
         }
@@ -471,7 +471,7 @@ final readonly class ImportedTerms
         }
         if ($dated === []) {
             // The terms recorded before are left as they are: nothing the company says moves them.
-            $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Its terms are not worked out from the payment company\'s record: there are no payments of it in the company\'s record.', false, $payer->id, new LineDetails(step: "Correct the subscription on the person's page", stepAt: ImportStepPlace::Here));
+            $tally->unplaced(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'This subscription\'s terms are not worked out from the payment company\'s record, since the company\'s record holds no payments of it.', false, $payer->id, new LineDetails(step: "Correct the subscription on the person's page", stepAt: ImportStepPlace::Here));
 
             return;
         }
@@ -479,7 +479,7 @@ final readonly class ImportedTerms
         $derived = self::derive($dated, (string) $imported->paidThrough, $this->dayOfMonth($membership, PeriodSource::ProviderPayments, (string) $imported->paidThrough));
         $outside = count($derived['after']) + count($derived['overlaps']);
         if ($outside > 0) {
-            $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, $outside.' of its payments at the payment company fall after the last paid day or inside a term placed already, so they give no term of their own.', $payer->id, new LineDetails(step: SessionImport::NOTHING_TO_DO));
+            $tally->difference(ImportTally::LEGACY_SUBSCRIPTION_TYPE, $key, 'Of this subscription\'s payments at the payment company, '.$outside.' fall after the last paid day or inside a term placed already, so they give no term of their own.', $payer->id, new LineDetails(step: SessionImport::NOTHING_TO_DO));
         }
         if ($derived['apart']) {
             $figures['companyApart']++;

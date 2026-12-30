@@ -41,9 +41,9 @@ final class ImportedRecordsTest extends TestCase
 
     public function test_a_record_that_cannot_be_a_person_says_why(): void
     {
-        $this->assertSame('It has no name.', ImportedPerson::from(new ImportedRecord(ImportType::People, '1', [ImportFields::NAME => ' '])));
-        $this->assertSame('Its day of birth is not a day.', ImportedPerson::from(new ImportedRecord(ImportType::People, '1', [ImportFields::NAME => 'Ash', ImportFields::DATE_OF_BIRTH => 'the thirtieth'])));
-        $this->assertSame('Its email address is not one.', ImportedPerson::from(new ImportedRecord(ImportType::People, '1', [ImportFields::NAME => 'Ash', ImportFields::EMAIL => 'not an address'])));
+        $this->assertSame('They have no name at the source, so their record is not brought.', ImportedPerson::from(new ImportedRecord(ImportType::People, '1', [ImportFields::NAME => ' '])));
+        $this->assertSame('Their day of birth at the source is not a day, so their record is not brought.', ImportedPerson::from(new ImportedRecord(ImportType::People, '1', [ImportFields::NAME => 'Ash', ImportFields::DATE_OF_BIRTH => 'the thirtieth'])));
+        $this->assertSame('Their email address at the source is not an email address, so their record is not brought.', ImportedPerson::from(new ImportedRecord(ImportType::People, '1', [ImportFields::NAME => 'Ash', ImportFields::EMAIL => 'not an address'])));
     }
 
     public function test_a_membership_is_read_and_a_standing_it_does_not_know_is_none(): void
@@ -99,12 +99,12 @@ final class ImportedRecordsTest extends TestCase
     public function test_a_record_that_cannot_be_a_membership_says_why(): void
     {
         $cases = [
-            [[ImportFields::PLAN_REFERENCE => 'p'], 'It does not name its person and its plan.'],
-            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STARTS_ON => 'soon'], 'One of its days is not a day.'],
-            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::MEMBER_SINCE => 'long ago'], 'One of its days is not a day.'],
-            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::IN_FORCE => 'Active'], 'Whether it is in force is not a yes or no.'],
-            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::IN_FORCE => 1], 'Whether it is in force is not a yes or no.'],
-            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STARTS_ON => self::day(1), ImportFields::PAID_THROUGH => self::day(0)], 'Its last paid day is before its first.'],
+            [[ImportFields::PLAN_REFERENCE => 'p'], 'This membership does not name its person and its plan, so it is not brought.'],
+            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STARTS_ON => 'soon'], 'One of this membership\'s days is not a day, so it is not brought.'],
+            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::MEMBER_SINCE => 'long ago'], 'One of this membership\'s days is not a day, so it is not brought.'],
+            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::IN_FORCE => 'Active'], 'This membership does not say yes or no to whether it is in force, so it is not brought.'],
+            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::IN_FORCE => 1], 'This membership does not say yes or no to whether it is in force, so it is not brought.'],
+            [[ImportFields::PERSON_REFERENCE => '1', ImportFields::PLAN_REFERENCE => 'p', ImportFields::STARTS_ON => self::day(1), ImportFields::PAID_THROUGH => self::day(0)], 'This membership\'s last paid day is before its first, so it is not brought.'],
         ];
 
         foreach ($cases as [$fields, $why]) {

@@ -141,14 +141,14 @@ final readonly class PlanImport
             foreach ($this->links->notAmong($pluginId, ImportLinkType::Plan, $given) as $gone) {
                 $line = static fn (string $step, ?ImportStepPlace $stepAt = null): LineDetails => new LineDetails(recordType: PluginReferenceType::Plan, recordId: $gone->localId(), step: $step, stepAt: $stepAt);
                 if (! $this->links->canEndGone()) {
-                    $tally->difference(ImportTally::PLAN_TYPE, $gone->source_reference, PeopleImport::UPGRADE_PENDING, details: $line(SessionImport::UNTIL_UPGRADED));
+                    $tally->difference(ImportTally::PLAN_TYPE, $gone->source_reference, sprintf(PeopleImport::UPGRADE_PENDING, 'this plan'), details: $line(SessionImport::UNTIL_UPGRADED));
 
                     continue;
                 }
                 // A plan has no retired state and is never deleted (MEM-3): the plan made stays, and its link alone ends.
                 $this->connections->connection()->transaction(fn (): ImportLink => $this->links->end($gone, ImportLinkEnd::Gone));
                 $tally->count(ImportOutcome::Unchanged);
-                $tally->difference(ImportTally::PLAN_TYPE, $gone->source_reference, 'The source no longer gives this plan; the plan made from it stays, not offered to the public.', details: $line('Name another plan in the plan map for a record that still names it'));
+                $tally->difference(ImportTally::PLAN_TYPE, $gone->source_reference, 'The source no longer gives this plan. The plan made from it stays here, not offered to the public.', details: $line('Name another plan in the plan map for a record that still names it'));
             }
         }
 
@@ -197,7 +197,7 @@ final readonly class PlanImport
             if (is_int($price) && ($price !== $plan->price_amount || ($currency !== null && $currency !== $plan->price_currency))) {
                 $differences[] = ['field' => 'price', 'source' => LedgerAmounts::words(new Money($price, $currency ?? $plan->price_currency)), 'here' => LedgerAmounts::words(new Money($plan->price_amount, $plan->price_currency))];
             }
-            $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "Its name or price at the source now differs from the plan made from it, {$plan->name}. The import changes nothing of a plan once it is made.", details: new LineDetails($name, null, PluginReferenceType::Plan, $plan->id, 'Change the plan here if it should follow', ImportStepPlace::Here, $differences));
+            $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "This plan's name or price at the source now differs from the plan made from it, {$plan->name}. The import changes nothing of a plan once it is made.", details: new LineDetails($name, null, PluginReferenceType::Plan, $plan->id, 'Change the plan here if it should follow', ImportStepPlace::Here, $differences));
         }
     }
 
@@ -224,15 +224,15 @@ final readonly class PlanImport
             return $plan;
         });
         if ($made instanceof Refusal) {
-            return 'No plan is made from its plan at the source: '.$made->message;
+            return 'No plan is made from this membership\'s plan at the source: '.$made->message;
         }
         $tally->count(ImportOutcome::Made);
         $tally->madePlan();
         $assumed = ($record->fields[ImportFields::PLAN_TERM_ASSUMED] ?? null) === true
-            ? ' Its term is read as yearly because the source gave no count of years; confirm that the plan renews yearly.'
+            ? ' Its term is read as yearly, since the source gave no count of years.'
             : '';
         $term = $details->term === PlanTerm::Monthly ? 'month' : 'year';
-        $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "A plan named {$made->name} was made from this plan and linked to it: ".self::priceWords($details->price)." a {$term}, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does.{$assumed}", details: new LineDetails(self::nameOf($record), null, PluginReferenceType::Plan, $made->id, 'Set its grace, check its price, narrow what it grants, and offer it when it is right; to set it aside, name another plan in the plan map', ImportStepPlace::Here));
+        $tally->difference(ImportTally::PLAN_TYPE, $record->externalId, "This plan was brought as a new plan here, {$made->name}: ".self::priceWords($details->price)." a {$term}, with no grace, not offered to the public, and it grants every area at every hour to the members on it, as a plan with no limits does.{$assumed}", details: new LineDetails(self::nameOf($record), null, PluginReferenceType::Plan, $made->id, 'Set its grace, check its price, narrow what it grants, and offer it when it is right; to set it aside, name another plan in the plan map', ImportStepPlace::Here));
 
         return $made;
     }
@@ -257,13 +257,13 @@ final readonly class PlanImport
         };
         $covered = $fields[ImportFields::PEOPLE_COVERED] ?? null;
         $reason = match (true) {
-            $name === null => 'Its plan at the source has no name, so no plan is made from it.',
-            ! is_int($price) || $price === 0 => 'Its plan at the source gives no price, or a price of nothing, so no plan is made from it. Make the plan here and name it in the plan map.',
-            $price < 0 || $price > Money::LARGEST => 'Its plan at the source has a price a plan here cannot have, so no plan is made from it. Make the plan here and name it in the plan map.',
-            $currency !== null && $currency !== $ours => "Its plan at the source is priced in {$currency}, not in the organization's currency, so no plan is made from it. Make the plan here and name it in the plan map.",
-            $term === null => 'Its plan at the source renews at a period a plan here cannot have, only monthly or yearly, so no plan is made from it. Make the plan here and name it in the plan map.',
-            ($fields[ImportFields::PLAN_RENEWS_FROM_JOIN] ?? null) === false => 'Its plan at the source renews on fixed dates of the year, which a plan here cannot do, so no plan is made from it. Make the plan here and name it in the plan map.',
-            ! is_int($covered) || $covered < 1 || $covered > PlanFields::MOST_PEOPLE_COVERED => 'Its plan at the source covers a group of people with no limit a plan here can have, so no plan is made from it. Make the plan here and name it in the plan map.',
+            $name === null => 'This membership\'s plan at the source has no name, so no plan is made from it.',
+            ! is_int($price) || $price === 0 => 'This membership\'s plan at the source gives no price, or a price of nothing, so no plan is made from it.',
+            $price < 0 || $price > Money::LARGEST => 'This membership\'s plan at the source has a price a plan here cannot have, so no plan is made from it.',
+            $currency !== null && $currency !== $ours => "This membership's plan at the source is priced in {$currency}, not in the organization's currency, so no plan is made from it.",
+            $term === null => 'This membership\'s plan at the source renews at a period a plan here cannot have, only monthly or yearly, so no plan is made from it.',
+            ($fields[ImportFields::PLAN_RENEWS_FROM_JOIN] ?? null) === false => 'This membership\'s plan at the source renews on fixed dates of the year, which a plan here cannot do, so no plan is made from it.',
+            ! is_int($covered) || $covered < 1 || $covered > PlanFields::MOST_PEOPLE_COVERED => 'This membership\'s plan at the source covers a group of people with no limit a plan here can have, so no plan is made from it.',
             default => null,
         };
         if ($reason !== null) {

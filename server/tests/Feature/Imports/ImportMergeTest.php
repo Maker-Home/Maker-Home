@@ -94,7 +94,7 @@ final class ImportMergeTest extends ImportsTestCase
         $refresh = $this->importFrom($source, false, $kept);
 
         $this->assertSame($periods, DB::table('membership_period_corrections')->count(), 'Neither record\'s membership is ended by a refresh.');
-        $this->assertSame([], array_values(array_filter($this->differencesOf($refresh), static fn (array $line): bool => str_starts_with($line[2], 'Its holder moved'))));
+        $this->assertSame([], array_values(array_filter($this->differencesOf($refresh), static fn (array $line): bool => str_starts_with($line[2], 'This membership\'s holder moved'))));
         $this->assertSame($other->membership_id, $this->stored(ImportLink::class)->whereKey($other->id)->sole()->membership_id);
     }
 
@@ -121,7 +121,7 @@ final class ImportMergeTest extends ImportsTestCase
 
         $run = $this->importFrom($source);
 
-        $this->assertSame([['memberships', 'k8:two', 'The source no longer gives it, so it was ended.', $kept->id]], $this->differencesOf($run), 'The person\'s gone record changes nothing of them, their other record leading to them.');
+        $this->assertSame([['memberships', 'k8:two', 'The source no longer gives this membership, so it was ended here.', $kept->id]], $this->differencesOf($run), 'The person\'s gone record changes nothing of them, their other record leading to them.');
         $this->assertSame([$this->day(-1), ImportLinkEnd::Gone], [$this->stored(Membership::class)->whereKey($other->localId())->sole()->ends_on, $this->stored(ImportLink::class)->whereKey($other->id)->sole()->end_type]);
         $this->assertSame([null, null], [$this->stored(Membership::class)->whereKey($own->localId())->sole()->ends_on, $this->stored(ImportLink::class)->whereKey($own->id)->sole()->ended_at], 'Their other record\'s membership stands.');
         $this->assertSame(ImportLinkEnd::Gone, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'k8')->sole()->end_type);

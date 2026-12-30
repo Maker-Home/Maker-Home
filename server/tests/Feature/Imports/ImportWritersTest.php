@@ -86,8 +86,8 @@ final class ImportWritersTest extends ImportsTestCase
 
         $this->assertSame($this->households->findForPerson($signsIn)?->id, $this->households->findForPerson($this->linked($source, 'm1'))?->id, 'The run places them and does not wait.');
         $this->assertSame([
-            [ImportTally::HOUSEHOLD_TYPE, 'b1', 'It was created here to follow the source.', null],
-            [ImportTally::HOUSEHOLD_TYPE, 'b1', 'A person who signs in here, matched by email address in this run, is in it now.', $signsIn->id],
+            [ImportTally::HOUSEHOLD_TYPE, 'b1', 'This household was created here to follow the source.', null],
+            [ImportTally::HOUSEHOLD_TYPE, 'b1', 'They sign in here, were matched by email address in this run, and are now in this household.', $signsIn->id],
         ], $this->differencesOf($run));
         $later = $this->importFrom($source);
         $this->assertSame([], $this->differencesOf($later), 'A later run follows the source with nothing to look at.');
@@ -251,8 +251,8 @@ final class ImportWritersTest extends ImportsTestCase
             $this->forgetBuiltServices();
         }
 
-        $this->assertContains(['people', 'w3', PeopleImport::UPGRADE_PENDING, $person->id], $this->differencesOf($run));
-        $this->assertContains(['memberships', 'w3:one', PeopleImport::UPGRADE_PENDING, $person->id], $this->differencesOf($run));
+        $this->assertContains(['people', 'w3', sprintf(PeopleImport::UPGRADE_PENDING, 'their record'), $person->id], $this->differencesOf($run));
+        $this->assertContains(['memberships', 'w3:one', sprintf(PeopleImport::UPGRADE_PENDING, 'this membership'), $person->id], $this->differencesOf($run));
         $this->assertSame(2, $this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->whereIn('source_reference', ['w3', 'w3:one'])->whereNull('ended_at')->count(), 'Nothing was ended.');
         $this->assertNull($this->stored(Membership::class)->whereKey($this->stored(ImportLink::class)->where('plugin_id', $source->recordId)->where('source_reference', 'w3:one')->sole()->localId())->sole()->ends_on);
     }

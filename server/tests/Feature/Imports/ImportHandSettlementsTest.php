@@ -145,7 +145,7 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $next = $this->importFrom($source);
         $this->assertSame([0, 1], [$next->madeCount, $next->unplacedCount], 'The record matches nobody and makes nobody.');
         $this->callOperation('GET', '/api/v1/importRuns/'.$next->publicId->value.'/unplacedRecords', headers: $as)->assertStatus(200)
-            ->assertJsonPath('items.0.linkable', true)->assertJsonPath('items.0.reason', 'Its link to a person here was undone, so it matches nobody.')->assertJsonPath('items.0.step', 'Link it to a person here');
+            ->assertJsonPath('items.0.linkable', true)->assertJsonPath('items.0.reason', 'Their link to a person here was undone, so they match nobody.')->assertJsonPath('items.0.step', 'Link their record to a person here');
         $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'u1'], $as)->assertStatus(201);
         $this->assertSame([$right->id, null], [$this->link($source, 'u1')->person_id, $this->link($source, 'u1')->end_type], 'Its one row now leads to the right person.');
     }
@@ -175,10 +175,10 @@ final class ImportHandSettlementsTest extends ImportsTestCase
         $this->assertSame(ImportLinkEnd::Undone, $this->link($source, 'x1:one', ImportLinkType::Membership)->end_type, 'The record\'s membership link ends with its person\'s.');
         $spans = $this->spansOf($wrongMembership);
         $between = $this->importFrom($source);
-        $this->assertContains(['memberships', 'x1:one', 'The person who holds it is not placed.'], array_map(static fn (UnplacedEntry $line): array => [$line->type, $line->sourceReference, $line->reason], $this->notPlacedOf($between)));
+        $this->assertContains(['memberships', 'x1:one', 'The person who holds this membership is not placed.'], array_map(static fn (UnplacedEntry $line): array => [$line->type, $line->sourceReference, $line->reason], $this->notPlacedOf($between)));
         $this->assertSame($spans, $this->spansOf($wrongMembership), 'Nothing is written to the wrong person\'s membership.');
         $this->assertContains(['households here that the source no longer gives', 0, 0], $this->comparison($between), 'The household its record still names is not gone.');
-        $this->assertSame([], array_values(array_filter($this->differencesOf($between), static fn (array $line): bool => $line[0] === 'households' && str_starts_with($line[2], 'The source no longer gives it'))));
+        $this->assertSame([], array_values(array_filter($this->differencesOf($between), static fn (array $line): bool => $line[0] === 'households' && str_starts_with($line[2], 'The source no longer gives this household'))));
 
         $this->callOperation('POST', '/api/v1/people/'.$right->public_id.'/importLinks', ['pluginId' => $source->id->value, 'sourceReference' => 'x1'], $as)->assertStatus(201);
         $memberships = $this->rows('memberships');
