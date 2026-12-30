@@ -208,7 +208,7 @@ final readonly class ProgramImport
     }
 
     /**
-     * How a person comes to the sessions of a program the import makes, from the session it is made from:
+     * How a person comes to the sessions of a program the import makes or follows, from the source's session:
      * where either price is given, they register here, and a price not given is not offered; where neither
      * is, nobody registers (EVT-28).
      *
@@ -324,11 +324,12 @@ final readonly class ProgramImport
 
     /**
      * Bring a source's change to a program of type event the import made, in the open transaction: its name,
-     * description, who it is for, its two prices, its seats and its categories follow the source's session
-     * until one of them is changed here (MIG-6, MIG-25), as the digest kept on the program's link says. Only
-     * what differs is sent, through the programs part's change, as the import, so nothing is announced. A
-     * class, and a program a person made, which no link of the source names, are never written. A tag that
-     * brings no category leaves the categories as they are, since a program of type event names at least one.
+     * description, who it is for, its two prices, how a person comes by them (EVT-28), its seats and its
+     * categories follow the source's session until one of them is changed here (MIG-6, MIG-25), as the digest
+     * kept on the program's link says. Only what differs is sent, through the programs part's change, as the
+     * import, so nothing is announced. A class, and a program a person made, which no link of the source
+     * names, are never written. A tag that brings no category leaves the categories as they are, since a
+     * program of type event names at least one.
      *
      * @param  int  $pluginId  The source's plugin record.
      * @param  ProgramDetails  $program  The session's program.
@@ -366,6 +367,8 @@ final readonly class ProgramImport
         $level = $levels[0] ?? null;
         $same = static fn (?Money $a, ?Money $b): bool => $a?->amount === $b?->amount && $a?->currency === $b?->currency;
         $pricesDiffer = count($levels) !== 1 || ! $same($level?->memberPrice, $wanted['memberPrice']) || ! $same($level?->nonmemberPrice, $wanted['nonmemberPrice']);
+        // How a person comes follows from the two prices, which the digest holds, so the digest leaves it out.
+        $registration = self::registrationOf($wanted['memberPrice'], $wanted['nonmemberPrice']);
         $change = new ProgramChange(
             name: $name !== null && $name !== $program->name ? $name : null,
             description: $wanted['description'] !== $program->description ? $wanted['description'] : null,
@@ -377,8 +380,9 @@ final readonly class ProgramImport
             ageLines: null,
             audience: $wanted['audience'] !== $program->whoCanCome->audience ? $wanted['audience'] : null,
             categoryIds: $categories !== [] && $keys !== $had ? array_map(static fn (Category $category): string => $category->public_id, $categories) : null,
+            registration: $registration !== $program->registration ? $registration : null,
         );
-        $any = $change->name !== null || $change->description !== null || $change->pricingLevels !== null || $change->seatsSent || $change->audience !== null || $change->categoryIds !== null;
+        $any = $change->name !== null || $change->description !== null || $change->pricingLevels !== null || $change->seatsSent || $change->audience !== null || $change->categoryIds !== null || $change->registration !== null;
         if ($any) {
             $changed = $this->programs->change(Program::query()->whereKey($program->key)->firstOrFail(), $change);
             if ($changed instanceof Refusal) {

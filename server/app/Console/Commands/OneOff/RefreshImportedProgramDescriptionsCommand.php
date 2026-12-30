@@ -7,17 +7,15 @@ namespace App\Console\Commands\OneOff;
 use App\Console\OneOffCommand;
 use App\Console\OneOffRun;
 use App\Contracts\Capabilities\ImportedRecord;
-use App\Enums\Integrations\ImportType;
 use App\Http\Requests\Programs\ProgramFields;
 use App\Models\Programs\Program;
+use App\Services\Imports\EventImportSources;
 use App\Services\Imports\ImportedProgramDescriptions;
-use App\Services\Imports\ImportRuns;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Programs\Programs;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\Imports\ImportFields;
-use App\Support\Integrations\InstalledPlugin;
 use App\Support\Programs\ProgramChange;
 use App\Support\Refusal;
 use Illuminate\Console\Attributes\Description;
@@ -93,7 +91,8 @@ final class RefreshImportedProgramDescriptionsCommand extends OneOffCommand
     #[\Override]
     protected function perform(OneOffRun $run): int
     {
-        $plugin = $this->sourceNamed();
+        $option = $this->option('source');
+        $plugin = $this->container->make(EventImportSources::class)->choose(is_string($option) ? $option : '');
         if (is_string($plugin)) {
             $this->error($plugin.' Nothing was done.');
 
@@ -161,48 +160,6 @@ final class RefreshImportedProgramDescriptionsCommand extends OneOffCommand
         $this->countLine($counts, false);
 
         return self::SUCCESS;
-    }
-
-    /**
-     * The import source the run reads, or why there is none.
-     *
-     * @return InstalledPlugin|string The source; the reason, a sentence ending in a full stop.
-     */
-    private function sourceNamed(): InstalledPlugin|string
-    {
-        $sources = array_values(array_filter(
-            $this->container->make(ImportRuns::class)->sources(),
-            static fn (InstalledPlugin $plugin): bool => $plugin->recordId !== null && $plugin->can(ImportType::Events->ability()),
-        ));
-        $option = $this->option('source');
-        $named = is_string($option) ? trim($option) : '';
-        if ($named !== '') {
-            foreach ($sources as $plugin) {
-                if ($plugin->id->value === $named) {
-                    return $plugin;
-                }
-            }
-
-            return "--source: no import source in use that reads events has the id {$named}.".$this->listed($sources);
-        }
-        if ($sources === []) {
-            return 'No import source in use reads events.';
-        }
-        if (count($sources) > 1) {
-            return 'Several import sources are in use: name one with --source=<plugin id>.'.$this->listed($sources);
-        }
-
-        return $sources[0];
-    }
-
-    /**
-     * The sources in use, one to a line, after a line's end; nothing where there are none.
-     *
-     * @param  list<InstalledPlugin>  $sources  The sources.
-     */
-    private function listed(array $sources): string
-    {
-        return implode('', array_map(static fn (InstalledPlugin $plugin): string => "\n  {$plugin->name()}: --source={$plugin->id->value}", $sources));
     }
 
     /**

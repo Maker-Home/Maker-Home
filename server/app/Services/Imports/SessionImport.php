@@ -759,12 +759,12 @@ final readonly class SessionImport
         foreach ([['member price', $wanted['memberPrice'], $first?->memberPrice], ['nonmember price', $wanted['nonmemberPrice'], $first?->nonmemberPrice]] as [$what, $source, $here]) {
             if ($source?->amount !== $here?->amount || $source?->currency !== $here?->currency) {
                 $notes[] = ($source === null ? "This event has no {$what} at the source" : "This event's {$what} at the source is ".LedgerAmounts::words($source))
-                    .($here === null ? ", and its program here has no {$what}." : ", and its program's is ".LedgerAmounts::words($here).'.')." A class's prices are its program's.";
+                    .($here === null ? ", and its program here has no {$what}." : ", and its program's is ".LedgerAmounts::words($here).'.')." A session's prices are its program's.";
             }
         }
         if ($wanted['seats'] !== $program->seats) {
             $notes[] = ($wanted['seats'] === null ? 'This event has no seat limit at the source' : "This event's seat limit at the source is {$wanted['seats']}")
-                .($program->seats === null ? ', and its program here has none.' : ", and its program's is {$program->seats}.")." A class's seats are its program's.";
+                .($program->seats === null ? ', and its program here has none.' : ", and its program's is {$program->seats}.")." A session's seats are its program's.";
         }
 
         return $notes;

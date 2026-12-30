@@ -606,6 +606,28 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->assertContains(['events', 'ev-1', SessionImport::PROGRAM_CHANGED_HERE, null], $this->differencesOf($run));
     }
 
+    public function test_a_program_it_made_whose_event_comes_to_have_no_price_takes_no_registration_and_one_that_gains_a_price_registers_here(): void
+    {
+        $source = $this->sessionSource();
+        $start = $this->moment(5);
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start));
+        $this->importFrom($source);
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, [ImportFields::MEMBER_PRICE => null, ImportFields::NONMEMBER_PRICE => null]));
+
+        $this->importFrom($source);
+
+        $session = $this->broughtSession($source, 'ev-1');
+        $this->assertSame([SessionRegistration::None, null, null], [$this->programOf($session)->registration, ...$this->levelPrices($session)], 'No price at the source: no prices, and nobody registers.');
+
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::sessionRecord('ev-1', $start, [ImportFields::MEMBER_PRICE => 500, ImportFields::NONMEMBER_PRICE => 1000]));
+
+        $this->importFrom($source);
+
+        $this->assertSame([SessionRegistration::Here, 500, 1000], [$this->programOf($session)->registration, ...$this->levelPrices($session)], 'A price at the source: people register here.');
+    }
+
     public function test_a_dry_run_writes_no_event_and_no_category(): void
     {
         $tail = $this->tail();
@@ -839,9 +861,9 @@ final class ImportSessionsTest extends ImportsTestCase
         $this->assertSame($program->id, $this->broughtSession($source, 'ev-1')->program_id);
         $shown = fn (int $amount): string => LedgerAmounts::words(new Money($amount, $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY)));
         $this->assertSame([
-            "This event's member price at the source is {$shown(1500)}, and its program's is {$shown(2000)}. A class's prices are its program's.",
-            "This event's nonmember price at the source is {$shown(2500)}, and its program's is {$shown(3500)}. A class's prices are its program's.",
-            "This event's seat limit at the source is 12, and its program's is 6. A class's seats are its program's.",
+            "This event's member price at the source is {$shown(1500)}, and its program's is {$shown(2000)}. A session's prices are its program's.",
+            "This event's nonmember price at the source is {$shown(2500)}, and its program's is {$shown(3500)}. A session's prices are its program's.",
+            "This event's seat limit at the source is 12, and its program's is 6. A session's seats are its program's.",
         ], array_column($this->sessionDifferencesOf($run), 2));
     }
 
