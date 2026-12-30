@@ -140,7 +140,7 @@ final class RefundedRegistrationAccessTest extends SessionPurchasesTestCase
 
         $this->voidSeat($registration);
 
-        $this->assertTrue($this->read($registration)->refunded);
+        $this->assertTrue($this->read($registration)->refunded, 'Paid by credit and voided whole, the confirmed registrations read it as refunded.');
         $this->assertEquals(AccessResult::registrationRefunded(), $this->askPass($registration, $person, $place));
     }
 

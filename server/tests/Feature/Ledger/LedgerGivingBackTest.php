@@ -4,26 +4,34 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
+use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\CredentialType;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerAdjustmentType;
 use App\Enums\Ledger\LedgerInvoiceState;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerLineState;
+use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
+use App\Models\Ledger\PaymentVoid;
 use App\Models\Ledger\Refund;
 use App\Models\Ledger\RefundLine;
+use App\Services\Imports\MoneyImport;
 use App\Services\Ledger\LedgerReader;
 use App\Support\ActedBy;
 use App\Support\Api\PageRequest;
+use App\Support\Audit\Actor;
 use App\Support\Ledger\DueItem;
 use App\Support\Ledger\InvoiceFilter;
 use App\Support\Ledger\NewInvoice;
+use App\Support\Ledger\NewPayment;
 use App\Support\Ledger\NewRefund;
 use App\Support\Ledger\PaidLineShare;
 use App\Support\Ledger\PaidShare;
@@ -101,6 +109,33 @@ final class LedgerGivingBackTest extends LedgerTestCase
 
         $this->assertCount(1, $handler->paid);
         $this->assertSame([$this->linesOf($invoice)[0]->id, null], [$handler->lines()[0]->line->id, $handler->lines()[0]->payment]);
+    }
+
+    public function test_a_line_paid_by_credit_and_voided_whole_is_given_back_whole_beside_another_payers_voided_payment(): void
+    {
+        $import = new Actor(origin: ActorOrigin::Import, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'import');
+        $other = $this->people->person();
+        $source = $this->unknownId()->value;
+        $key = MoneyImport::invoiceKey($source, 'inv-'.$this->unknownId()->value);
+        $brought = $this->actors->actingAs($import, fn (): Invoice|Refusal => $this->ledger()->bringInvoice(new NewInvoice($other, LedgerInvoiceType::Renewal, [
+            new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $key, 'Membership term', $this->ledgerRows->money(5000))),
+        ], $this->ledgerRows->day(-30), originKey: $key)));
+        $this->assertInstanceOf(Invoice::class, $brought);
+        $payment = $this->actors->actingAs($import, fn (): Payment|Refusal => $this->ledger()->bringPayment(new NewPayment($other, $this->ledgerRows->money(5000), LedgerPaymentMethod::Plugin, MoneyImport::paymentKey($source, 'pay-'.$this->unknownId()->value), $this->ledgerRows->day(-29), $this->linesOf($brought))));
+        $this->assertInstanceOf(Payment::class, $payment);
+        $this->assertInstanceOf(PaymentVoid::class, $this->actors->actingAs($import, fn (): PaymentVoid|Refusal => $this->ledger()->voidBroughtPayment($payment, MoneyImport::DELETED)));
+        $payer = $this->people->person();
+        $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($payer, $this->ledgerRows->money(5000), 'Goodwill.'));
+        $invoice = $this->ledgerRows->invoice($payer, [5000]);
+        [$line] = $this->linesOf($invoice);
+        $this->assertSame(5000, $this->ledger()->spendCredit($invoice));
+
+        $void = $this->ledger()->adjust($invoice, $line, LedgerAdjustmentType::Void, 5000, 'Taken back.', ActedBy::system());
+
+        $this->assertInstanceOf(InvoiceAdjustment::class, $void);
+        $given = $this->app->make(LedgerReader::class)->givenBackWhole([$line->id]);
+        $this->assertSame([$line->id], array_keys($given), 'Paid in full by credit before its void, it is given back whole, whatever payment is voided elsewhere.');
+        $this->assertSame($void->created_at->getTimestampMs(), $given[$line->id]->getTimestampMs(), 'At the moment of its void.');
     }
 
     public function test_a_handler_runs_for_a_line_paid_in_full_by_a_line_that_gives_back(): void

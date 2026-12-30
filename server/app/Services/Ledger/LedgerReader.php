@@ -446,6 +446,8 @@ final readonly class LedgerReader
      * A line that is not void now was paid in full at some time exactly when it is paid in full now, since
      * nothing raises what a line owes once it is lower. A line void now was paid in full before the void that
      * made it void when what was allocated to it, what was waived of it and its earlier voids cover its total.
+     * What a voided payment allocated counts for nothing; what credit or a line that gives back allocated has
+     * no payment and counts as paid.
      *
      * @param  list<int>  $lineKeys  The lines' row keys.
      * @return array<int, CarbonImmutable> By row key; a line not given back so is left out.
@@ -457,7 +459,9 @@ final readonly class LedgerReader
             return [];
         }
         $keys = array_keys($whole);
-        $allocated = PaymentAllocation::query()->whereIn('invoice_line_id', $keys)->whereNotIn('payment_id', PaymentVoid::query()->select('payment_id'))->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id')->pluck('amount', 'invoice_line_id')->all();
+        $allocated = PaymentAllocation::query()->whereIn('invoice_line_id', $keys)
+            ->whereNotExists(static fn (QueryBuilder $voids): QueryBuilder => $voids->selectRaw('1')->from('payment_voids')->whereColumn('payment_voids.payment_id', 'payment_allocations.payment_id'))
+            ->selectRaw('invoice_line_id, sum(amount) as amount')->groupBy('invoice_line_id')->pluck('amount', 'invoice_line_id')->all();
         $lastVoid = [];
         $at = [];
         foreach (InvoiceAdjustment::query()->whereIn('invoice_line_id', $keys)->where('type', LedgerAdjustmentType::Void->value)->orderBy('id')->get() as $void) {
